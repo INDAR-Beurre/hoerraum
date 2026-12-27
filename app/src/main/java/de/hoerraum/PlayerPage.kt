@@ -1,9 +1,7 @@
 package de.hoerraum
 
-import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.*
@@ -11,11 +9,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.hoerraum.glass.*
+import de.hoerraum.ui.GlassSlider
+import androidx.compose.ui.graphics.Brush
 import android.os.SystemClock
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -26,8 +25,9 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
     val backdrop = rememberGlassBackdrop()
     val bg = ink.background
     val current = ep.id in lib.saved
+    val readerOpen = nav.panel == Panel.Transcript
     Box(Modifier.fillMaxSize().background(bg)) {
-        BoxWithConstraints(Modifier.fillMaxSize().glassBackdrop(backdrop, bg)
+        BoxWithConstraints(Modifier.fillMaxSize().then(if (readerOpen) Modifier else Modifier.glassBackdrop(backdrop, bg))
             .background(Brush.verticalGradient(listOf(ink.primaryContainer.copy(.85f), bg, bg)))
             .systemBarsPadding()) {
             val side = minOf(maxWidth * .72f, maxHeight * .385f, 340.dp).value.toInt().coerceAtLeast(155)
@@ -36,13 +36,12 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                 .verticalScroll(rememberScrollState()).heightIn(min = height)
                 .padding(start = 24.dp, end = 24.dp, top = 72.dp, bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-                Artwork(ep.art, ep.show, side, 30)
+                Artwork(ep.art, ep.show, side, 26)
                 Spacer(Modifier.height(18.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text(ep.title, Modifier.clickable { nav.info(ep) }, style = type.titleLarge, maxLines = 3,
                             lineHeight = 27.sp, letterSpacing = (-.5).sp, overflow = TextOverflow.Ellipsis)
-                        Text(ep.show, Modifier.padding(top = 5.dp), style = type.bodyMedium, color = ink.primary)
                     }
                     Action(if (current) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                         if (current) "Von Merkliste entfernen" else "Folge merken", ink.primary) { lib.save(ep) }
@@ -51,19 +50,23 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                     Text(it, color = ink.error, style = type.bodyMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
                 Timeline(lib, ep)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = { lib.seek(lib.position - 10_000) }, modifier = Modifier.size(60.dp)) {
-                        Icon(Icons.Rounded.Replay10, "10 Sekunden zurück", Modifier.size(36.dp))
-                    }
-                    Box(contentAlignment = Alignment.Center) {
-                        FilledIconButton(onClick = { lib.toggle(ep) }, modifier = Modifier.size(78.dp)) {
-                            Icon(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                if (lib.playing) "Pausieren" else "Abspielen", Modifier.size(44.dp))
+                val controls = rememberGlassBackdrop()
+                Box(Modifier.fillMaxWidth()) {
+                    Box(Modifier.matchParentSize().glassBackdrop(controls, bg))
+                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+                        verticalAlignment = Alignment.CenterVertically) {
+                        GlassIconButton(Icons.Rounded.Replay10, "10 Sekunden zurück", controls,
+                            size = 56.dp, iconSize = 30.dp) { lib.seek(lib.position - 10_000) }
+                        Box(contentAlignment = Alignment.Center) {
+                            GlassIconButton(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                if (lib.playing) "Pausieren" else "Abspielen", controls,
+                                size = 78.dp, iconSize = 44.dp, tint = ink.primary.copy(.9f), iconColor = ink.onPrimary) {
+                                lib.toggle(ep)
+                            }
+                            if (lib.buffering) CircularProgressIndicator(Modifier.size(86.dp), strokeWidth = 2.dp)
                         }
-                        if (lib.buffering) CircularProgressIndicator(Modifier.size(86.dp), strokeWidth = 2.dp)
-                    }
-                    IconButton(onClick = { lib.seek(lib.position + 30_000) }, modifier = Modifier.size(60.dp)) {
-                        Icon(Icons.Rounded.Forward30, "30 Sekunden vor", Modifier.size(36.dp))
+                        GlassIconButton(Icons.Rounded.Forward30, "30 Sekunden vor", controls,
+                            size = 56.dp, iconSize = 30.dp) { lib.seek(lib.position + 30_000) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -74,7 +77,7 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                     Action(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange", ink.primary) { nav.panel = Panel.Queue }
                 }
                 if (ep.transcript.isNotEmpty() || ep.local) {
-                    FilledTonalButton(onClick = { nav.detail = ep.id; nav.panel = Panel.Transcript },
+                    TextButton(onClick = { nav.detail = ep.id; nav.panel = Panel.Transcript },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
                         Icon(Icons.Rounded.Subtitles, null)
                         Spacer(Modifier.width(10.dp))
@@ -85,11 +88,12 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                 }
             }
         }
-        ProgressiveBlurEdge(backdrop, bg, Modifier.fillMaxWidth().statusBarsPadding().height(64.dp))
+        if (!readerOpen) ProgressiveBlurEdge(backdrop, bg, Modifier.fillMaxWidth().statusBarsPadding().height(64.dp))
         Row(Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren", backdrop) { nav.player = false }
-            Text(if (lib.playing) "Läuft gerade" else "Player", style = type.titleSmall)
+            Text(ep.show, Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 1,
+                overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = type.titleSmall)
             GlassIconButton(Icons.Rounded.MoreHoriz, "Episodendetails", backdrop) { nav.info(ep) }
         }
     }
@@ -102,9 +106,10 @@ private fun Timeline(lib: Library, ep: Episode) {
     val ratio = drag ?: (lib.position.toFloat() / max).coerceIn(0f,1f)
     val ms = if (drag == null) lib.position else (ratio * max).toLong()
     Column {
-        Slider(ratio, onValueChange = { drag = it },
-            onValueChangeFinished = { drag?.let { lib.seek((it * max).toLong()) }; drag = null },
-            enabled = lib.duration > 0, modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Abspielposition" })
+        if (lib.duration > 0) GlassSlider(ratio, { drag = it }, "Abspielposition", onFinished = {
+            drag?.let { lib.seek((it * max).toLong()) }
+            drag = null
+        }) else LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 20.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(clock(ms), style = type.labelMedium.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant)
             Text(if (lib.duration > 0) "−" + clock(max - ms) else "–:–",
@@ -128,4 +133,3 @@ private fun SleepButton(nav: Pages) {
 }
 
 fun rateLabel(speed: Float) = speed.toString().removeSuffix(".0").replace('.', ',') + "×"
-

@@ -1,10 +1,8 @@
 package de.hoerraum
 
-import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -17,10 +15,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import de.hoerraum.glass.*
 import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlinx.coroutines.CancellationException
+
+private val speakerPrefix = Regex("""^Speaker\s+(\d+):\s*(?=\S)""", RegexOption.IGNORE_CASE)
+
+// Keep the cached WebVTT intact. Only the reader hides machine labels.
+internal fun readableCaptions(cues: List<Caption>): List<Caption> {
+    val speakers = cues.map { speakerPrefix.find(it.text)?.groupValues?.get(1) }
+    val multiple = speakers.filterNotNull().distinct().size > 1
+    return cues.mapIndexed { index, cue ->
+        val speaker = speakers[index] ?: return@mapIndexed cue
+        val label = if (multiple && speakers.getOrNull(index - 1) != speaker)
+            "Stimme " + (speaker.toIntOrNull()?.takeIf { it < Int.MAX_VALUE }?.plus(1) ?: speaker) + " · " else ""
+        cue.copy(text = label + cue.text.replaceFirst(speakerPrefix, ""))
+    }
+}
 
 @Composable
 fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) -> Unit) {
@@ -36,7 +47,7 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
             catch (e: CancellationException) { throw e }
             catch (_: Exception) { emptyList() }
     }
-    val all = captions.orEmpty()
+    val all = remember(captions) { readableCaptions(captions.orEmpty()) }
     val rows = remember(all, query) { if (query.isBlank()) all else all.filter { it.text.contains(query.trim(), true) } }
     val current = rows.binarySearchBy(position) { it.start }.let { if (it >= 0) it else (-it - 2).coerceAtLeast(0) }
     LaunchedEffect(rows) {
@@ -44,15 +55,12 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
     }
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Transkript", style = type.titleLarge)
-                Text("Aus dem F.A.Z.-Feed", style = type.bodySmall, color = ink.onSurfaceVariant)
-            }
+            Text(ep.show, Modifier.weight(1f), style = type.titleMedium, maxLines = 1)
             PlayIcon(lib, ep) { lib.toggle(ep) }
             Action(Icons.Rounded.MyLocation, "Zur aktuellen Stelle") {
                 focus.clearFocus()
-                query = ""
-                if (rows.isNotEmpty()) scope.launch { list.animateScrollToItem(current) }
+                if (query.isNotBlank()) query = ""
+                else if (rows.isNotEmpty()) scope.launch { list.animateScrollToItem(current) }
             }
         }
         when {
@@ -60,21 +68,18 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
             all.isEmpty() -> Note(Icons.Rounded.CloudOff, "Transkript nicht verfügbar", "Verbindung prüfen und erneut versuchen.",
                 "Erneut laden") { attempt++ }
             else -> {
-                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().gutter().padding(vertical = 10.dp), singleLine = true,
-                    shape = CircleShape, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    placeholder = { Text("Im Transkript suchen") },
-                    trailingIcon = { if (query.isNotBlank()) Action(Icons.Rounded.Close, "Suche leeren") { query = "" } })
+                SearchField(query, "Im Text suchen") { query = it }
                 if (rows.isEmpty()) Text("Keine Treffer", Modifier.gutter())
-                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 440.dp), state = list) {
+                LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list) {
                     items(rows) { cue ->
                         val active = position in cue.start until cue.end
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(14.dp))
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(8.dp))
                             .background(if (active) ink.primaryContainer else Color.Transparent)
                             .clickable { focus.clearFocus(); seek(cue.start) }
                             .padding(horizontal = 10.dp, vertical = 13.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(clock(cue.start), color = ink.primary, style = type.labelLarge)
-                            Text(cue.text, style = type.bodyMedium, fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
+                            Text(clock(cue.start), color = ink.primary, style = type.labelMedium)
+                            Text(cue.text, style = type.bodyMedium, fontWeight = if (active) FontWeight.Medium else FontWeight.Normal)
                         }
                     }
                 }

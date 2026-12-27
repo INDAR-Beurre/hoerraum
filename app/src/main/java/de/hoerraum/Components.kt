@@ -1,9 +1,11 @@
 package de.hoerraum
 
-import androidx.compose.animation.*
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -19,13 +21,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import de.hoerraum.glass.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
+import de.hoerraum.ui.*
+import de.hoerraum.glass.*
 import coil3.compose.AsyncImage
 import java.time.Instant
 import java.time.LocalDate
@@ -81,7 +83,7 @@ fun Wave(color: Color, modifier: Modifier) {
 
 @Composable
 fun Artwork(url: String, description: String, side: Int, radius: Int = 16, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(radius.dp)
+    val shape = SmoothShape(radius.dp)
     Box(modifier.size(side.dp).clip(shape).background(ink.primaryContainer)
         .border(1.dp, ink.onSurface.copy(alpha = .085f), shape), contentAlignment = Alignment.Center) {
         Wave(ink.primary, Modifier.fillMaxSize(.46f))
@@ -98,9 +100,9 @@ fun Action(icon: ImageVector, label: String, color: Color = ink.onSurface, click
 
 @Composable
 fun Section(label: String, more: String? = null, click: () -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().padding(start = Margin, end = if (more == null) Margin else 8.dp, top = 14.dp)
-        .heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = type.titleLarge, letterSpacing = (-.65).sp)
+    Row(Modifier.fillMaxWidth().padding(start = Margin, end = if (more == null) Margin else 8.dp, top = 10.dp)
+        .heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), style = type.titleMedium, fontSize = 18.sp, letterSpacing = (-.4).sp)
         if (more != null) TextButton(onClick = click) {
             Text(more, style = type.labelLarge)
             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp))
@@ -113,7 +115,7 @@ fun TitleRow(text: String, nav: Pages, back: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(start = if (back == null) Margin else 6.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)
         .heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
         if (back != null) Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", click = back)
-        Text(text, Modifier.weight(1f), style = type.headlineLarge, letterSpacing = (-1.2).sp,
+        Text(text, Modifier.weight(1f), style = type.headlineMedium, letterSpacing = (-.9).sp,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         Action(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }
     }
@@ -121,26 +123,28 @@ fun TitleRow(text: String, nav: Pages, back: (() -> Unit)? = null) {
 
 @Composable
 fun Note(icon: ImageVector, title: String, detail: String = "", action: String? = null, click: () -> Unit = {}) {
-    Column(Modifier.fillMaxWidth().gutter().padding(vertical = 14.dp)
-        .clip(RoundedCornerShape(24.dp)).background(ink.surfaceContainerHigh).padding(20.dp),
+    Column(Modifier.fillMaxWidth().gutter().padding(vertical = 36.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Icon(icon, null, Modifier.size(28.dp), tint = ink.primary)
         Text(title, style = type.titleMedium)
         if (detail.isNotEmpty()) Text(detail, style = type.bodyMedium, color = ink.onSurfaceVariant)
-        if (action != null) FilledTonalButton(onClick = click) { Text(action) }
+        if (action != null) TextButton(onClick = click) { Text(action) }
     }
 }
 
 @Composable
 fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
     val active = ep.id == lib.currentId && lib.playing
-    IconButton(onClick = onClick, modifier = Modifier.size(48.dp)) {
-        Box(Modifier.size(38.dp).background(ink.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
-            if (active && lib.buffering) CircularProgressIndicator(Modifier.size(34.dp), strokeWidth = 2.dp)
-            if (ep.audio.isEmpty()) Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Bei FAZ+ öffnen", tint = ink.onPrimaryContainer)
-            else Icon(if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                if (active) "Pausieren" else "Abspielen", Modifier.size(25.dp), tint = ink.onPrimaryContainer)
+    Box(contentAlignment = Alignment.Center) {
+        val icon = when {
+            ep.audio.isEmpty() -> Icons.AutoMirrored.Rounded.OpenInNew
+            active -> Icons.Rounded.Pause
+            else -> Icons.Rounded.PlayArrow
         }
+        SoftIconButton(icon, if (ep.audio.isEmpty()) "Bei FAZ+ öffnen" else if (active) "Pausieren" else "Abspielen",
+            style = SoftButtonStyle.Tonal, onClick = onClick)
+        if (active && lib.buffering) CircularProgressIndicator(Modifier.size(42.dp), strokeWidth = 2.dp)
     }
 }
 
@@ -152,17 +156,13 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
     Row(Modifier.fillMaxWidth().clickable { nav.info(ep) }
         .padding(start = Margin, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showArt) {
-            Artwork(ep.art, ep.show, 68, 15)
+            Artwork(ep.art, ep.show, 54, 7)
             Spacer(Modifier.width(13.dp))
         }
         Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                if (current && lib.playing) Wave(ink.primary, Modifier.size(16.dp))
-                Text(if (showArt) ep.show else published(ep.date), style = type.labelMedium, color = ink.primary,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Bold)
-            }
-            Text(ep.title, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 19.sp)
+            Text(ep.title, style = type.titleSmall, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (current && lib.playing) Wave(ink.primary, Modifier.size(14.dp))
                 if (ep.id in lib.offline) Icon(Icons.Rounded.DownloadDone, "Heruntergeladen", Modifier.size(15.dp), ink.primary)
                 if (ep.id in lib.saved) Icon(Icons.Rounded.Bookmark, "Gemerkt", Modifier.size(14.dp), ink.primary)
                 val label = when {
@@ -171,7 +171,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
                     position > 1000 && ep.duration > position -> "Noch " + lengthLabel(ep.duration - position)
                     else -> lengthLabel(ep.duration)
                 }
-                Text(fields(if (showArt) published(ep.date) else "", label),
+                Text(fields(published(ep.date), label),
                     style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, "Transkript", Modifier.size(16.dp), ink.onSurfaceVariant)
             }
@@ -180,14 +180,14 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
             if (ep.audio.isNotBlank()) lib.toggle(ep) else openPublisher(context, lib, ep.page)
         }
     }
-    HorizontalDivider(Modifier.padding(start = if (showArt) 101.dp else Margin, end = Margin), thickness = .6.dp, color = ink.outlineVariant.copy(.55f))
+    HorizontalDivider(Modifier.padding(start = if (showArt) 87.dp else Margin, end = Margin), thickness = .6.dp, color = ink.outlineVariant.copy(.55f))
 }
 
 @Composable
 fun ShowRow(show: Show, subtitle: String, icon: ImageVector = Icons.Rounded.ChevronRight, click: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = click).gutter().padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Artwork(show.art, show.name, 58, 13)
+        Artwork(show.art, show.name, 48, 7)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(show.name, style = type.titleMedium)
             if (subtitle.isNotBlank()) Text(subtitle, style = type.bodySmall, color = ink.onSurfaceVariant)
@@ -197,20 +197,28 @@ fun ShowRow(show: Show, subtitle: String, icon: ImageVector = Icons.Rounded.Chev
 }
 
 @Composable
-fun Options(names: List<String>, selected: Int, click: (Int) -> Unit) {
-    val list = rememberLazyListState()
-    LaunchedEffect(selected) {
-        if (list.layoutInfo.visibleItemsInfo.none { it.index == selected }) list.scrollToItem(selected)
+fun SearchField(query: String, hint: String, update: (String) -> Unit) {
+    val source = rememberGlassBackdrop()
+    Box(Modifier.fillMaxWidth().gutter().padding(vertical = 10.dp)) {
+        Box(Modifier.matchParentSize().glassBackdrop(source, ink.background))
+        LiquidSearchField(query, update, source, Modifier.fillMaxWidth(), hint)
     }
-    LazyRow(state = list, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = Margin, vertical = 4.dp)) {
-        itemsIndexed(names) { index, label ->
+}
+
+@Composable
+fun Options(names: List<String>, selected: Int, click: (Int) -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    if (names.size <= 4 && density.fontScale <= 1.1f && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 360) {
+        GlassSegmented(names, selected, click, Modifier.gutter().padding(vertical = 6.dp))
+        return
+    }
+    FlowRow(Modifier.fillMaxWidth().gutter(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        names.forEachIndexed { index, label ->
             val on = selected == index
-            Surface(selected = on, onClick = { click(index) }, shape = CircleShape,
-                color = if (on) ink.primary else ink.surfaceContainerHigh,
-                contentColor = if (on) ink.onPrimary else ink.onSurfaceVariant,
-                border = if (!on) BorderStroke(1.dp, ink.outlineVariant.copy(.55f)) else null) {
-                Text(label, Modifier.padding(horizontal = 16.dp, vertical = 11.dp), style = type.labelLarge)
+            Surface(selected = on, onClick = { click(index) }, shape = RoundedCornerShape(8.dp),
+                color = if (on) ink.primaryContainer else Color.Transparent,
+                contentColor = if (on) ink.onPrimaryContainer else ink.onSurfaceVariant) {
+                Text(label, Modifier.padding(horizontal = 10.dp, vertical = 10.dp), style = type.labelLarge)
             }
         }
     }

@@ -3,8 +3,8 @@ package de.hoerraum
 import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -12,7 +12,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.*
@@ -70,6 +69,7 @@ private val places = listOf(
 @Composable
 fun Hoerraum(library: Library) {
     val nav = rememberSaveable(saver = Pages.saver) { Pages() }
+    val sheetSource = rememberGlassBackdrop()
     val backdrop = rememberGlassBackdrop()
     val bg = MaterialTheme.colorScheme.background
     val scope = rememberCoroutineScope()
@@ -95,54 +95,64 @@ fun Hoerraum(library: Library) {
             else -> select(0)
         }
     }
-    val bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+    val sheetConsumesBackdrop = nav.panel != Panel.None && nav.panel != Panel.Transcript &&
+        nav.panel != Panel.Licenses && nav.panel != Panel.AddLink
+    val recording = if (sheetConsumesBackdrop) Modifier.glassBackdrop(sheetSource, bg) else Modifier
+    BoxWithConstraints(Modifier.fillMaxSize().then(recording).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         val wide = maxWidth >= 600.dp && maxHeight >= 430.dp
-        val endPadding = bottom + (if (wide) 24.dp else 98.dp) + if (library.current == null) 0.dp else 78.dp
-        val pad = PaddingValues(top = top + 8.dp, bottom = endPadding)
-        Box(Modifier.fillMaxSize().glassBackdrop(backdrop, bg).padding(start = if (wide) 94.dp else 0.dp),
-            contentAlignment = Alignment.TopCenter) {
-            HorizontalPager(pager, Modifier.widthIn(max = 700.dp).fillMaxSize()) { page ->
-                when (page) {
-                    0 -> Today(library, nav, pad)
-                    1 -> SearchPage(library, nav, pad)
-                    2 -> PlusPage(library, nav, pad)
-                    else -> LibraryPage(library, nav, pad)
+        // Give the controls their own measured space, even with a larger system font.
+        val pad = PaddingValues(top = 4.dp, bottom = 30.dp)
+        if (!full) {
+            val page = rememberGlassBackdrop()
+            Box(Modifier.fillMaxSize().glassBackdrop(backdrop, bg))
+            Column(Modifier.fillMaxSize().systemBarsPadding()
+                .padding(start = if (wide) 94.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    Box(Modifier.fillMaxSize().glassBackdrop(page, bg), contentAlignment = Alignment.TopCenter) {
+                        HorizontalPager(pager, Modifier.widthIn(max = 700.dp).fillMaxSize()) { page ->
+                            when (page) {
+                                0 -> Today(library, nav, pad)
+                                1 -> SearchPage(library, nav, pad)
+                                2 -> PlusPage(library, nav, pad)
+                                else -> LibraryPage(library, nav, pad, pager.currentPage == page)
+                            }
+                        }
+                        androidx.compose.animation.AnimatedVisibility(nav.show.isNotEmpty(),
+                            enter = slideInHorizontally { it }, exit = slideOutHorizontally { it }) {
+                            var last by remember { mutableStateOf(nav.show) }
+                            if (nav.show.isNotEmpty()) SideEffect { last = nav.show }
+                            val name = nav.show.ifBlank { last }
+                            Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.TopCenter) {
+                                ShowsPage(library, nav, pad, name)
+                            }
+                        }
+                    }
+                    ProgressiveBlurEdge(page, bg, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp), fromTop = false)
+                }
+                library.current?.let {
+                    Spacer(Modifier.height(8.dp))
+                    MiniPlayer(library, nav, it, backdrop)
+                    if (wide) Spacer(Modifier.height(10.dp))
+                }
+                if (!wide) {
+                    Spacer(Modifier.height(9.dp))
+                    LiquidTabBar(places, pager.targetPage, select, backdrop,
+                        Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                        position = if (swiped) ({ pager.currentPage + pager.currentPageOffsetFraction }) else null,
+                        onDrag = { at -> pager.scrollToPage(at.roundToInt(), at - at.roundToInt()) })
+                    Spacer(Modifier.height(10.dp))
                 }
             }
-            AnimatedVisibility(nav.show.isNotEmpty(),
-                enter = slideInHorizontally { it }, exit = slideOutHorizontally { it }) {
-                var last by remember { mutableStateOf(nav.show) }
-                if (nav.show.isNotEmpty()) SideEffect { last = nav.show }
-                val name = nav.show.ifBlank { last }
-                Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.TopCenter) {
-                    ShowsPage(library, nav, pad, name)
-                }
-            }
-        }
-        ProgressiveBlurEdge(backdrop, bg, Modifier.fillMaxWidth().height(top + 6.dp))
-        ProgressiveBlurEdge(backdrop, bg,
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(bottom + if (wide) 22.dp else 88.dp), fromTop = false)
-        if (wide) {
-            LiquidRail(places, pager.targetPage, select, backdrop,
-                Modifier.align(Alignment.CenterStart).padding(start = 12.dp), RailStyle.Labelled)
-        }
-        Column(Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
-            .padding(start = if (wide) 106.dp else 16.dp, end = 16.dp, bottom = 12.dp)
-            .widthIn(max = 580.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            library.current?.let { MiniPlayer(library, nav, it, backdrop) }
-            if (!wide) {
-                LiquidTabBar(places, pager.targetPage, select, backdrop, Modifier.fillMaxWidth(),
-                    position = if (swiped) ({ pager.currentPage + pager.currentPageOffsetFraction }) else null,
-                    onDrag = { at -> pager.scrollToPage(at.roundToInt(), at - at.roundToInt()) })
+            if (wide) {
+                LiquidRail(places, pager.targetPage, select, backdrop,
+                    Modifier.align(Alignment.CenterStart).padding(start = 12.dp), RailStyle.Labelled)
             }
         }
         AnimatedVisibility(full, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             library.current?.let { PlayerPage(library, nav, it) }
         }
     }
-    Panels(library, nav)
+    Panels(library, nav, sheetSource)
     library.sharedUrl?.let { url ->
         AlertDialog(onDismissRequest = { library.sharedUrl = null },
             title = { Text("Bei FAZ+ speichern?") },
@@ -160,22 +170,21 @@ fun Hoerraum(library: Library) {
 
 @Composable
 private fun MiniPlayer(lib: Library, nav: Pages, ep: Episode, backdrop: GlassBackdrop) {
-    val colors = MaterialTheme.colorScheme
-    val radius = 30.dp
-    Row(Modifier.fillMaxWidth().liquidGlass(backdrop, radius, glassTint(), GlassStyle.Frosted)
-        .clip(RoundedCornerShape(radius)).clickable { nav.player = true }
-        .padding(start = 10.dp, end = 5.dp).heightIn(min = 66.dp),
+    val shape = RoundedCornerShape(32.dp)
+    Row(Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp)
+        .liquidTug(maxX = 10.dp, maxY = 6.dp)
+        .liquidGlass(backdrop, 32.dp, glassTint(), GlassStyle.Bar).clip(shape).clickable { nav.player = true }
+        .padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Artwork(ep.art, ep.show, 46, 20)
-        Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Text(ep.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-            Text(ep.show, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        Artwork(ep.art, ep.show, 42, 15)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(ep.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.titleSmall)
             if (lib.duration > 0) LinearProgressIndicator(
                 progress = { (lib.position.toFloat() / lib.duration.coerceAtLeast(1)).coerceIn(0f,1f) },
-                modifier = Modifier.fillMaxWidth().padding(top = 5.dp).height(3.dp), gapSize = 0.dp, drawStopIndicator = {})
+                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(2.dp), gapSize = 0.dp, drawStopIndicator = {})
         }
-        PlayIcon(lib, ep) { lib.toggle(ep) }
+        Action(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+            if (lib.playing) "Pausieren" else "Abspielen") { lib.toggle(ep) }
         Action(Icons.Rounded.Forward30, "30 Sekunden vor") { lib.seek(lib.position + 30_000) }
     }
 }

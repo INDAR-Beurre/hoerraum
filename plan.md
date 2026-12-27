@@ -4,7 +4,7 @@ An independent Android podcast player for listeners who have a **FAZ+ Premium** 
 
 ## What the subscription can do
 
-**FAZ.NET is the direct route on Android.** Open **FAZ+ → FAZ.NET öffnen** in Hörraum and sign in on the publisher’s site with the account entitled to the subscription. Pick a show from the FAZ+ tab to go straight to its official page. Use Android’s Share action on a FAZ.NET podcast or article link and select Hörraum to save the exact link under **Meine Links**.
+**FAZ.NET is the direct route on Android.** Open **FAZ+ → Exklusive Folgen** in Hörraum and sign in on the publisher’s site with the account entitled to the subscription. Pick a show from the FAZ+ tab to go straight to its official page. Use Android’s Share action on a FAZ.NET podcast or article link and select Hörraum to save the exact link on the **FAZ+** tab.
 
 | Source | Playback | Listening tools |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ An independent Android podcast player for listeners who have a **FAZ+ Premium** 
 
 - **Heute** shows the newest edition. Tap the title for actions, the play button to listen, or a cover to follow a show. Pull down to refresh. The settings menu also provides manual refresh.
 - **Suche** matches titles, shows and episode descriptions. Filter by transcript availability, short episodes or offline audio.
-- **Player** opens from the floating mini player. Scrub or skip 10 seconds back and 30 seconds ahead. Change speed, skip silence, add a time mark or set a sleep timer. The queue menu can move an episode earlier or remove it.
+- **Player** opens from the mini-player above the tabs. Scrub or skip 10 seconds back and 30 seconds ahead. Change speed, skip silence, add a time mark or set a sleep timer. The queue menu can move an episode earlier or remove it.
 - **Mediathek** contains saved episodes, downloads, history, time marks, followed shows and recordings. Tap a title to download its public audio. Allow the download to finish before closing the app. A completed file stays private to the app.
 - **Mediathek → Audio importieren → KI-Transkript** opens on-device speech recognition for a file you can process. Keep the app open until the job finishes. Removing the library entry leaves the original audio intact.
 

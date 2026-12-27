@@ -10,9 +10,11 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -102,19 +105,50 @@ fun GlassIconButton(
     description: String,
     backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
+    size: Dp = 48.dp,
+    iconSize: Dp = 24.dp,
+    tint: Color = glassTint(),
+    iconColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit
 ) {
     val source = remember { MutableInteractionSource() }
-    val corner = pressCorner(source, 24.dp)
+    val corner = pressCorner(source, size / 2)
     Box(
         modifier
-            .size(48.dp)
+            .size(size)
             .liquidTouch(RoundedCornerShape(corner))
-            .liquidGlass(backdrop, corner, glassTint())
+            .liquidGlass(backdrop, corner, tint)
             .clip(RoundedCornerShape(corner))
             .clickable(source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { Icon(icon, description, tint = MaterialTheme.colorScheme.onSurface) }
+    ) { Icon(icon, description, Modifier.size(iconSize), tint = iconColor) }
+}
+
+/** A glass capsule button. [tint] colours the body for the one primary action on screen. */
+@Composable
+fun GlassButton(
+    backdrop: GlassBackdrop,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tint: Color = glassTint(),
+    contentColor: Color = MaterialTheme.colorScheme.onSurface,
+    content: @Composable RowScope.() -> Unit
+) {
+    val source = remember { MutableInteractionSource() }
+    val corner = pressCorner(source, 26.dp)
+    Row(
+        modifier
+            .height(52.dp)
+            .liquidTouch(RoundedCornerShape(corner))
+            .liquidGlass(backdrop, corner, tint)
+            .clip(RoundedCornerShape(corner))
+            .clickable(source, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 24.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) { content() }
+    }
 }
 
 /**

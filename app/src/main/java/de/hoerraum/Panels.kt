@@ -1,6 +1,5 @@
 package de.hoerraum
 
-import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -18,23 +17,34 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import de.hoerraum.glass.*
 import android.net.Uri
 import de.hoerraum.ai.Transcription
+import de.hoerraum.ui.*
+import de.hoerraum.glass.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Panels(lib: Library, nav: Pages) {
+fun Panels(lib: Library, nav: Pages, backdrop: GlassBackdrop) {
     val context = LocalContext.current
     val episode = lib.find(nav.detail)
     val dismiss = { nav.panel = Panel.None }
-    val modal = nav.panel
-    if (modal == Panel.None) return
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = dismiss, sheetState = state,
-        containerColor = ink.surface, contentColor = ink.onSurface, shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)) {
+    var last by remember { mutableStateOf(Panel.None) }
+    if (nav.panel != Panel.None) SideEffect { last = nav.panel }
+    val modal = if (nav.panel == Panel.None) last else nav.panel
+    val title = when (modal) {
+        Panel.Details -> "Folge"
+        Panel.Transcript -> "Transkript"
+        Panel.Timer -> "Schlaftimer"
+        Panel.Speed -> "Wiedergabe"
+        Panel.Settings -> "Einstellungen"
+        Panel.Queue -> "Warteschlange"
+        Panel.AddLink -> "Link speichern"
+        Panel.Licenses -> "Lizenzen"
+        Panel.None -> ""
+    }
+    LiquidSheet(nav.panel != Panel.None, dismiss, backdrop, title,
+        expanded = modal == Panel.Transcript || modal == Panel.Licenses || modal == Panel.AddLink) {
         key(modal) {
             when (modal) {
                 Panel.Details -> episode?.let { Details(lib, nav, it) }
@@ -48,7 +58,7 @@ fun Panels(lib: Library, nav: Pages) {
                     else PublisherTranscript(lib, ep, time, seek)
                 }
                 Panel.Queue -> QueuePanel(lib, nav)
-                Panel.Timer -> Sheet("Schlaftimer") {
+                Panel.Timer -> Sheet {
                     val deadline by SleepTimer.deadline.collectAsState()
                     listOf(10, 15, 30, 45, 60, -1, 0).forEach { minutes ->
                         val title = when (minutes) {
@@ -62,17 +72,16 @@ fun Panels(lib: Library, nav: Pages) {
                         }
                     }
                 }
-                Panel.Speed -> Sheet("Wiedergabe") {
+                Panel.Speed -> Sheet {
                     Text("Geschwindigkeit", Modifier.gutter(), style = type.titleMedium)
                     val speeds = listOf(.5f, .75f, 1f, 1.1f, 1.2f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
                     Options(speeds.map { rateLabel(it) }, speeds.indexOf(lib.speed).coerceAtLeast(0)) { lib.setRate(speeds[it]) }
                     ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
                 }
-                Panel.Settings -> Sheet("Einstellungen") {
-                    Text("Design", Modifier.gutter(), style = type.titleMedium)
+                Panel.Settings -> Sheet {
                     Options(listOf("System", "Hell", "Dunkel"), lib.night, lib::appearance)
                     Text("Glasstärke", Modifier.gutter().padding(top = 14.dp), style = type.titleMedium)
-                    Slider(lib.opacity, lib::glass, modifier = Modifier.gutter(), valueRange = .35f..1f)
+                    GlassSlider(lib.opacity, lib::glass, "Glasstärke", Modifier.gutter(), range = .35f..1f)
                     ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
                     OptionRow(Icons.Rounded.Refresh, if (lib.syncing) "Aktualisierung läuft …" else "Folgen aktualisieren") {
                         lib.refresh()
@@ -80,14 +89,11 @@ fun Panels(lib: Library, nav: Pages) {
                     }
                     OptionRow(Icons.Rounded.Headphones, "FAZ+ im Browser öffnen") { openPublisher(context, lib, FAZ_PODCASTS) }
                     HorizontalDivider(Modifier.gutter().padding(vertical = 12.dp))
-                    Text("Hörraum 1.0", Modifier.gutter(), style = type.titleMedium)
-                    Text("Unabhängiger Podcast-Player. Die öffentlichen Feeds und Transkripte stammen von der Frankfurter Allgemeinen Zeitung und Podigee. Deine Hörpositionen und Merkliste bleiben auf diesem Gerät.",
-                        Modifier.gutter().padding(top = 6.dp), style = type.bodyMedium, color = ink.onSurfaceVariant)
                     TextButton(onClick = { nav.panel = Panel.Licenses }, Modifier.padding(start = 8.dp)) {
-                        Text("Open-Source-Lizenzen")
+                        Text("Hörraum 1.1 · Lizenzen")
                     }
                 }
-                Panel.Licenses -> Sheet("Open-Source-Lizenzen") {
+                Panel.Licenses -> Sheet {
                     for (license in listOf("NOTICE.txt", "Material-Glass.txt", "PlusJakartaSans-OFL.txt")) {
                         val contents = remember(license) {
                             context.assets.open(license).bufferedReader().use { it.readText() }
@@ -98,12 +104,12 @@ fun Panels(lib: Library, nav: Pages) {
                 Panel.AddLink -> {
                     var value by rememberSaveable { mutableStateOf("") }
                     val safe = publisherLink(value)
-                    Sheet("FAZ.NET-Link speichern") {
+                    Sheet {
                         OutlinedTextField(value = value, onValueChange = { value = it }, label = { Text("Podcast- oder Artikellink") },
                             modifier = Modifier.fillMaxWidth().gutter(), shape = RoundedCornerShape(18.dp),
                             isError = value.isNotBlank() && safe == null, maxLines = 4,
                             supportingText = { Text("Nur https://www.faz.net/podcasts/ oder /aktuell/. Zusätze nach dem ? werden entfernt.") })
-                        Button(onClick = { if (safe != null) lib.saveLink(safe); dismiss() }, enabled = safe != null,
+                        SoftButton(onClick = { if (safe != null) lib.saveLink(safe); dismiss() }, enabled = safe != null,
                             modifier = Modifier.fillMaxWidth().gutter().padding(top = 12.dp)) { Text("Speichern") }
                     }
                 }
@@ -114,9 +120,8 @@ fun Panels(lib: Library, nav: Pages) {
 }
 
 @Composable
-private fun Sheet(title: String, content: @Composable ColumnScope.() -> Unit) {
+private fun Sheet(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp)) {
-        Text(title, Modifier.gutter().padding(bottom = 18.dp), style = type.headlineSmall)
         content()
     }
 }
@@ -125,7 +130,7 @@ private fun Sheet(title: String, content: @Composable ColumnScope.() -> Unit) {
 private fun ToggleRow(text: String, checked: Boolean, change: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable { change() }.gutter().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f), style = type.titleSmall)
-        Switch(checked = checked, onCheckedChange = { change() })
+        GlassSwitch(checked, { change() }, text)
     }
 }
 
@@ -152,7 +157,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 18.dp)) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Artwork(ep.art, ep.show, 74)
+            Artwork(ep.art, ep.show, 56, 8)
             Column(Modifier.weight(1f)) {
                 Text(ep.show, style = type.titleMedium)
                 Text(fields(if (ep.preview) "Vorschau" else "", published(ep.date), lengthLabel(ep.duration)),
@@ -163,7 +168,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
         }
         Text(ep.title, Modifier.gutter().padding(vertical = 16.dp), style = type.titleLarge)
         if (ep.audio.isNotBlank()) {
-            Button(onClick = { if (playing) lib.pause() else nav.listen(lib, ep) },
+            SoftButton(onClick = { if (playing) lib.pause() else nav.listen(lib, ep) },
                 modifier = Modifier.fillMaxWidth().gutter().heightIn(min = 50.dp)) {
                 Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null)
                 Spacer(Modifier.width(6.dp))
@@ -171,15 +176,13 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             }
         }
         if (ep.description.isNotBlank()) {
-            Text(ep.description, Modifier.gutter().padding(top = 14.dp).clickable { expand = !expand },
-                maxLines = if (expand) Int.MAX_VALUE else 4, overflow = TextOverflow.Ellipsis, style = type.bodyMedium,
-                color = ink.onSurfaceVariant)
-            if (ep.description.length > 130) TextButton(onClick = { expand = !expand }, Modifier.padding(start = 8.dp)) {
-                Text(if (expand) "Weniger" else "Mehr lesen")
-            }
+            OptionRow(if (expand) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
+                "Beschreibung") { expand = !expand }
+            if (expand) Text(ep.description, Modifier.gutter().padding(bottom = 12.dp),
+                style = type.bodyMedium, color = ink.onSurfaceVariant)
         }
         if (ep.local || ep.transcript.isNotEmpty()) OptionRow(Icons.Rounded.Subtitles,
-            if (ep.local) "KI-Transkript" else "Transkript öffnen") { nav.panel = Panel.Transcript }
+            if (ep.local) "KI-Transkript" else "Transkript") { nav.panel = Panel.Transcript }
         if (!isCurrent && ep.audio.isNotEmpty()) {
             OptionRow(if (queued) Icons.Rounded.PlaylistRemove else Icons.AutoMirrored.Rounded.PlaylistAdd,
                 if (queued) "Aus Warteschlange entfernen" else "Zur Warteschlange") { lib.enqueue(ep) }
@@ -198,7 +201,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
         if (ep.local) {
             OptionRow(Icons.Rounded.DeleteOutline, "Aus Mediathek entfernen", ink.error) { deleting = true }
         } else {
-            OptionRow(Icons.AutoMirrored.Rounded.OpenInNew, "Sendung bei FAZ+ öffnen") { openPublisher(context, lib, ep.page) }
+            OptionRow(Icons.AutoMirrored.Rounded.OpenInNew, "Sendung auf FAZ.NET") { openPublisher(context, lib, ep.page) }
         }
         val marks = lib.marks.filter { it.id == ep.id }
         if (marks.isNotEmpty()) {
@@ -223,15 +226,14 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
 private fun QueuePanel(lib: Library, nav: Pages) {
     val group = lib.byId(lib.queue)
     LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 28.dp)) {
-        item { Text("Warteschlange", Modifier.gutter().padding(bottom = 14.dp), style = type.headlineSmall) }
         lib.current?.let { ep ->
             item { EpisodeRow(lib, nav, ep) }
         }
         if (group.isEmpty()) item {
-            Note(Icons.AutoMirrored.Rounded.QueueMusic, "Keine weiteren Folgen", "Tippe auf einen Folgentitel und wähle „Zur Warteschlange“.")
+            Note(Icons.AutoMirrored.Rounded.QueueMusic, "Keine weiteren Folgen")
         } else {
             item {
-                Button(onClick = { nav.listen(lib, group.first()) }, modifier = Modifier.fillMaxWidth().gutter().padding(vertical = 8.dp)) {
+                SoftButton(onClick = { nav.listen(lib, group.first()) }, modifier = Modifier.fillMaxWidth().gutter().padding(vertical = 8.dp)) {
                     Icon(Icons.Rounded.SkipNext, null)
                     Text(if (lib.current == null) "Warteschlange starten" else "Nächste Folge")
                 }

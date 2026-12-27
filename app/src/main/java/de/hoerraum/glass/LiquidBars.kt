@@ -1,21 +1,44 @@
 // Adapted for Hörraum from nazrielnr/material-glass 1491ce5 (Apache-2.0).
 package de.hoerraum.glass
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Cancel
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
+/*
+ * Material's navigation and action components in their glass form:
+ * navigation bar -> LiquidTabBar, navigation rail -> LiquidRail, navigation drawer -> LiquidSidebar,
+ * floating toolbar -> LiquidToolbar, search bar -> LiquidSearchField, FAB -> LiquidFab.
+ */
 
 /** One destination. [filled] is shown while selected, [icon] otherwise. */
 class LiquidItem(val label: String, val icon: ImageVector, val filled: ImageVector = icon)
@@ -81,6 +104,70 @@ fun LiquidRail(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(if (on) item.filled else item.icon, if (labels) null else item.label, Modifier.size(24.dp), tint = inkOf(on))
             if (labels) Text(item.label, style = MaterialTheme.typography.labelSmall, color = inkOf(on), maxLines = 1)
+        }
+    }
+}
+
+class ToolbarAction(val icon: ImageVector, val label: String, val on: Boolean = false, val onClick: () -> Unit)
+
+/** A glass capsule of icon actions. An action that is on sits in a tinted circle. */
+@Composable
+fun LiquidToolbar(actions: List<ToolbarAction>, backdrop: GlassBackdrop, modifier: Modifier = Modifier) {
+    Row(
+        modifier.liquidTug(maxX = 10.dp, maxY = 8.dp, grab = true)
+            .liquidGlass(backdrop, 28.dp, glassTint(), GlassStyle.Bar).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        actions.forEach { action ->
+            val source = remember { MutableInteractionSource() }
+            val corner = pressCorner(source, 24.dp, 12.dp)
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(RoundedCornerShape(corner))
+                    .background(if (action.on) MaterialTheme.colorScheme.primary else Color.Transparent)
+                    .clickable(source, indication = null, role = Role.Button, onClick = action.onClick),
+                contentAlignment = Alignment.Center
+            ) { Icon(action.icon, action.label, Modifier.size(22.dp), tint = inkOf(action.on)) }
+        }
+    }
+}
+
+@Composable
+fun LiquidSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    backdrop: GlassBackdrop,
+    modifier: Modifier = Modifier,
+    placeholder: String = "Suchen"
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier.height(52.dp).liquidGlass(backdrop, 26.dp, glassTint(), GlassStyle.Bar).padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Rounded.Search, null, tint = scheme.onSurfaceVariant)
+        BasicTextField(
+            query,
+            onQueryChange,
+            Modifier.weight(1f),
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
+            cursorBrush = SolidColor(scheme.primary),
+            singleLine = true,
+            decorationBox = { field ->
+                if (query.isEmpty()) {
+                    Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
+                }
+                field()
+            }
+        )
+        if (query.isNotEmpty()) {
+            Icon(
+                Icons.Rounded.Cancel, "Suche leeren",
+                Modifier.clip(CircleShape).clickable { onQueryChange("") },
+                tint = scheme.onSurfaceVariant
+            )
         }
     }
 }
