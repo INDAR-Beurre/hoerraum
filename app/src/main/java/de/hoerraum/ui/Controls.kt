@@ -267,7 +267,7 @@ fun GlassSlider(
         Box(Modifier.matchParentSize().lensSource(lens, scheme.surfaceContainer), contentAlignment = Alignment.CenterStart) {
             Box(
                 Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
-                    .background(scheme.outlineVariant.copy(alpha = 0.45f))
+                    .background(scheme.onSurfaceVariant.copy(alpha = 0.32f))
             ) {
                 val fill = scheme.primary
                 Box(

@@ -57,14 +57,22 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Authentication, cookies and protected audio stay in the user's browser. */
+/** Fallback for devices where the publisher cannot load in WebView. */
 fun openPublisher(context: Context, library: Library, url: String) {
     val safe = publisherLink(url) ?: return library.notice("Dieser Link lässt sich nicht öffnen.")
+    launchPublisherTab(context, library, safe)
+}
+
+fun openPublisherAccount(context: Context, library: Library) {
+    launchPublisherTab(context, library, FAZ_ACCOUNT)
+}
+
+private fun launchPublisherTab(context: Context, library: Library, safe: String) {
     library.pause()
     try {
         val tab = CustomTabsIntent.Builder()
             .setShowTitle(true)
-            .setShareState(CustomTabsIntent.SHARE_STATE_ON)
+            .setShareState(if (safe == FAZ_ACCOUNT) CustomTabsIntent.SHARE_STATE_OFF else CustomTabsIntent.SHARE_STATE_ON)
             .build()
         CustomTabsClient.getPackageName(context, null)?.let { tab.intent.setPackage(it) }
         tab.launchUrl(context, Uri.parse(safe))

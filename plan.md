@@ -4,12 +4,22 @@ An independent Android podcast player for listeners who have a **FAZ+ Premium** 
 
 ## What the subscription can do
 
-**FAZ.NET is the direct route on Android.** Open **FAZ+ → Exklusive Folgen** in Hörraum and sign in on the publisher’s site with the account entitled to the subscription. Pick a show from the FAZ+ tab to go straight to its official page. Use Android’s Share action on a FAZ.NET podcast or article link and select Hörraum to save the exact link on the **FAZ+** tab.
+Open **FAZ+**. Hörraum loads the [live podcast catalogue](https://www.faz.net/podcasts/) inside the tab and checks the public feeds when they are stale. Tap a show and use the website’s player. If prompted, sign in directly on the site. The account icon opens the [publisher’s sign-in page](https://abo.faz.net/login). Tap the hostname to return to the podcast catalogue.
+
+The podcasts icon switches to saved links and public shows. Select a show to see publisher-marked FAZ+ episodes from its public show page alongside the free RSS feed. Selecting an exclusive episode opens its FAZ.NET page. The native player handles free episodes, while the signed-in publisher page handles subscriber audio. The external arrow is a browser fallback.
+
+The embedded page has its own WebView session. It does not import Chrome cookies. The publisher decides how long a login lasts and whether playback requires a tap. Leaving the embedded view closes it and can stop playback. Native queue, offline downloads, transcripts and bookmarks apply only to native audio.
+
+### What the sign-in can return
+
+The [YouTube Data API](https://developers.google.com/youtube/data/guides/authentication) lets registered clients request limited access to private data via OAuth. Some third-party music clients use a different approach. For example, [ytmusicapi](https://ytmusicapi.readthedocs.io/en/stable/) emulates requests from the YouTube Music website. Neither integration is a general way to obtain another publisher's subscriber catalogue.
+
+For FAZ+, the website shows the account state. Hörraum does not infer a subscription from an opened page. The app does not copy session cookies or mark the user as signed in after a browser visit. Native paid episodes would need publisher authorization and a documented way to read the entitled catalogue and play it.
 
 | Source | Playback | Listening tools |
 | --- | --- | --- |
 | Public podcast RSS | Hörraum’s native Media3 player | Queue, speed, sleep timer, downloads, bookmarks and available publisher transcripts |
-| Subscriber-only FAZ.NET page | Publisher player in a browser Custom Tab | Existing browser session and saved links. The publisher controls access and playback |
+| Subscriber-only FAZ.NET page | FAZ.NET player inside Android WebView | Publisher-managed account and saved links. The publisher controls access and playback |
 | Personal audio imported with the Android file picker | Native player | Local German speech recognition, transcript search, timestamp seeking and WebVTT export |
 
 ### Evidence checked on 27 December 2026
@@ -18,7 +28,7 @@ An independent Android podcast player for listeners who have a **FAZ+ Premium** 
 - The [F.A.Z. podcast listing](https://podcasts.apple.com/de/podcast/f-a-z-podcast-f%C3%BCr-deutschland/id1494882653) names FAZ.NET, the F.A.Z. app, Apple Podcasts and Spotify for exclusive listening. Apple Podcasts is distinct from Apple Music.
 - I found **no documented consumer playback API, subscriber RSS generator or OAuth registration for an independent FAZ+ client**. This finding concerns public documentation. Private distribution agreements may exist. An active subscription confers access through supported channels. It does not supply a reusable application token.
 - The public [Podcast für Deutschland feed](https://podcastfuerdeutschland.podigee.io/feed/mp3) advertises MP3 enclosures and timed transcripts. A live check of the first 30 entries per show across 17 feeds returned 447 entries, 368 with WebVTT. These counts change. The public [VW series feed](https://vw-serie.podigee.io/feed/mp3) shows why the app also needs a publisher link. The public list can omit episodes entirely.
-- [Android Custom Tabs](https://developer.chrome.com/docs/android/custom-tabs) let a supporting browser use its own login state. The browser manages the session. Hörraum never requests cookies, subscription identifiers, passwords or third-party access tokens. An expired session must be renewed at FAZ.NET.
+- [Android WebView](https://developer.android.com/develop/ui/views/layout/webapps/webview) renders the publisher site. The app restricts top-level navigation to HTTPS on FAZ.NET and its subdomains. It has no JavaScript bridge, cookie export or media interception. [Custom Tabs](https://developer.chrome.com/docs/android/custom-tabs) remain available for browser fallback.
 - [F.A.Z. terms](https://agb.faz.net/agb), in particular sections I.3 and I.4, limit automated processing and reuse. The design uses podcast feeds made available to readers, displays supplied transcripts and leaves protected streams on FAZ.NET. It does not scrape the subscriber site, train models on articles or send publisher audio to a transcription provider. This is a conservative product choice.
 
 ## Delivery plan
@@ -55,6 +65,6 @@ If the publisher documents such a route, build a separate entitlement provider t
 
 ## Acceptance status
 
-The signed Android debug build passed 10 JVM tests and 4 Android 14 instrumentation tests. The [verification log](docs/verification.md) describes the checks and gaps. Native playback of protected episodes requires a supported publisher integration. Signed-in playback on FAZ.NET remains an account-holder check.
+Version 1.0 passed 10 JVM tests and 4 Android 14 instrumentation tests. The [verification log](docs/verification.md) describes the checks and gaps. Native playback of protected episodes requires a supported publisher integration. Signed-in playback on FAZ.NET remains an account-holder check.
 
-For a first listen, install the supplied APK on Android and open **Hörraum**. To verify the subscription, open **FAZ+**, select a show, sign in directly on FAZ.NET if prompted and choose a subscriber-only episode. If the site shows a purchase prompt, check the signed-in account and entitlement there. No Spotify or Apple subscription is needed to use the publisher website.
+For a first listen, install the supplied APK on Android and open **Hörraum**. To verify the subscription, open **FAZ+**, sign in directly on FAZ.NET if prompted and choose a subscriber-only episode. If the site shows a purchase prompt, check the signed-in account and entitlement there. No Spotify or Apple subscription is needed to use the publisher website.

@@ -20,7 +20,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -150,7 +149,6 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
 
 @Composable
 fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
-    val context = LocalContext.current
     val current = ep.id == lib.currentId
     val position = if (current) lib.position else lib.progress(ep.id)
     Row(Modifier.fillMaxWidth().clickable { nav.info(ep) }
@@ -177,7 +175,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
             }
         }
         if (trailing != null) trailing() else PlayIcon(lib, ep) {
-            if (ep.audio.isNotBlank()) lib.toggle(ep) else openPublisher(context, lib, ep.page)
+            if (ep.audio.isNotBlank()) lib.toggle(ep) else nav.openFaz(ep.page)
         }
     }
     HorizontalDivider(Modifier.padding(start = if (showArt) 87.dp else Margin, end = Margin), thickness = .6.dp, color = ink.outlineVariant.copy(.55f))

@@ -81,6 +81,13 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     var playbackError by mutableStateOf<String?>(null)
         private set
     var sharedUrl by mutableStateOf<String?>(null)
+    var publisherEpisodes by mutableStateOf<Map<String, List<PublisherEpisode>>>(emptyMap())
+        private set
+    var publisherLoading by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var publisherFailed by mutableStateOf<Set<String>>(emptySet())
+        private set
+    private val publisherFresh = mutableMapOf<String, Long>()
 
     init {
         connection.addListener({
@@ -96,9 +103,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             loaded = true
             restore()
             syncing = false
-            if (episodes.none { !it.local } || System.currentTimeMillis() - prefs.getLong("refresh", 0) > 30 * 60_000L) {
-                refresh()
-            }
+            refreshIfStale()
         }
         viewModelScope.launch {
             while (isActive) {
@@ -135,27 +140,59 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         }
     }
 
+    /** Load the public FAZ+ episode list for one show. Account state stays in the WebView. */
+    fun loadPublisher(show: Show, force: Boolean = false) {
+        val age = System.currentTimeMillis() - (publisherFresh[show.name] ?: 0L)
+        if (!force && show.name in publisherFresh && age in 0L until 15 * 60_000L) return
+        if (show.name in publisherLoading) return
+        publisherLoading = publisherLoading + show.name
+        publisherFailed = publisherFailed - show.name
+        viewModelScope.launch {
+            try {
+                val entries = withContext(fetchers) { readPublisherEpisodes(show) }
+                publisherEpisodes = publisherEpisodes + (show.name to entries)
+                publisherFresh[show.name] = System.currentTimeMillis()
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { publisherFailed = publisherFailed + show.name }
+            finally { publisherLoading = publisherLoading - show.name }
+        }
+    }
+
+    fun refreshIfStale() {
+        if (!loaded || syncing) return
+        val age = System.currentTimeMillis() - prefs.getLong("refresh", 0)
+        if (episodes.none { !it.local } || age !in 0L until 15 * 60_000L) refresh()
+    }
+
     fun refresh() {
         if (syncing) return
         syncing = true
         errors = emptySet()
         viewModelScope.launch {
             try {
+                // Show the first feed promptly on an empty install. Batch the rest
+                // to avoid sorting and invalidating every visible list 17 times.
+                val fresh = mutableListOf<Episode>()
+                val failed = mutableSetOf<String>()
                 coroutineScope {
                     stations.sortedBy { it.name !in following }.map { show ->
                         launch {
                             try {
-                                val fresh = withContext(fetchers) { readFeed(show) }
-                                if (fresh.isEmpty()) throw java.io.IOException()
-                                val pinned = (saved + history + queue + offline + downloadProgress.keys +
-                                    marks.map { it.id } + listOfNotNull(currentId)).toSet()
-                                episodes = (fresh + episodes.filter { it.show != show.name || it.id in pinned })
-                                    .distinctBy { it.id }.sortedByDescending { it.date }
+                                val entries = withContext(fetchers) { readFeed(show) }
+                                if (entries.isEmpty()) throw java.io.IOException()
+                                if (fresh.isEmpty() && episodes.none { !it.local }) {
+                                    episodes = (entries + episodes).distinctBy { it.id }.sortedByDescending { it.date }
+                                }
+                                fresh.addAll(entries)
                             } catch (e: CancellationException) { throw e }
-                            catch (_: Exception) { errors += show.name }
+                            catch (_: Exception) { failed += show.name }
                         }
                     }.joinAll()
                 }
+                errors = failed.toSet()
+                val pinned = (saved + history + queue + offline + downloadProgress.keys +
+                    marks.map { it.id } + listOfNotNull(currentId)).toSet()
+                episodes = mergeFeeds(episodes, fresh, pinned)
                 if (errors.isEmpty()) prefs.edit().putLong("refresh", System.currentTimeMillis()).apply()
                 persist()
             } finally { syncing = false }

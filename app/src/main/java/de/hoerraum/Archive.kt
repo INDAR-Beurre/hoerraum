@@ -13,6 +13,9 @@ import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
 
+// Only the dedicated account action may open this destination. Never accept it
+// from Android shares or persist it in the user's podcast library.
+internal const val FAZ_ACCOUNT = "https://abo.faz.net/login"
 const val FAZ_PODCASTS = "https://www.faz.net/podcasts/"
 const val OWN_RECORDINGS = "Eigene Audios"
 
@@ -110,7 +113,7 @@ class Archive(private val context: Context) {
             connection.connectTimeout = 12_000
             connection.readTimeout = 20_000
             connection.setRequestProperty("Accept-Encoding", "identity")
-            connection.setRequestProperty("User-Agent", "Hoerraum/1.0 Android")
+            connection.setRequestProperty("User-Agent", "Hoerraum/1.2 Android")
             if (connection.responseCode != 200 || connection.contentType.orEmpty().startsWith("text/")) {
                 throw IOException("Kein Audio")
             }

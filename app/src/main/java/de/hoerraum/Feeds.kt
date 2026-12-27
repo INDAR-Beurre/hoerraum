@@ -30,6 +30,22 @@ data class Episode(
     val preview: Boolean = false,
 )
 
+/** Public show metadata only. Publisher access and browser state are independent. */
+internal fun latestPublicEpisodes(episodes: List<Episode>): Map<String, Episode> = buildMap {
+    for (episode in episodes) {
+        if (episode.preview || !episode.audio.startsWith("https://")) continue
+        val old = get(episode.show)
+        if (old == null || old.date < episode.date) put(episode.show, episode)
+    }
+}
+
+internal fun mergeFeeds(old: List<Episode>, fresh: List<Episode>, pinned: Set<String>): List<Episode> {
+    if (fresh.isEmpty()) return old
+    val updated = fresh.mapTo(hashSetOf()) { it.show }
+    return (fresh + old.filter { it.show !in updated || it.id in pinned })
+        .distinctBy { it.id }.sortedByDescending { it.date }
+}
+
 data class Caption(val start: Long, val end: Long, val text: String)
 
 // Some feeds have outdated <link> values or point to Podigee. Keep the matching
@@ -87,6 +103,11 @@ internal fun readVtt(url: String) = readPublisher(url, "podigee-cdn.net") {
 
 fun readCaptions(url: String): List<Caption> = parseCaptions(readVtt(url))
 
+/** Public show pages only. Callers must not attach a session or authentication header. */
+internal fun readPublicHtml(url: String) = readPublisher(url, "faz.net") {
+    it.bufferedReader(Charsets.UTF_8).readText()
+}
+
 private fun String.httpsOn(domain: String): String = runCatching {
     val parsed = URI(trim())
     val host = parsed.host?.lowercase() ?: return ""
@@ -104,7 +125,7 @@ private fun <T> readPublisher(url: String, domain: String, read: (InputStream) -
         connection.connectTimeout = 10_000
         connection.readTimeout = 15_000
         connection.setRequestProperty("Accept-Encoding", "gzip")
-        connection.setRequestProperty("User-Agent", "Hoerraum/1.0 (Android podcast reader)")
+        connection.setRequestProperty("User-Agent", "Hoerraum/1.2 (Android podcast reader)")
         if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
         return connection.inputStream.use { input ->
             val decoded = if (connection.contentEncoding.equals("gzip", true)) GZIPInputStream(input) else input

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -16,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -28,7 +26,8 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     var mode by rememberSaveable { mutableIntStateOf(0) }
     val term = query.trim()
     val shows = remember(term) { stations.filter { it.name.contains(term, true) } }
-    val results = remember(term, lib.episodes, mode, lib.offline) {
+    val browsing = mode == 0 && term.isEmpty()
+    val results = if (browsing) emptyList() else remember(term, lib.episodes, mode, lib.offline) {
         lib.episodes.filter { ep ->
             val category = when (mode) {
                 1 -> ep.transcript.isNotBlank()
@@ -40,20 +39,28 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
         }
     }
     val list = rememberLazyListState()
-    LaunchedEffect(query, mode) { list.scrollToItem(0) }
+    val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480) 2 else 3
+    val rows = remember(columns) { stations.chunked(columns) }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = pad) {
         item {
-            SearchField(query, "Folgen oder Sendungen") { query = it }
-            Options(listOf("Alle", "Mit Text", "≤ 15 Min.", "Offline"), mode) { mode = it }
+            SearchField(query, "Folgen oder Sendungen") { query = it; list.requestScrollToItem(0) }
+            Options(listOf("Alle", "Mit Text", "≤ 15 Min.", "Offline"), mode) { mode = it; list.requestScrollToItem(0) }
         }
-        if (mode == 0 && term.isEmpty()) {
-            items(stations.chunked(3)) { row ->
+        if (browsing) {
+            items(rows, key = { it.first().name }) { row ->
                 Row(Modifier.gutter().fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { show ->
-                        Artwork(show.art, show.name, 200, 9, Modifier.weight(1f).aspectRatio(1f)
-                            .clip(RoundedCornerShape(9.dp)).clickable { nav.show = show.name })
+                        Box(Modifier.weight(1f).aspectRatio(1f)
+                            .clip(SmoothShape(16.dp)).clickable { nav.show = show.name }) {
+                            Artwork(show.art, show.name, 260, 16, Modifier.fillMaxSize())
+                            if (show.name in lib.following) {
+                                Icon(Icons.Rounded.Check, "Abonniert", Modifier.align(Alignment.BottomEnd)
+                                    .padding(8.dp).background(ink.surface, androidx.compose.foundation.shape.CircleShape)
+                                    .padding(4.dp).size(16.dp), tint = ink.primary)
+                            }
+                        }
                     }
-                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         } else {
@@ -78,36 +85,59 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
 
 @Composable
 fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
-    val context = LocalContext.current
+    val latest = remember(lib.episodes) { latestPublicEpisodes(lib.episodes) }
     val shows = remember(lib.following) { stations.sortedBy { it.name !in lib.following } }
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
         item {
-            TitleRow("FAZ+", nav)
-            Row(Modifier.fillMaxWidth().clickable { openPublisher(context, lib, FAZ_PODCASTS) }
-                .gutter().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Exklusive Folgen", style = type.titleMedium)
-                    Text("Mit Abo auf FAZ.NET hören", style = type.bodyMedium, color = ink.onSurfaceVariant)
+            Row(Modifier.fillMaxWidth().gutter().heightIn(min = 68.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("FAZ+", Modifier.weight(1f), style = type.headlineMedium)
+                SoftButton(onClick = { nav.openFaz(FAZ_PODCASTS) }) {
+                    Icon(Icons.Rounded.Headphones, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("FAZ.NET")
                 }
-                Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Im Browser öffnen", tint = ink.primary)
             }
-            HorizontalDivider(Modifier.gutter(), color = ink.outlineVariant)
             OptionRow(Icons.Rounded.Add, "Link speichern", ink.primary) { nav.panel = Panel.AddLink }
         }
         items(lib.links, key = { it }) { url ->
-            Row(Modifier.fillMaxWidth().clickable { openPublisher(context, lib, url) }
+            Row(Modifier.fillMaxWidth().clickable { nav.openFaz(url) }
                 .padding(start = Margin, end = 10.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, tint = ink.primary)
+                Icon(Icons.Rounded.Headphones, null, tint = ink.primary)
                 Text(linkLabel(url), Modifier.weight(1f).padding(horizontal = 12.dp), style = type.titleSmall,
                     maxLines = 3, overflow = TextOverflow.Ellipsis)
                 Action(Icons.Rounded.Close, "Link entfernen") { lib.removeLink(url) }
             }
         }
-        item { Section("Sendungen") }
-        items(shows) { show ->
-            ShowRow(show, if (show.name in lib.following) "Abonniert" else "", Icons.AutoMirrored.Rounded.OpenInNew) {
-                openPublisher(context, lib, show.page)
+        item {
+            Row(Modifier.fillMaxWidth().padding(start = Margin, end = 10.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text("Öffentliche Folgen", Modifier.weight(1f), style = type.titleMedium)
+                if (lib.syncing) {
+                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    }
+                } else Action(Icons.Rounded.Refresh, "Folgen aktualisieren", click = lib::refresh)
+            }
+        }
+        items(shows, key = { it.name }) { show ->
+            Row(Modifier.fillMaxWidth().padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.weight(1f).clickable { nav.show = show.name }
+                    .padding(start = Margin, end = 8.dp, top = 9.dp, bottom = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Artwork(show.art, show.name, 48, 9)
+                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
+                        Text(show.name, style = type.titleMedium)
+                        latest[show.name]?.let {
+                            Text(it.title, style = type.bodySmall, color = ink.onSurfaceVariant,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                Action(Icons.Rounded.Headphones, "${show.name} bei FAZ+", ink.primary) {
+                    nav.openFaz(show.page)
+                }
             }
         }
     }

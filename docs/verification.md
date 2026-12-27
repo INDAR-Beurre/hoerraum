@@ -21,3 +21,43 @@ The emulator is not a physical-device test. Audio quality, background playback, 
 ## Feed snapshot
 
 A separate JVM feed check at the time returned 17 shows and 447 episodes at a configured maximum of 30 per show. All returned entries had public audio URLs. Feed content and availability can change.
+
+## Local preview after 1.1
+
+The second design pass passed 16 JVM tests. The four additions cover edge opacity, public show selection, account link isolation and preservation of pinned items and failed feeds on refresh. The preview APK passed v2 signature and alignment checks and has the same signing certificate as 1.1. The published 1.1 release is unchanged.
+
+SHA-256 `c8fcc3f7b4b67f0983481d685ed66d5e9991c75f44803b526edd9f9833607f6c`
+
+The Android 14 emulator showed the home screen after the first pass, then reported an application timeout during input. The [blind review](design-review.md) includes that home capture. The second pass has no device verification or measured frame times. The publisher login page responded, but no account or protected audio was used.
+
+## Embedded FAZ.NET preview
+
+The local preview APK passed all 19 JVM tests. The three new tests cover first-party HTTPS navigation, rejection of foreign origins and local URL schemes, and routing a show into the FAZ+ tab. The APK passed alignment and v2 signature checks with the 1.1 signing certificate.
+
+SHA-256 `15b0bcc0ce63ae4548710f3abeb9ed97f3f9a2071e19b667d72aad90063cd988`
+
+An in-place install on the Android 14 emulator succeeded. The device helper reported an application timeout on the first tab press. The following Android snapshot and screenshot confirmed the live podcast catalogue had loaded. Selecting an episode showed the publisher's subscription prompt. Choosing Login loaded the publisher's sign-in page on id.faz.net within the app.
+
+No credentials were entered. Session persistence, subscriber playback, audio quality and behavior with the screen locked remain unverified. Switching away from the tab disposes the WebView. Subscription audio is handled by the website, with no transfer to the native media session.
+
+## Verified FAZ+ exclusive playback preview
+
+The next local preview passed all 21 JVM tests. The two additions cover extraction of canonical FAZ+ episode links from public show pages, markup cleanup, deduplication and rejection of foreign or malformed links. The APK passed v2 signature and alignment checks with the 1.1 signing certificate.
+
+SHA-256 `f93cd96266e850027fa32e584ab80e3dde944cef925c7d26f2cad79fa3ee79ff`
+
+The APK was installed in place on the signed-in Android 14 emulator without clearing app data. A subscriber-only *Die VW-Story* episode, Folge 4 – Das Geflecht, which is absent from the public RSS feed, opened on FAZ.NET and played from 00:00 to 00:22 before being paused. The app now also fetches publisher-marked FAZ+ links from public show pages and lists them under “Exklusiv” on each show page. Selecting a row opens the publisher page for signed-in playback.
+
+The public show-page reader sends no cookies or authorization header. Account state remains in app-private WebView storage, with backup and WebView debugging disabled. No cookies, account details, signed-in screenshots or stream URLs were exported. A local credential-pattern scan of Git history, working files, the source archive and APK entries found only the pre-existing invalid-URL rejection test fixture.
+
+Subscriber audio still runs inside the publisher's WebView and requires the final play control on that page. It does not use the native Media3 queue, offline downloads, background playback or transcripts. Physical-device audio, lock-screen behavior and long-session stability remain unverified. The emulator helper did not move the publisher show page with synthetic swipes during this check, so direct episode links and the native list were used to reach exclusive episodes.
+
+## Hörraum 1.2 release
+
+The release APK declares versionName 1.2 and versionCode 3. All 21 JVM tests pass. The APK passed v2 signature and alignment checks with the same signing certificate as versions 1.0 and 1.1.
+
+SHA-256 `deb5d128722556234e9e98a60c9fb23b6b8118e31c9f4433b2fc595d71bf7703`
+
+The APK installed in place on the Android 14 emulator and the package manager reported version 1.2. After the emulator cold boot, Android showed a System UI “isn't responding” dialog. Choosing Wait brought Hörraum to the foreground. This is an emulator stability limitation, not a physical-device result.
+
+Version 1.2 packages the verified embedded FAZ.NET playback, the native FAZ+ exclusive-episode list, the scroll-edge fade correction and the reduced blur sampling. The release was checked without exporting cookies, account details, signed-in screenshots or audio stream URLs.

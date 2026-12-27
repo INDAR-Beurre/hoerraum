@@ -84,7 +84,7 @@ fun Modifier.liquidTug(
                         scope.launch { tug.animateTo(to, spring(dampingRatio = 0.75f, stiffness = 700f)) }
                     }
                 } finally {
-                    scope.launch { tug.animateTo(Offset.Zero, spring(dampingRatio = 0.62f, stiffness = 500f)) }
+                    if (held) scope.launch { tug.animateTo(Offset.Zero, spring(dampingRatio = 0.62f, stiffness = 500f)) }
                 }
             }
         }

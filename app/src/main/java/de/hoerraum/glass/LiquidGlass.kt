@@ -129,6 +129,10 @@ const val MaxGlassShapes = 4
  * distance flow together. Android 13+ gets the full shader; older versions a translucent fill.
  */
 class LiquidGlassRenderer(private val light: Boolean) {
+    // Reuse scratch space across frames. The renderer belongs to one remembered control.
+    private val rects = FloatArray(MaxGlassShapes * 4)
+    private val radii = FloatArray(MaxGlassShapes)
+    private val tints = FloatArray(MaxGlassShapes * 4)
     private val shader: Any? =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) RuntimeShader(LIQUID_GLASS_AGSL) else null
 
@@ -179,10 +183,10 @@ class LiquidGlassRenderer(private val light: Boolean) {
         line: Color
     ) {
         val runtime = shader as RuntimeShader
-        val rects = FloatArray(MaxGlassShapes * 4)
-        val radii = FloatArray(MaxGlassShapes)
-        val tints = FloatArray(MaxGlassShapes * 4)
-        shapes.take(MaxGlassShapes).forEachIndexed { i, s ->
+        // Zero width disables leftover bodies when the shape count decreases.
+        for (i in shapes.size until MaxGlassShapes) rects[i * 4 + 2] = 0f
+        for (i in 0 until minOf(shapes.size, MaxGlassShapes)) {
+            val s = shapes[i]
             rects[i * 4] = s.rect.center.x
             rects[i * 4 + 1] = s.rect.center.y
             rects[i * 4 + 2] = s.rect.width / 2f

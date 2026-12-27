@@ -13,3 +13,19 @@ local.properties
 *.apk
 *.aab
 /Hoerraum-source.zip
+
+# Local browser sessions, device diagnostics and signing credentials
+.env
+.env.*
+*.har
+*.log
+*.p12
+*.pfx
+*.pem
+*.key
+**/cookies.txt
+**/cookies.json
+**/storageState.json
+**/app_webview/
+**/device-captures/
+**/logcat*.txt

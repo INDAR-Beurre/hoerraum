@@ -1,6 +1,8 @@
 package de.hoerraum
 
 import androidx.compose.animation.*
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,6 +35,16 @@ class Pages {
     var panel by mutableStateOf(Panel.None)
     var detail by mutableStateOf("")
     var goTo by mutableIntStateOf(-1)
+    // Only keep the entry page in memory. Web history and authentication stay in WebView.
+    var publisher by mutableStateOf<String?>(FAZ_PODCASTS)
+
+    fun openFaz(page: String) {
+        publisher = publisherLink(page) ?: FAZ_PODCASTS
+        show = ""
+        player = false
+        panel = Panel.None
+        goTo = 2
+    }
 
     fun info(ep: Episode) {
         detail = ep.id
@@ -82,12 +94,22 @@ fun Hoerraum(library: Library) {
     val select: (Int) -> Unit = {
         swiped = false
         nav.show = ""
+        if (it == 2 && pager.settledPage != 2 && nav.publisher == null) nav.publisher = FAZ_PODCASTS
         scope.launch { pager.animateScrollToPage(it) }
     }
     LaunchedEffect(nav.goTo) {
         if (nav.goTo >= 0) { select(nav.goTo); nav.goTo = -1 }
     }
+    val plusActive = pager.settledPage == 2
+    val publisher = nav.publisher
+    val webActive = plusActive && publisher != null && nav.show.isEmpty()
+    LaunchedEffect(plusActive) {
+        if (plusActive) library.refreshIfStale()
+    }
     val full = nav.player && library.current != null
+    val playerVisible = remember { MutableTransitionState(full) }
+    playerVisible.targetState = full
+    val browsing = rememberSaveableStateHolder()
     BackHandler(enabled = full || nav.show.isNotEmpty() || pager.currentPage != 0) {
         when {
             full -> nav.player = false
@@ -101,19 +123,24 @@ fun Hoerraum(library: Library) {
     BoxWithConstraints(Modifier.fillMaxSize().then(recording).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         val wide = maxWidth >= 600.dp && maxHeight >= 430.dp
         // Give the controls their own measured space, even with a larger system font.
-        val pad = PaddingValues(top = 4.dp, bottom = 30.dp)
-        if (!full) {
+        val pad = PaddingValues(top = 4.dp, bottom = 56.dp)
+        // Keep the list under the entering player until it covers the screen.
+        if (!full || !playerVisible.isIdle) browsing.SaveableStateProvider("browse") {
             val page = rememberGlassBackdrop()
             Box(Modifier.fillMaxSize().glassBackdrop(backdrop, bg))
             Column(Modifier.fillMaxSize().systemBarsPadding()
                 .padding(start = if (wide) 94.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    Box(Modifier.fillMaxSize().glassBackdrop(page, bg), contentAlignment = Alignment.TopCenter) {
+                    // AndroidView must leave the hierarchy outside LazyLayout measurement.
+                    // Keep the pager mounted so its scroll position survives web navigation.
+                    Box(Modifier.fillMaxSize().then(if (webActive) Modifier else Modifier.glassBackdrop(page, bg)),
+                        contentAlignment = Alignment.TopCenter) {
                         HorizontalPager(pager, Modifier.widthIn(max = 700.dp).fillMaxSize()) { page ->
                             when (page) {
                                 0 -> Today(library, nav, pad)
                                 1 -> SearchPage(library, nav, pad)
-                                2 -> PlusPage(library, nav, pad)
+                                2 -> if (publisher == null) PlusPage(library, nav, pad)
+                                    else Spacer(Modifier.fillMaxSize())
                                 else -> LibraryPage(library, nav, pad, pager.currentPage == page)
                             }
                         }
@@ -127,9 +154,13 @@ fun Hoerraum(library: Library) {
                             }
                         }
                     }
-                    ProgressiveBlurEdge(page, bg, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(28.dp), fromTop = false)
+                    if (webActive && !full && publisher != null) {
+                        PublisherPlayer(library, nav, publisher)
+                    } else {
+                        ProgressiveBlurEdge(page, bg, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp), fromTop = false)
+                    }
                 }
-                library.current?.let {
+                if (!webActive) library.current?.let {
                     Spacer(Modifier.height(8.dp))
                     MiniPlayer(library, nav, it, backdrop)
                     if (wide) Spacer(Modifier.height(10.dp))
@@ -148,7 +179,7 @@ fun Hoerraum(library: Library) {
                     Modifier.align(Alignment.CenterStart).padding(start = 12.dp), RailStyle.Labelled)
             }
         }
-        AnimatedVisibility(full, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+        AnimatedVisibility(playerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
             library.current?.let { PlayerPage(library, nav, it) }
         }
     }
@@ -162,7 +193,7 @@ fun Hoerraum(library: Library) {
                 library.sharedUrl = null
                 nav.panel = Panel.None
                 nav.player = false
-                nav.goTo = 2
+                nav.openFaz(url)
             }) { Text("Speichern") } },
             dismissButton = { TextButton(onClick = { library.sharedUrl = null }) { Text("Abbrechen") } })
     }

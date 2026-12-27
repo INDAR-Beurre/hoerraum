@@ -29,6 +29,12 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import kotlin.math.ceil
 
+// The final eighth is fully opaque so the clipping boundary cannot show through.
+internal fun edgeOpacity(distanceFromContent: Float): Float {
+    val t = (distanceFromContent / .875f).coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
+}
+
 /**
  * Apple's "scroll edge effect": what passes under a bar is blurred most at the screen edge and
  * sharpens to nothing further in, under a thin tint, so there is no line where the bar begins.
@@ -42,17 +48,18 @@ fun ProgressiveBlurEdge(
     radius: Dp = 6.dp * frostAmount(),
     fromTop: Boolean = true
 ) {
-    val blur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    val colors = listOf(
-        tint.copy(alpha = if (blur) 0.88f else 0.98f),
-        tint.copy(alpha = if (blur) 0.58f else 0.85f),
-        Color.Transparent
-    )
-    Box(
-        modifier
-            .then(if (blur) Modifier.progressiveBlur(backdrop, radius, fromTop) else Modifier)
-            .background(Brush.verticalGradient(if (fromTop) colors else colors.reversed()))
-    )
+    val blur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && radius > 0.dp
+    // The last pixels must be identical to the surrounding surface, even over
+    // black artwork. Keep the same RGB throughout the ramp in both themes.
+    val fade = remember(tint, fromTop) {
+        Brush.verticalGradient(List(17) { index ->
+            val t = (if (fromTop) 16 - index else index) / 16f
+            tint.copy(alpha = edgeOpacity(t))
+        })
+    }
+    Box(modifier
+        .then(if (blur) Modifier.progressiveBlur(backdrop, radius.coerceAtMost(12.dp), fromTop) else Modifier)
+        .background(fade))
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -100,12 +107,12 @@ half4 main(float2 xy) {
     // Outside the box the recorded page would be smeared onwards.
     if (xy.x < 0.0 || xy.y < 0.0 || xy.x > uSize.x || xy.y > uSize.y) return half4(0.0);
     float y = uFromTop > 0.5 ? xy.y : uSize.y - xy.y;
-    float radius = uRadius * (1.0 - smoothstep(0.35 * uSize.y, uSize.y, y));
+    float radius = uRadius * (1.0 - smoothstep(0.0, uSize.y, y));
     if (radius < 0.5) return content.eval(xy);
     half4 sum = half4(0.0);
     float total = 0.0;
-    for (int i = -8; i <= 8; i++) {
-        float at = float(i) / 8.0;
+    for (int i = -4; i <= 4; i++) {
+        float at = float(i) / 4.0;
         float weight = exp(-4.0 * at * at);
         sum += content.eval(clamp(xy + uAxis * at * radius, float2(0.5), uSize - 0.5)) * weight;
         total += weight;

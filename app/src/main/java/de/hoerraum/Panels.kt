@@ -87,7 +87,7 @@ fun Panels(lib: Library, nav: Pages, backdrop: GlassBackdrop) {
                         lib.refresh()
                         dismiss()
                     }
-                    OptionRow(Icons.Rounded.Headphones, "FAZ+ im Browser öffnen") { openPublisher(context, lib, FAZ_PODCASTS) }
+                    OptionRow(Icons.Rounded.Headphones, "FAZ+ öffnen") { nav.openFaz(FAZ_PODCASTS) }
                     HorizontalDivider(Modifier.gutter().padding(vertical = 12.dp))
                     TextButton(onClick = { nav.panel = Panel.Licenses }, Modifier.padding(start = 8.dp)) {
                         Text("Hörraum 1.1 · Lizenzen")
@@ -145,7 +145,6 @@ fun OptionRow(icon: ImageVector, text: String, color: Color = ink.onSurface, act
 
 @Composable
 private fun Details(lib: Library, nav: Pages, ep: Episode) {
-    val context = LocalContext.current
     val isCurrent = lib.currentId == ep.id
     val playing = isCurrent && lib.playing
     val saved = ep.id in lib.saved
@@ -201,7 +200,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
         if (ep.local) {
             OptionRow(Icons.Rounded.DeleteOutline, "Aus Mediathek entfernen", ink.error) { deleting = true }
         } else {
-            OptionRow(Icons.AutoMirrored.Rounded.OpenInNew, "Sendung auf FAZ.NET") { openPublisher(context, lib, ep.page) }
+            OptionRow(Icons.AutoMirrored.Rounded.OpenInNew, "Sendung auf FAZ.NET") { nav.openFaz(ep.page) }
         }
         val marks = lib.marks.filter { it.id == ep.id }
         if (marks.isNotEmpty()) {

@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.hoerraum.glass.*
 import de.hoerraum.ui.GlassSlider
-import androidx.compose.ui.graphics.Brush
 import android.os.SystemClock
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -28,9 +27,8 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
     val readerOpen = nav.panel == Panel.Transcript
     Box(Modifier.fillMaxSize().background(bg)) {
         BoxWithConstraints(Modifier.fillMaxSize().then(if (readerOpen) Modifier else Modifier.glassBackdrop(backdrop, bg))
-            .background(Brush.verticalGradient(listOf(ink.primaryContainer.copy(.85f), bg, bg)))
             .systemBarsPadding()) {
-            val side = minOf(maxWidth * .72f, maxHeight * .385f, 340.dp).value.toInt().coerceAtLeast(155)
+            val side = minOf(maxWidth * .72f, maxHeight * .355f, 340.dp).value.toInt().coerceAtLeast(155)
             val height = maxHeight
             Column(Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).fillMaxSize()
                 .verticalScroll(rememberScrollState()).heightIn(min = height)
@@ -56,17 +54,17 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically) {
                         GlassIconButton(Icons.Rounded.Replay10, "10 Sekunden zurück", controls,
-                            size = 56.dp, iconSize = 30.dp) { lib.seek(lib.position - 10_000) }
+                            size = 60.dp, iconSize = 32.dp) { lib.seek(lib.position - 10_000) }
                         Box(contentAlignment = Alignment.Center) {
                             GlassIconButton(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 if (lib.playing) "Pausieren" else "Abspielen", controls,
-                                size = 78.dp, iconSize = 44.dp, tint = ink.primary.copy(.9f), iconColor = ink.onPrimary) {
+                                size = 86.dp, iconSize = 48.dp, tint = ink.primary.copy(.9f), iconColor = ink.onPrimary) {
                                 lib.toggle(ep)
                             }
-                            if (lib.buffering) CircularProgressIndicator(Modifier.size(86.dp), strokeWidth = 2.dp)
+                            if (lib.buffering) CircularProgressIndicator(Modifier.size(94.dp), strokeWidth = 2.dp)
                         }
                         GlassIconButton(Icons.Rounded.Forward30, "30 Sekunden vor", controls,
-                            size = 56.dp, iconSize = 30.dp) { lib.seek(lib.position + 30_000) }
+                            size = 60.dp, iconSize = 32.dp) { lib.seek(lib.position + 30_000) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))

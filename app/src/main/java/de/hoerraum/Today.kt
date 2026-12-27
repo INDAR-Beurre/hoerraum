@@ -14,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -41,7 +40,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item {
                 val header = rememberGlassBackdrop()
-                Box(Modifier.fillMaxWidth().gutter().padding(vertical = 10.dp)) {
+                Box(Modifier.fillMaxWidth().gutter().padding(vertical = 6.dp)) {
                     Row(Modifier.fillMaxWidth().glassBackdrop(header, ink.background).heightIn(min = 56.dp)
                         .padding(end = 112.dp), verticalAlignment = Alignment.CenterVertically) {
                         Wave(ink.primary, Modifier.size(28.dp))
@@ -58,7 +57,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                 LazyRow(contentPadding = PaddingValues(horizontal = Margin, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(shows, key = { it.name }) { show ->
-                        Artwork(show.art, show.name, 94, 16,
+                        Artwork(show.art, show.name, 86, 16,
                             Modifier.clip(SmoothShape(16.dp)).clickable { nav.show = show.name })
                     }
                 }
@@ -89,11 +88,11 @@ private fun FeaturedEpisode(lib: Library, nav: Pages, ep: Episode) {
                 contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd)
             Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
                 0f to Color(0xDC002927), .54f to Color(0xA0002927), .86f to Color.Transparent)))
-            Column(Modifier.padding(18.dp).fillMaxWidth(.72f).heightIn(min = 164.dp)) {
+            Column(Modifier.padding(16.dp).fillMaxWidth(.76f).heightIn(min = 148.dp)) {
                 Text(ep.show, style = type.labelMedium, color = Color(0xFFC9F4DE), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(ep.title, Modifier.padding(top = 6.dp, bottom = 63.dp), style = type.titleLarge,
-                    fontSize = 21.sp, lineHeight = 25.sp, letterSpacing = (-.5).sp,
-                    maxLines = 4, overflow = TextOverflow.Ellipsis, color = Color.White)
+                Text(ep.title, Modifier.padding(top = 4.dp, bottom = 58.dp), style = type.titleLarge,
+                    fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = (-.5).sp,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis, color = Color.White)
             }
         }
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
@@ -111,9 +110,10 @@ private fun FeaturedEpisode(lib: Library, nav: Pages, ep: Episode) {
 
 @Composable
 fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
-    val context = LocalContext.current
     val show = stations.firstOrNull { it.name == name }
     val episodes = remember(name, lib.episodes) { lib.episodes.filter { it.show == name } }
+    val exclusive = remember(name, lib.publisherEpisodes) { lib.publisherEpisodes[name].orEmpty() }
+    LaunchedEffect(show?.name) { show?.let { lib.loadPublisher(it) } }
     key(name) {
         LazyColumn(Modifier.widthIn(max = 700.dp).fillMaxSize(), contentPadding = pad) {
             if (show == null) {
@@ -127,7 +127,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") { nav.show = "" }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { openPublisher(context, lib, show.page) }) {
+                        TextButton(onClick = { nav.openFaz(show.page) }) {
                             Text("FAZ+")
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp))
@@ -147,13 +147,47 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                         }
                     }
                     HorizontalDivider(Modifier.gutter().padding(top = 10.dp), color = ink.outlineVariant)
-                    if (episodes.isEmpty()) {
-                        if (lib.syncing) LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
-                        else Note(Icons.Rounded.WifiOff, "Keine Folgen geladen", action = "Erneut laden", click = lib::refresh)
+                    if (episodes.isEmpty() && exclusive.isEmpty()) {
+                        if (lib.syncing || name in lib.publisherLoading) LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
+                        else if (name in lib.publisherFailed) {
+                            Note(Icons.Rounded.WifiOff, "Keine Folgen geladen", action = "Erneut laden") {
+                                lib.refresh()
+                                lib.loadPublisher(show, force = true)
+                            }
+                        }
                     }
+                }
+                if (name in lib.publisherLoading && exclusive.isEmpty()) item {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 12.dp))
+                } else if (name in lib.publisherFailed && exclusive.isEmpty()) item {
+                    Note(Icons.Rounded.CloudOff, "FAZ+ nicht geladen", action = "Erneut") {
+                        lib.loadPublisher(show, force = true)
+                    }
+                }
+                if (exclusive.isNotEmpty()) {
+                    item { Section("Exklusiv") }
+                    items(exclusive, key = { "publisher:" + it.id }) {
+                        PublisherEpisodeRow(nav, it, show.art)
+                    }
+                    item { Section("Öffentlich") }
                 }
                 items(episodes, key = { it.id }) { EpisodeRow(lib, nav, it, false) }
             }
         }
     }
+}
+
+@Composable
+private fun PublisherEpisodeRow(nav: Pages, episode: PublisherEpisode, art: String) {
+    Row(Modifier.fillMaxWidth().clickable { nav.openFaz(episode.page) }
+        .padding(start = Margin, end = 12.dp, top = 11.dp, bottom = 11.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Artwork(art, episode.show, 46, 8)
+        Text(episode.title, Modifier.weight(1f).padding(horizontal = 13.dp),
+            style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Bei FAZ+ öffnen", tint = ink.primary,
+            modifier = Modifier.size(20.dp))
+    }
+    HorizontalDivider(Modifier.padding(start = Margin + 59.dp, end = Margin), thickness = .6.dp,
+        color = ink.outlineVariant.copy(.55f))
 }
