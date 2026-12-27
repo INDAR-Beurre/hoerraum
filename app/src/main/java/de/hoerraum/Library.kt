@@ -1,0 +1,397 @@
+package de.hoerraum
+
+import android.app.Application
+import android.content.ComponentName
+import android.content.Intent
+import android.media.MediaMetadataRetriever
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.widget.Toast
+import androidx.compose.runtime.*
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.*
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import de.hoerraum.ai.deleteTranscript
+import java.util.UUID
+import java.util.concurrent.Executor
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+data class Mark(val id: String, val time: Long) {
+    override fun toString() = "$id:$time"
+}
+
+class Library(private val app: Application) : AndroidViewModel(app), Player.Listener {
+    private val store = Archive(app)
+    private val prefs = store.prefs
+    private val writes = Mutex()
+    private val fetchers = Dispatchers.IO.limitedParallelism(4)
+    private val downloads = mutableMapOf<String, Job>()
+    private var loaded = false
+    private var controller: MediaController? = null
+    private val connection = MediaController.Builder(app,
+        SessionToken(app, ComponentName(app, PlaybackService::class.java))).buildAsync()
+
+    var episodes by mutableStateOf<List<Episode>>(emptyList())
+        private set
+    var syncing by mutableStateOf(true)
+        private set
+    var errors by mutableStateOf<Set<String>>(emptySet())
+        private set
+    var saved by mutableStateOf(store.ids("saved"))
+        private set
+    var following by mutableStateOf(store.ids("following"))
+        private set
+    var links by mutableStateOf(store.ids("links"))
+        private set
+    var marks by mutableStateOf(store.ids("marks").mapNotNull {
+        val time = it.substringAfter(':').toLongOrNull() ?: return@mapNotNull null
+        Mark(it.substringBefore(':'), time)
+    })
+        private set
+    var night by mutableIntStateOf(prefs.getInt("night", 0))
+        private set
+    var opacity by mutableFloatStateOf(prefs.getFloat("glass", 0.62f))
+        private set
+    var speed by mutableFloatStateOf(prefs.getFloat("speed", 1f))
+        private set
+    var silence by mutableStateOf(prefs.getBoolean("silence", false))
+        private set
+    var history by mutableStateOf(store.ids("history"))
+        private set
+    var offline by mutableStateOf<Set<String>>(emptySet())
+        private set
+    val downloadProgress = mutableStateMapOf<String, Int>()
+    var currentId by mutableStateOf<String?>(null)
+        private set
+    val current get() = find(currentId)
+    var queue by mutableStateOf<List<String>>(store.ids("upnext"))
+        private set
+    var playing by mutableStateOf(false)
+        private set
+    var buffering by mutableStateOf(false)
+        private set
+    var position by mutableLongStateOf(0L)
+        private set
+    var duration by mutableLongStateOf(0L)
+        private set
+    var playbackError by mutableStateOf<String?>(null)
+        private set
+    var sharedUrl by mutableStateOf<String?>(null)
+
+    init {
+        connection.addListener({
+            try {
+                controller = connection.get().also { it.addListener(this) }
+                if (loaded) restore()
+            } catch (_: Exception) { notice("Player nicht verfügbar. Bitte App neu starten.") }
+        }, Executor { viewModelScope.launch { it.run() } })
+        viewModelScope.launch {
+            val (cache, localFiles) = withContext(Dispatchers.IO) { store.read() to store.files() }
+            episodes = (episodes + cache).distinctBy { it.id }
+            offline = localFiles
+            loaded = true
+            restore()
+            syncing = false
+            if (episodes.none { !it.local } || System.currentTimeMillis() - prefs.getLong("refresh", 0) > 30 * 60_000L) {
+                refresh()
+            }
+        }
+        viewModelScope.launch {
+            while (isActive) {
+                val player = controller
+                if (player != null && player.isPlaying) position = player.currentPosition.coerceAtLeast(0)
+                delay(if (playing) 500 else 1200)
+            }
+        }
+    }
+
+    private fun restore() {
+        val player = controller ?: return
+        if (player.mediaItemCount == 0) {
+            val playlist = store.ids("playlist").mapNotNull(::find).filter { it.audio.isNotBlank() }
+            val first = playlist.firstOrNull() ?: return
+            player.setMediaItems(playlist.map(::item), 0, progress(first.id))
+        }
+        reflect(player)
+    }
+
+    fun notice(message: String) = Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
+    fun find(id: String?) = episodes.firstOrNull { it.id == id }
+    fun progress(id: String) = prefs.getLong("time.$id", 0L)
+    fun done(id: String) = prefs.getBoolean("done.$id", false)
+    fun byId(ids: Collection<String>) = ids.mapNotNull(::find)
+    suspend fun captions(ep: Episode) = withContext(Dispatchers.IO) { store.captions(ep) }
+
+    private fun persist() {
+        val snapshot = episodes
+        viewModelScope.launch {
+            try {
+                writes.withLock { withContext(Dispatchers.IO) { store.write(snapshot) } }
+            } catch (_: java.io.IOException) { notice("Mediathek konnte nicht gespeichert werden.") }
+        }
+    }
+
+    fun refresh() {
+        if (syncing) return
+        syncing = true
+        errors = emptySet()
+        viewModelScope.launch {
+            try {
+                coroutineScope {
+                    stations.sortedBy { it.name !in following }.map { show ->
+                        launch {
+                            try {
+                                val fresh = withContext(fetchers) { readFeed(show) }
+                                if (fresh.isEmpty()) throw java.io.IOException()
+                                val pinned = (saved + history + queue + offline + downloadProgress.keys +
+                                    marks.map { it.id } + listOfNotNull(currentId)).toSet()
+                                episodes = (fresh + episodes.filter { it.show != show.name || it.id in pinned })
+                                    .distinctBy { it.id }.sortedByDescending { it.date }
+                            } catch (e: CancellationException) { throw e }
+                            catch (_: Exception) { errors += show.name }
+                        }
+                    }.joinAll()
+                }
+                if (errors.isEmpty()) prefs.edit().putLong("refresh", System.currentTimeMillis()).apply()
+                persist()
+            } finally { syncing = false }
+        }
+    }
+
+    fun save(ep: Episode) {
+        saved = if (ep.id in saved) saved - ep.id else listOf(ep.id) + saved
+        store.save("saved", saved)
+    }
+
+    fun follow(show: Show) {
+        following = if (show.name in following) following - show.name else listOf(show.name) + following
+        store.save("following", following)
+    }
+
+    fun saveLink(url: String) {
+        val safe = publisherLink(url) ?: return notice("Bitte einen Podcast- oder Artikellink von FAZ.NET verwenden.")
+        links = (listOf(safe) + links).distinct()
+        store.save("links", links)
+    }
+
+    fun removeLink(url: String) {
+        links = links - url
+        store.save("links", links)
+    }
+
+    fun bookmark() {
+        val id = currentId ?: return
+        val mark = Mark(id, position / 1000 * 1000)
+        marks = (listOf(mark) + marks).distinct()
+        store.save("marks", marks.map { it.toString() })
+        notice("Zeitmarke gespeichert")
+    }
+
+    fun removeMark(mark: Mark) {
+        marks = marks - mark
+        store.save("marks", marks.map { it.toString() })
+    }
+
+    fun appearance(choice: Int) {
+        night = choice
+        prefs.edit().putInt("night", choice).apply()
+    }
+
+    fun glass(value: Float) {
+        opacity = value
+        prefs.edit().putFloat("glass", value).apply()
+    }
+
+    private fun item(ep: Episode): MediaItem {
+        val meta = MediaMetadata.Builder().setTitle(ep.title).setArtist(ep.show)
+            .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
+        if (ep.art.isNotEmpty()) meta.setArtworkUri(Uri.parse(ep.art))
+        return MediaItem.Builder().setMediaId(ep.id).setUri(store.location(ep))
+            .setMediaMetadata(meta.build()).build()
+    }
+
+    private fun reflect(player: Player) {
+        currentId = player.currentMediaItem?.mediaId
+        position = player.currentPosition.coerceAtLeast(0)
+        duration = player.duration.takeIf { it > 0 } ?: current?.duration ?: 0L
+        playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playerError == null
+        buffering = player.playbackState == Player.STATE_BUFFERING
+        speed = player.playbackParameters.speed
+        if (currentId != null) {
+            val next = ((player.currentMediaItemIndex + 1) until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+            if (next != queue) { queue = next; store.save("upnext", next) }
+            history = (listOfNotNull(currentId) + store.ids("history")).distinct().take(100)
+        }
+    }
+
+    override fun onEvents(player: Player, events: Player.Events) { reflect(player) }
+    override fun onPlayerError(error: PlaybackException) {
+        playbackError = if (current?.local == true) "Datei nicht verfügbar. Bitte erneut importieren."
+            else "Wiedergabe fehlgeschlagen. Verbindung prüfen und erneut versuchen."
+        playing = false
+        buffering = false
+        notice(playbackError!!)
+    }
+
+    fun play(ep: Episode, offset: Long? = null) {
+        if (ep.audio.isBlank()) return
+        val player = controller ?: return notice("Der Player startet noch. Bitte gleich erneut versuchen.")
+        playbackError = null
+        if (ep.id != currentId || player.playbackState == Player.STATE_IDLE || player.playerError != null) {
+            val start = offset ?: if (ep.id == currentId) position else progress(ep.id)
+            val group = listOf(ep) + byId(queue - ep.id)
+            player.setMediaItems(group.map(::item), 0, start)
+        } else if (offset != null || player.playbackState == Player.STATE_ENDED) {
+            player.seekTo(offset ?: 0)
+        }
+        player.prepare()
+        player.play()
+        reflect(player)
+    }
+
+    fun toggle(ep: Episode) {
+        if (ep.id == currentId && playing) controller?.pause() else play(ep)
+    }
+
+    fun pause() { controller?.pause() }
+
+    fun seek(ms: Long) {
+        position = ms.coerceIn(0L, duration.takeIf { it > 0 } ?: Long.MAX_VALUE)
+        controller?.seekTo(position)
+    }
+
+    fun setRate(rate: Float) {
+        speed = rate
+        controller?.setPlaybackSpeed(rate)
+        prefs.edit().putFloat("speed", rate).apply()
+    }
+
+    fun toggleSilence() {
+        silence = !silence
+        prefs.edit().putBoolean("silence", silence).apply()
+        PlaybackService.skipSilence(silence)
+    }
+
+    fun enqueue(ep: Episode) {
+        if (currentId == ep.id || ep.audio.isEmpty()) return
+        if (ep.id in queue) { removeQueue(ep.id); return }
+        queue = queue + ep.id
+        store.save("upnext", queue)
+        if (currentId != null) controller?.addMediaItem(item(ep))
+    }
+
+    fun removeQueue(id: String) {
+        val index = queue.indexOf(id)
+        if (index < 0) return
+        queue = queue - id
+        store.save("upnext", queue)
+        controller?.takeIf { currentId != null }?.let { it.removeMediaItem(it.currentMediaItemIndex + index + 1) }
+    }
+
+    fun moveUp(id: String) {
+        val at = queue.indexOf(id)
+        if (at < 1) return
+        queue = queue.toMutableList().apply { add(at - 1, removeAt(at)) }
+        store.save("upnext", queue)
+        controller?.takeIf { currentId != null }?.let {
+            val index = it.currentMediaItemIndex + 1 + at
+            it.moveMediaItem(index, index - 1)
+        }
+    }
+
+    fun download(ep: Episode) {
+        if (ep.id in downloads) { downloads[ep.id]?.cancel(); return }
+        if (ep.local || ep.id in offline || ep.audio.isBlank()) return
+        downloadProgress[ep.id] = 0
+        downloads[ep.id] = viewModelScope.launch {
+            try {
+                withContext(fetchers) {
+                    store.download(ep) { value ->
+                        withContext(Dispatchers.Main) { downloadProgress[ep.id] = value }
+                    }
+                }
+                offline = offline + ep.id
+                updateQueueLocation(ep)
+                notice("Offline verfügbar")
+            } catch (e: CancellationException) { throw e }
+            catch (_: Exception) { notice("Download fehlgeschlagen. Verbindung und Speicher prüfen.") }
+            finally {
+                downloadProgress.remove(ep.id)
+                downloads.remove(ep.id)
+            }
+        }
+    }
+
+    private fun updateQueueLocation(ep: Episode) {
+        val player = controller ?: return
+        val index = queue.indexOf(ep.id)
+        if (index >= 0 && currentId != null) player.replaceMediaItem(player.currentMediaItemIndex + 1 + index, item(ep))
+        // Preserve uninterrupted playback. Reopen a paused episode with the changed URI.
+        if (currentId == ep.id && !playing) {
+            player.setMediaItems((listOf(ep) + byId(queue)).map(::item), 0, position)
+        }
+    }
+
+    fun deleteDownload(ep: Episode) {
+        if (!store.file(ep.id).delete()) return notice("Download konnte nicht entfernt werden.")
+        store.captionsFile(ep.id).delete()
+        offline = offline - ep.id
+        updateQueueLocation(ep)
+    }
+
+    fun addRecording(uri: Uri, onImported: (Episode) -> Unit) {
+        if (uri.scheme != "content") return notice("Bitte eine Audiodatei auswählen.")
+        viewModelScope.launch {
+            try {
+                val ep = withContext(Dispatchers.IO) {
+                    val resolver = app.contentResolver
+                    resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    val title = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                        ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Aufnahme"
+                    val duration = MediaMetadataRetriever().use {
+                        it.setDataSource(app, uri)
+                        it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                    }
+                    Episode(UUID.nameUUIDFromBytes(uri.toString().toByteArray()).toString(),
+                        title.substringBeforeLast('.').ifBlank { title }, OWN_RECORDINGS, uri.toString(),
+                        "", "", System.currentTimeMillis(), duration, "")
+                }
+                episodes = listOf(ep) + episodes.filterNot { it.id == ep.id }
+                persist()
+                onImported(ep)
+            } catch (_: Exception) { notice("Datei nicht lesbar. Bitte eine lokale Audiodatei wählen.") }
+        }
+    }
+
+    fun forget(ep: Episode) {
+        if (!ep.local) return
+        if (ep.id == currentId) {
+            controller?.pause()
+            controller?.clearMediaItems()
+            currentId = null
+            store.save("playlist", emptyList())
+        }
+        removeQueue(ep.id)
+        if (ep.id in saved) save(ep)
+        history = history - ep.id
+        store.save("history", history)
+        marks = marks.filterNot { it.id == ep.id }
+        store.save("marks", marks.map { it.toString() })
+        prefs.edit().remove("time." + ep.id).remove("done." + ep.id).apply()
+        episodes = episodes - ep
+        persist()
+        viewModelScope.launch {
+            runCatching { deleteTranscript(app, ep.id) }.onFailure { notice("Transkript konnte nicht entfernt werden.") }
+            runCatching { app.contentResolver.releasePersistableUriPermission(Uri.parse(ep.audio), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+        }
+    }
+
+    override fun onCleared() {
+        controller?.removeListener(this)
+        MediaController.releaseFuture(connection)
+    }
+}

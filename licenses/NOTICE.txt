@@ -1,0 +1,31 @@
+Hörraum is an independent Android client. No affiliation with the Frankfurter
+Allgemeine Zeitung, Spotify, Apple, or Podigee. Publisher names, podcast titles,
+covers, feeds and streams belong to their respective owners. Content is loaded
+from the feed hosts and is not included in the application package.
+
+Material Glass
+https://github.com/nazrielnr/material-glass
+Version 1491ce5b4df338b39be09bce50bb558bb712b948, Apache License 2.0
+Modified package names and theme, selected components from the Android kit.
+
+Material Icons
+Copyright 2025 The Android Open Source Project
+Apache License 2.0
+The selected rounded AndroidX icons are unmodified Kotlin files from
+androidx.compose.material:material-icons-extended:1.7.8, distributed by Google.
+Only the used vectors are compiled to keep DEX size and build memory low.
+
+The Apache 2.0 license in Material-Glass.txt also applies to the following.
+AndroidX, Compose, Material 3 and Media3, The Android Open Source Project
+Kotlin and coroutines, JetBrains
+Vosk Android, Alpha Cephei Inc, https://github.com/alphacep/vosk-api
+Java Native Access, https://github.com/java-native-access/jna
+Coil, https://github.com/coil-kt/coil
+OkHttp and Okio, Square
+
+The optional German language model is downloaded separately from Alpha Cephei.
+vosk-model-small-de-0.15, Copyright 2020 Alpha Cephei Inc, Apache License 2.0
+https://alphacephei.com/vosk/models
+
+Plus Jakarta Sans is distributed under the SIL Open Font License 1.1.
+See PlusJakartaSans-OFL.txt for the copyright and full license.

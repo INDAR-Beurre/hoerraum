@@ -1,0 +1,148 @@
+package de.hoerraum
+
+import android.app.PendingIntent
+import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/** Relative deadlines use monotonic time and survive closing the player UI. */
+object SleepTimer {
+    const val END_OF_EPISODE = -1L
+    val deadline = MutableStateFlow(0L)
+    fun set(minutes: Int) {
+        deadline.value = when {
+            minutes < 0 -> END_OF_EPISODE
+            minutes == 0 -> 0L
+            else -> SystemClock.elapsedRealtime() + minutes * 60_000L
+        }
+    }
+}
+
+@androidx.annotation.OptIn(UnstableApi::class)
+class PlaybackService : MediaSessionService(), Player.Listener {
+    private lateinit var session: MediaSession
+    private lateinit var archive: Archive
+    private lateinit var player: ExoPlayer
+    private val handler = Handler(Looper.getMainLooper())
+    private var lastSave = 0L
+
+    private val tick = object : Runnable {
+        override fun run() {
+            val now = SystemClock.elapsedRealtime()
+            val until = SleepTimer.deadline.value
+            if (until > 0 && now >= until) {
+                SleepTimer.set(0)
+                player.pause()
+            }
+            if (now - lastSave >= 4000 && player.isPlaying) {
+                checkpoint()
+                lastSave = now
+            }
+            if (player.playWhenReady || SleepTimer.deadline.value != 0L) {
+                handler.postDelayed(this, 750)
+            }
+        }
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        archive = Archive(this)
+        player = ExoPlayer.Builder(this)
+            .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
+            .setHandleAudioBecomingNoisy(true)
+            .setWakeMode(C.WAKE_MODE_LOCAL)
+            .setSeekBackIncrementMs(10_000)
+            .setSeekForwardIncrementMs(30_000)
+            .build().apply {
+                setPlaybackSpeed(archive.prefs.getFloat("speed", 1f))
+                skipSilenceEnabled = archive.prefs.getBoolean("silence", false)
+                addListener(this@PlaybackService)
+            }
+        session = MediaSession.Builder(this, player)
+            .setSessionActivity(PendingIntent.getActivity(this, 0,
+                Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            .build()
+        live = this
+    }
+
+    override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
+
+    private fun checkpoint() {
+        val id = player.currentMediaItem?.mediaId ?: return
+        val ended = player.playbackState == Player.STATE_ENDED
+        archive.prefs.edit().putLong("time.$id", if (ended) 0 else player.currentPosition)
+            .putBoolean("done.$id", ended).apply()
+    }
+
+    override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
+        val id = oldPosition.mediaItem?.mediaId ?: return
+        if (newPosition.mediaItem?.mediaId == id) return
+        val ended = reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION
+        archive.prefs.edit().putLong("time.$id", if (ended) 0L else oldPosition.positionMs)
+            .putBoolean("done.$id", ended).apply()
+        if (ended && SleepTimer.deadline.value == SleepTimer.END_OF_EPISODE) {
+            SleepTimer.set(0)
+            player.pause()
+        }
+    }
+
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        val id = mediaItem?.mediaId ?: return
+        archive.save("history", (listOf(id) + archive.ids("history")).distinct().take(100))
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+            val resumed = archive.prefs.getLong("time.$id", 0)
+            if (resumed > 0) player.seekTo(resumed)
+        }
+    }
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        if (events.containsAny(Player.EVENT_TIMELINE_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) {
+            val ids = (player.currentMediaItemIndex until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+            archive.save("playlist", ids)
+        }
+        if (player.playbackState == Player.STATE_ENDED && SleepTimer.deadline.value == SleepTimer.END_OF_EPISODE) {
+            SleepTimer.set(0)
+        }
+        if (events.containsAny(Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY)) {
+            checkpoint()
+            handler.removeCallbacks(tick)
+            handler.post(tick)
+        }
+    }
+
+    override fun onDestroy() {
+        checkpoint()
+        live = null
+        SleepTimer.set(0)
+        handler.removeCallbacksAndMessages(null)
+        player.removeListener(this)
+        player.release()
+        session.release()
+        super.onDestroy()
+    }
+
+    companion object {
+        // Same-process preference, outside the standard transport commands.
+        private var live: PlaybackService? = null
+        fun skipSilence(value: Boolean) { live?.player?.skipSilenceEnabled = value }
+        fun timer(minutes: Int) {
+            SleepTimer.set(minutes)
+            live?.run {
+                handler.removeCallbacks(tick)
+                handler.post(tick)
+            }
+        }
+    }
+}

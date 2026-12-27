@@ -1,0 +1,7 @@
+# Frankfurt artwork
+
+Generated with the built-in image generation tool for this app. The PNG is in [the Android resources](../app/src/main/res/drawable-nodpi/frankfurt.png).
+
+## Prompt
+
+Landscape 3:2 edge-to-edge editorial illustration for the background of an Android podcast player. Create a beautiful minimalist midcentury German travel poster of Frankfurt am Main at dusk with precise architecture, geometric silhouettes, fine screen-print grain and a few fine etched details. Extremely asymmetric composition. All the action on the far RIGHT 45% of the canvas: a large luminous soft apricot yellow disk of setting sun centered at x=79%, y=34% behind distinctive towers of Frankfurt, Commerzbank tower with antenna, silhouettes of cathedral spire and pitched rooftops, atmospheric lighter teal far skyline and long metallic highlights in the Main river below a dark elegant steel footbridge at the lower right. A few tiny swallows high on right. Subtle curved contour lines echoing radio signals centered on the sun. Left 55% must be beautifully dark petrol teal sky, empty uninterrupted negative space for text added later. Fade seamlessly to the right, no division or border. Deep forest blue-green teal ink, cool seafoam, warm apricot to saffron sunlight, highlights of chartreuse. Confident bold graphic illustration with a hand-printed tactile character. No lettering, no typography, no logo, no icons, no UI, no margins or frames. Just the illustration.

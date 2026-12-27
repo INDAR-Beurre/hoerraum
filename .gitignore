@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+.idea/
+*.iml
+**/build/
+local.properties
+*.jks
+*.keystore
+.externalNativeBuild/
+.cxx/
+
+# Local delivery artifacts
+*.apk
+*.aab
+/Hoerraum-source.zip
