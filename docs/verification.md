@@ -23,6 +23,8 @@ The delivered Hörraum 1.0 APK is the locally signed debug build for sideloading
 
 SHA-256 `00862a55bcdd0406bfde4de6f9f150bc61de5846f57579db1e2c99933209ad59`
 
-All ten JVM tests and four instrumented tests passed. Another session held the only emulator when the interactive walkthrough was attempted. Visual appearance, touch gestures, live background playback, queue transitions, lock-screen controls, the FAZ.NET browser handoff and signed-in subscriber playback remain unverified. Only Android 14 ran the instrumented tests. The Android 8–12 glass fallback has not been viewed.
+All ten JVM tests and four instrumented tests passed. A follow-up walkthrough on the same Android 14 device profile used the APK with the SHA-256 above. The [screenshot gallery](screenshots/README.md) covers all four tabs, a show, episode details, the full player, timed transcript, settings and the dark mini-player. The public Frühdenker stream advanced, paused and showed the current transcript passage. The emulator displayed a System UI timeout during startup and recovered after selecting Wait.
+
+The walkthrough covered one portrait size. Audio quality, background playback, queue transitions, lock-screen controls, browser handoff, signed-in subscriber playback and the Android 8–12 glass fallback remain unverified.
 
 This version highlights the active passage. Use the location icon for a manual jump back to it. An experimental automatic scrolling change was excluded because a later build was interrupted by host resource pressure.
