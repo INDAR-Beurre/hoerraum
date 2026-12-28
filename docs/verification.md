@@ -73,3 +73,19 @@ SHA-256 `e109e657ba24f3174f7934df27d8470170334cdb3305d4b1998feb71f10c6c83`
 The offline JVM suite passed 20 tests. The 1.3 APK installed over 1.2 on the Android 14 emulator. The home play button opened the native player, pause responded, and the home feed scrolled with the mini-player visible. The FAZ+ tab loaded its catalogue automatically and an episode opened in Chrome. No physical-device frame timings or subscriber lock-screen playback were verified. Public and imported audio use the Media3 service. FAZ+ background behavior and lock-screen controls depend on the external player.
 
 The local export scan checked Git history, tracked and untracked source files, the source archive and APK entries. It found no credentials or account storage. The scan's only review item is the existing synthetic invalid-URL fixture used to verify rejected links.
+
+
+## Hörraum 1.3.1 release
+
+Version 1.3.1 declares version code 5. The sideload APK uses the same signing certificate as earlier builds and passed v2 signature verification, zip alignment and release checks. All 24 JVM tests passed.
+
+The Android 14 emulator updated over 1.3 without clearing app data. The previous in-app FAZ+ session reached a subscriber-only *Die VW-Story* episode. Selecting the episode started playback, the publisher clock advanced, the FAZ+ mini-player remained available while browsing the home feed, and pause worked from both the mini-player and the publisher page. Saving and removing the episode under Mediathek → Gemerkt updated across the library and show pages. The compact loading state returned to the library after playback started, and the close control released it.
+
+Playback still uses the publisher's WebView and its controls. The verified flow does not establish subscriber download or lock-screen playback. No cookies, sign-in details, signed-in screenshots or media addresses were exported. The repository was not changed or published for this preview.
+
+
+## Hörraum advanced FAZ+ automation
+
+The integrated player now selects the matching FAZ Podcast control after the article loads, polls the publisher's own audio element for playing state, elapsed position and duration, and mirrors that state in Hörraum's mini-player. It retries transient page changes and returns to the full page when FAZ requires an account, consent or another user action. It does not read credentials, cookies, audio source URLs or page text.
+
+Spotify was evaluated as a playback bridge. Spotify's official Android App Remote controls the installed Spotify app, while its Web Playback SDK streams Spotify content under Spotify's player and developer-policy restrictions. Neither API provides a supported way to import or re-stream FAZ+ subscriber audio in Hörraum.

@@ -4,9 +4,11 @@ An independent Android podcast player for listeners who have a **FAZ+ Premium** 
 
 ## What the subscription can do
 
-Open **FAZ+** to see episode links gathered from public F.A.Z. show pages. The list loads automatically. Tap a title to open it in your default browser or the F.A.Z. app if Android routes the link there. Sign in there if prompted and use the publisher's play button. A browser session can be reused for later visits. Previous Hörraum WebView sign-in does not transfer.
+Hörraum 1.3.1 loads FAZ+ titles from the public pages of the shows in its catalogue. The app refreshes listings at startup and checks for stale listings when you return to **FAZ+**. Search by title or show. Tap the bookmark beside an episode to save it under **Mediathek → Gemerkt**. Bookmarks are local to Hörraum.
 
-FAZ+ audio remains with the external player. Background playback and lock-screen controls depend on that player. Hörraum does not access the account session or control its playback. Public episodes and imported audio use Hörraum's background media service.
+Use the account icon on **FAZ+** to sign in with FAZ.NET inside Hörraum. The embedded browser keeps the publisher session until FAZ expires it or you sign out. Tapping a listed podcast requests playback through the selected article’s own Podcast button. If the publisher needs another action, complete it inside Hörraum. The app never forwards FAZ+ links to an external browser.
+
+The mini-player uses the publisher’s own play and pause controls while you browse Hörraum. Tap its title to return to the page. Closing the page stops the session’s player. Lock-screen playback, subscriber downloads and native Media3 controls are unavailable for FAZ+ articles. Public episodes and imported audio use the native service.
 
 ### What the sign-in can return
 
@@ -17,7 +19,7 @@ For FAZ+, the publisher handles account state. Native paid episodes would need p
 | Source | Playback | Listening tools |
 | --- | --- | --- |
 | Public podcast RSS | Hörraum’s native Media3 player | Queue, speed, sleep timer, downloads, bookmarks and available publisher transcripts |
-| Subscriber-only FAZ.NET page | F.A.Z. app or external browser | Publisher-managed account and playback |
+| Subscriber-only FAZ.NET page | Integrated FAZ.NET player | Local bookmarks and in-app playback controls |
 | Personal audio imported with the Android file picker | Native player | Local German speech recognition, transcript search, timestamp seeking and WebVTT export |
 
 ### Evidence checked on 27 December 2026

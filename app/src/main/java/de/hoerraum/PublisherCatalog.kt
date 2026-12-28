@@ -10,6 +10,8 @@ data class PublisherEpisode(
     val page: String,
 )
 
+val PublisherEpisode.art get() = stations.firstOrNull { it.name == show }?.art.orEmpty()
+
 private val articleBreak = Regex("""(?i)</article\s*>""")
 private val plusBadge = Regex("""multi-color-icon-fplus""")
 private val podcastBadge = Regex("""teaser-podcast-label""")

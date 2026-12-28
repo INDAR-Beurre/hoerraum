@@ -45,7 +45,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     var following by mutableStateOf(store.ids("following"))
         private set
-    var links by mutableStateOf(store.ids("links"))
+    var links by mutableStateOf(store.ids("links").mapNotNull(::publisherLink).distinct())
         private set
     var marks by mutableStateOf(store.ids("marks").mapNotNull {
         val time = it.substringAfter(':').toLongOrNull() ?: return@mapNotNull null
@@ -110,7 +110,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             restore()
             syncing = false
             refreshIfStale()
-            stations.filter { it.name in following }.take(2).forEach { loadPublisher(it) }
+            loadPublisherAll()
         }
         viewModelScope.launch {
             while (isActive) {
@@ -151,7 +151,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         stations.distinctBy { it.page }.sortedBy { it.name !in following }.forEach { loadPublisher(it, force) }
     }
 
-    /** Fetch only public listings. Authentication stays with the external player. */
+    /** Fetch only public listings. Authentication stays in the app-private WebView. */
     fun loadPublisher(show: Show, force: Boolean = false) {
         val age = System.currentTimeMillis() - (publisherFresh[show.name] ?: 0L)
         if (!force && show.name in publisherFresh && age in 0L until 15 * 60_000L) return
@@ -220,13 +220,26 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         store.save("following", following)
     }
 
-    fun saveLink(url: String) {
+    fun linkEpisode(url: String): PublisherEpisode {
+        val match = publisherEpisodes.values.firstNotNullOfOrNull { list -> list.find { it.page == url } }
+        return match ?: PublisherEpisode(url, prefs.getString("title.$url", null) ?: linkLabel(url),
+            prefs.getString("show.$url", null).orEmpty(), url)
+    }
+
+    fun toggleLink(episode: PublisherEpisode) {
+        if (episode.page in links) removeLink(episode.page) else saveLink(episode.page, episode)
+    }
+
+    fun saveLink(url: String, episode: PublisherEpisode? = null) {
         val safe = publisherLink(url) ?: return notice("Bitte einen Podcast- oder Artikellink von FAZ.NET verwenden.")
+        if (episode != null) prefs.edit().putString("title.$safe", episode.title)
+            .putString("show.$safe", episode.show).apply()
         links = (listOf(safe) + links).distinct()
         store.save("links", links)
     }
 
     fun removeLink(url: String) {
+        prefs.edit().remove("title.$url").remove("show.$url").apply()
         links = links - url
         store.save("links", links)
     }

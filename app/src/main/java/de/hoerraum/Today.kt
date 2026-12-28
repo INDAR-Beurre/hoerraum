@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
@@ -21,7 +20,6 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.platform.LocalContext
 import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import de.hoerraum.glass.*
@@ -115,7 +113,6 @@ private fun FeaturedEpisode(lib: Library, nav: Pages, ep: Episode) {
 
 @Composable
 fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
-    val context = LocalContext.current
     val show = stations.firstOrNull { it.name == name }
     val episodes = remember(name, lib.episodes) { lib.episodes.filter { it.show == name } }
     val exclusive = remember(name, lib.publisherEpisodes) { lib.publisherEpisodes[name].orEmpty() }
@@ -133,10 +130,10 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") { nav.show = "" }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { openPublisher(context, lib, show.page) }) {
+                        TextButton(onClick = { nav.openFaz(show.page) }) {
                             Text("FAZ+")
                             Spacer(Modifier.width(6.dp))
-                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Headphones, null, Modifier.size(18.dp))
                         }
                     }
                     Row(Modifier.fillMaxWidth().gutter().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
@@ -173,7 +170,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                 if (exclusive.isNotEmpty()) {
                     item { Section("FAZ+") }
                     items(exclusive, key = { "publisher:" + it.id }) {
-                        PublisherEpisodeRow(lib, it, show.art)
+                        PublisherEpisodeRow(lib, nav, it)
                     }
                     item { Section("Öffentlich") }
                 }
@@ -184,16 +181,19 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
 }
 
 @Composable
-fun PublisherEpisodeRow(lib: Library, episode: PublisherEpisode, art: String) {
-    val context = LocalContext.current
-    Row(Modifier.fillMaxWidth().clickable { openPublisher(context, lib, episode.page) }
-        .padding(start = Margin, end = 12.dp, top = 11.dp, bottom = 11.dp),
+fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode) {
+    val saved = episode.page in lib.links
+    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "FAZ+ abspielen") { nav.openFaz(episode.page, episode) }
+        .padding(start = Margin, end = 8.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Artwork(art, episode.show, 46, 8)
-        Text(episode.title, Modifier.weight(1f).padding(horizontal = 13.dp),
-            style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Icon(Icons.AutoMirrored.Rounded.OpenInNew, "Bei FAZ+ öffnen", tint = ink.primary,
-            modifier = Modifier.size(20.dp))
+        Artwork(episode.art, episode.show, 46, 8)
+        Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
+            Text(episode.title, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(fields("FAZ+", episode.show), style = type.bodySmall, color = ink.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+            if (saved) "Von Merkliste entfernen" else "FAZ+ merken", ink.primary) { lib.toggleLink(episode) }
     }
     HorizontalDivider(Modifier.padding(start = Margin + 59.dp, end = Margin), thickness = .6.dp,
         color = ink.outlineVariant.copy(.55f))

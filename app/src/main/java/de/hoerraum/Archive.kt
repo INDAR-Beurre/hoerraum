@@ -112,7 +112,7 @@ class Archive(private val context: Context) {
             connection.connectTimeout = 12_000
             connection.readTimeout = 20_000
             connection.setRequestProperty("Accept-Encoding", "identity")
-            connection.setRequestProperty("User-Agent", "Hoerraum/1.3 Android")
+            connection.setRequestProperty("User-Agent", "Hoerraum/1.3.1 Android")
             if (connection.responseCode != 200 || connection.contentType.orEmpty().startsWith("text/")) {
                 throw IOException("Kein Audio")
             }

@@ -2,7 +2,6 @@ package de.hoerraum
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.*
@@ -10,7 +9,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -138,11 +136,11 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
     val active = ep.id == lib.currentId && lib.playing
     Box(contentAlignment = Alignment.Center) {
         val icon = when {
-            ep.audio.isEmpty() -> Icons.AutoMirrored.Rounded.OpenInNew
+            ep.audio.isEmpty() -> Icons.Rounded.Headphones
             active -> Icons.Rounded.Pause
             else -> Icons.Rounded.PlayArrow
         }
-        SoftIconButton(icon, if (ep.audio.isEmpty()) "Im Browser öffnen" else if (active) "Pausieren" else "Abspielen",
+        SoftIconButton(icon, if (ep.audio.isEmpty()) "In Hörraum öffnen" else if (active) "Pausieren" else "Abspielen",
             style = SoftButtonStyle.Tonal, onClick = onClick)
         if (active && lib.buffering) CircularProgressIndicator(Modifier.size(42.dp), strokeWidth = 2.dp)
     }
@@ -150,11 +148,10 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
 
 @Composable
 fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
-    val context = LocalContext.current
     val current = ep.id == lib.currentId
     val position = if (current) lib.position else lib.progress(ep.id)
     Row(Modifier.fillMaxWidth().combinedClickable(
-        onClick = { if (ep.audio.isNotBlank()) nav.listen(lib, ep) else openPublisher(context, lib, ep.page) },
+        onClick = { if (ep.audio.isNotBlank()) nav.listen(lib, ep) else nav.openFaz(ep.page) },
         onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
         .padding(start = Margin, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showArt) {
@@ -179,7 +176,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
             }
         }
         if (trailing != null) trailing() else PlayIcon(lib, ep) {
-            if (ep.audio.isNotBlank()) lib.toggle(ep) else openPublisher(context, lib, ep.page)
+            if (ep.audio.isNotBlank()) lib.toggle(ep) else nav.openFaz(ep.page)
         }
     }
     HorizontalDivider(Modifier.padding(start = if (showArt) 87.dp else Margin, end = Margin), thickness = .6.dp, color = ink.outlineVariant.copy(.55f))

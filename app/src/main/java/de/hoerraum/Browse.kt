@@ -1,8 +1,6 @@
 package de.hoerraum
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import de.hoerraum.ui.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -40,6 +38,10 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
             category && (ep.title.contains(term, true) || ep.show.contains(term, true) || ep.description.contains(term, true))
         }
     }
+    val plus = remember(term, mode, lib.publisherEpisodes) {
+        if (term.isBlank() || mode != 0) emptyList() else lib.publisherEpisodes.values.flatten()
+            .distinctBy { it.page }.filter { it.title.contains(term, true) || it.show.contains(term, true) }
+    }
     val list = rememberLazyListState()
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480) 2 else 3
     val rows = remember(columns) { stations.chunked(columns) }
@@ -72,12 +74,16 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
                     ShowRow(it, if (it.name in lib.following) "Abonniert" else "") { nav.show = it.name }
                 }
             }
+            if (plus.isNotEmpty()) {
+                item { Section("FAZ+") }
+                items(plus, key = { it.page }) { PublisherEpisodeRow(lib, nav, it) }
+            }
             if (results.isNotEmpty()) {
                 item { Section("Folgen") }
                 items(results, key = { it.id }) { EpisodeRow(lib, nav, it) }
-            } else if (lib.syncing) {
+            } else if (plus.isEmpty() && lib.syncing) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 20.dp)) }
-            } else item {
+            } else if (plus.isEmpty()) item {
                 Note(Icons.Rounded.SearchOff, "Keine passenden Folgen",
                     action = "Zurücksetzen") { mode = 0; query = "" }
             }
@@ -87,7 +93,6 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
 
 @Composable
 fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
-    val context = LocalContext.current
     val shows = remember(lib.following) { stations.distinctBy { it.page }.sortedBy { it.name !in lib.following } }
     val catalog = lib.publisherEpisodes
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
@@ -95,27 +100,24 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
             Row(Modifier.fillMaxWidth().padding(start = Margin, end = 10.dp).heightIn(min = 68.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("FAZ+", Modifier.weight(1f), style = type.headlineMedium)
-                Action(Icons.AutoMirrored.Rounded.OpenInNew, "FAZ.NET öffnen", ink.primary) {
-                    openPublisher(context, lib, FAZ_PODCASTS)
+                Action(Icons.Rounded.Podcasts, "Podcast-Übersicht", ink.primary) { nav.openFaz(FAZ_PODCASTS) }
+                Action(Icons.Rounded.AccountCircle, "FAZ+ anmelden", ink.primary) {
+                    nav.openFaz(FAZ_ACCOUNT)
                 }
             }
             if (lib.publisherLoading.isNotEmpty() && catalog.values.all { it.isEmpty() }) {
                 LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
             }
         }
-        items(lib.links, key = { it }) { url ->
-            Row(Modifier.fillMaxWidth().clickable { openPublisher(context, lib, url) }
-                .padding(start = Margin, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(linkLabel(url), Modifier.weight(1f), style = type.titleSmall, maxLines = 2,
-                    overflow = TextOverflow.Ellipsis)
-                Action(Icons.Rounded.Close, "Link entfernen") { lib.removeLink(url) }
-            }
+        if (lib.links.isNotEmpty()) {
+            item { Section("Gemerkt") }
+            items(lib.links, key = { it }) { url -> PublisherEpisodeRow(lib, nav, lib.linkEpisode(url)) }
         }
         for (show in shows) {
             val episodes = catalog[show.name].orEmpty()
             if (episodes.isEmpty()) continue
             item(key = show.name) { Section(show.name, "Alle") { nav.show = show.name } }
-            items(episodes.take(3), key = { show.name + it.id }) { PublisherEpisodeRow(lib, it, show.art) }
+            items(episodes.take(3), key = { show.name + it.id }) { PublisherEpisodeRow(lib, nav, it) }
         }
         if (lib.publisherLoading.isEmpty() && catalog.values.all { it.isEmpty() }) {
             item {
@@ -124,7 +126,7 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
                 }
             }
             items(shows) { show ->
-                ShowRow(show, "", Icons.AutoMirrored.Rounded.OpenInNew) { openPublisher(context, lib, show.page) }
+                ShowRow(show, "", Icons.Rounded.Headphones) { nav.openFaz(show.page) }
             }
         }
     }
@@ -185,7 +187,10 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
                 items(stations.filter { it.name in lib.following }) { ShowRow(it, "Abonniert") { nav.show = it.name } }
             }
             else -> {
-                if (episodes.isEmpty()) item {
+                if (mode == 0) {
+                    items(lib.links, key = { it }) { url -> PublisherEpisodeRow(lib, nav, lib.linkEpisode(url)) }
+                }
+                if (episodes.isEmpty() && (mode != 0 || lib.links.isEmpty())) item {
                     when (mode) {
                         0 -> Note(Icons.Rounded.BookmarkBorder, "Noch nichts gemerkt", action = "Folgen entdecken") { nav.goTo = 1 }
                         1 -> Note(Icons.Rounded.Download, "Noch keine Downloads")

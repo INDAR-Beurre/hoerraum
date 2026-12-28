@@ -33,6 +33,19 @@ enum class Panel { None, Details, Transcript, Timer, Speed, Settings, Queue, Lic
 
 @Stable
 class Pages {
+    // Never put WebView history, redirects or sign-in details in the state saver.
+    var publisher by mutableStateOf<PublisherSession?>(null)
+
+    fun openFaz(url: String, episode: PublisherEpisode? = null) {
+        val page = if (url == FAZ_ACCOUNT) url else publisherLink(url) ?: FAZ_PODCASTS
+        player = false
+        panel = Panel.None
+        val current = publisher
+        if (current != null && current.page == page && current.compact) {
+            current.expand()
+        } else publisher = PublisherSession(page, episode?.takeIf { it.page == page })
+    }
+
     var show by mutableStateOf("")
     var player by mutableStateOf(false)
     var panel by mutableStateOf(Panel.None)
@@ -46,6 +59,7 @@ class Pages {
 
     fun listen(library: Library, ep: Episode, offset: Long? = null) {
         if (ep.audio.isBlank()) { info(ep); return }
+        publisher = null
         if (offset != null || ep.id != library.currentId || !library.playing) library.play(ep, offset)
         panel = Panel.None
         player = true
@@ -99,6 +113,12 @@ fun Hoerraum(library: Library) {
             library.loadPublisherAll()
         }
     }
+    val session = nav.publisher
+    LaunchedEffect(library.playing, session) {
+        if (session != null) {
+            if (session.minimized && library.playing) nav.publisher = null else library.pause()
+        }
+    }
     val full = nav.player && library.current != null
     val playerVisible = remember { MutableTransitionState(full) }
     playerVisible.targetState = full
@@ -145,7 +165,10 @@ fun Hoerraum(library: Library) {
                     }
                     ScrollFade(bg, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp), fromTop = false)
                 }
-                library.current?.let {
+                if (session != null && session.compact) {
+                    Spacer(Modifier.height(8.dp))
+                    PublisherMiniPlayer(session) { nav.publisher = null }
+                } else library.current?.let {
                     Spacer(Modifier.height(8.dp))
                     MiniPlayer(library, nav, it)
                     if (wide) Spacer(Modifier.height(10.dp))
@@ -169,6 +192,7 @@ fun Hoerraum(library: Library) {
             library.current?.let { PlayerPage(library, nav, it) }
         }
     }
+    session?.let { key(it) { PublisherPlayer(library, nav, it) } }
     Panels(library, nav)
     library.sharedUrl?.let { url ->
         AlertDialog(onDismissRequest = { library.sharedUrl = null },

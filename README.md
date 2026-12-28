@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-[Hörraum 1.3 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.3) · [Screenshot gallery](docs/screenshots/README.md)
+[Previous release (1.3)](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.3) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Suche | FAZ+ | Player |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ A German-language Android podcast player with a curated F.A.Z. catalogue, a comp
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
-Tap a public episode to play it in Hörraum. The FAZ+ tab loads public episode listings and opens the selected episode in the default browser or F.A.Z. app. Sign-in and subscriber playback stay there. The screenshots above are from version 1.1.
+Tap a public episode to play it in Hörraum. Hörraum 1.3.1 loads FAZ+ listings automatically. Sign in through the account icon on FAZ+. Tap an episode to listen inside Hörraum or use the bookmark to find it later in Mediathek → Gemerkt. The screenshots above are from version 1.1.
 
 ## Build locally
 
@@ -29,7 +29,7 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 | --- | --- |
 | Feeds.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
 | Library.kt and PlaybackService.kt | Listening state and Android media session |
-| MainActivity.kt and Hoerraum.kt | Navigation, external FAZ.NET handoff and player transitions |
+| MainActivity.kt, Hoerraum.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
 | Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |
 | PlayerPage.kt, Panels.kt and Captions.kt | Player, queue, settings and transcript |
 | glass/, ui/ and motion/ | Material Glass controls, surfaces and motion |
