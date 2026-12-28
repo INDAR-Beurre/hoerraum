@@ -42,7 +42,7 @@ class Pages {
         panel = Panel.None
         val current = publisher
         if (current != null && current.page == page && current.compact) {
-            current.expand()
+            current.request(true)
         } else publisher = PublisherSession(page, episode?.takeIf { it.page == page })
     }
 

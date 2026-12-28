@@ -4,11 +4,11 @@ An independent Android podcast player for listeners who have a **FAZ+ Premium** 
 
 ## What the subscription can do
 
-Hörraum 1.3.1 loads FAZ+ titles from the public pages of the shows in its catalogue. The app refreshes listings at startup and checks for stale listings when you return to **FAZ+**. Search by title or show. Tap the bookmark beside an episode to save it under **Mediathek → Gemerkt**. Bookmarks are local to Hörraum.
+Hörraum 1.3.2 loads FAZ+ titles from the public pages of the shows in its catalogue. The app refreshes listings at startup and checks for stale listings when you return to **FAZ+**. Search by title or show. Tap the bookmark beside an episode to save it under **Mediathek → Gemerkt**. Bookmarks are local to Hörraum.
 
-Use the account icon on **FAZ+** to sign in with FAZ.NET inside Hörraum. The embedded browser keeps the publisher session until FAZ expires it or you sign out. Tapping a listed podcast requests playback through the selected article’s own Podcast button. If the publisher needs another action, complete it inside Hörraum. The app never forwards FAZ+ links to an external browser.
+Use the account icon on **FAZ+** to sign in with FAZ.NET inside Hörraum. The embedded browser keeps the publisher session until FAZ expires it or you sign out. Tapping a listed podcast requests playback through the selected article’s own Podcast button. With a valid FAZ+ session, you can leave the article hidden. If FAZ requires authentication or a consent decision, Hörraum shows that prompt inside the app. The app never forwards FAZ+ links to an external browser.
 
-The mini-player uses the publisher’s own play and pause controls while you browse Hörraum. Tap its title to return to the page. Closing the page stops the session’s player. Lock-screen playback, subscriber downloads and native Media3 controls are unavailable for FAZ+ articles. Public episodes and imported audio use the native service.
+The mini-player uses the publisher’s own play and pause controls while you browse Hörraum. Tap its title to return to the page. Press Home or lock your phone to keep listening. The × closes the player and stops the episode. Android gets a media session while the publisher plays the audio. Swiping the app away, force-stopping it, or losing the WebView can interrupt playback. Subscriber audio stays in the integrated player and cannot be downloaded. Public episodes and imported audio use the native service.
 
 ### What the sign-in can return
 

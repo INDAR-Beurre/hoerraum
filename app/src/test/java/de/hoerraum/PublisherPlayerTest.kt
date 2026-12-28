@@ -36,7 +36,8 @@ class PublisherPlayerTest {
         session.minimized = true
         pages.openFaz(url, ep)
         assertSame(session, pages.publisher)
-        assertFalse(session.minimized)
+        assertTrue(session.minimized)
+        assertEquals("play", session.command)
     }
 
     @Test fun onlyAnExplicitMatchingEpisodeRequestsPlayback() {
@@ -54,5 +55,28 @@ class PublisherPlayerTest {
         assertFalse(pages.publisher!!.playable)
         pages.openFaz(stations.first().page, ep)
         assertFalse(pages.publisher!!.playable)
+    }
+
+    @Test fun loginRearmsOnlyTheOriginalArticle() {
+        val page = FAZ_PODCASTS + "vw-story/folge-123456789.html"
+        val session = PublisherSession(page, PublisherEpisode(page, "Folge", "Show", page))
+        session.command = ""
+        session.pageStarted("https://id.faz.net/login")
+        assertFalse(session.compact)
+        session.pageStarted(FAZ_PODCASTS)
+        assertEquals("", session.command)
+        session.pageStarted(page + "?tracking=x")
+        assertTrue(session.preparing)
+        assertEquals("play", session.command)
+        session.request(false)
+        session.pageStarted(page)
+        assertEquals("pause", session.command)
+    }
+
+    @Test fun accountPagesIgnoreMediaCommands() {
+        val session = PublisherSession(FAZ_ACCOUNT, null)
+        session.request(true)
+        assertEquals("", session.command)
+        assertFalse(session.compact)
     }
 }

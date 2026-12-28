@@ -1,0 +1,122 @@
+package de.hoerraum
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.media.MediaMetadata
+import android.media.session.MediaSession
+import android.media.session.PlaybackState
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import androidx.core.content.ContextCompat
+
+/** Expose the embedded player's actual transport state to Android. No account data crosses IPC. */
+class PublisherKeepAliveService : Service() {
+    private lateinit var media: MediaSession
+    private val handler = Handler(Looper.getMainLooper())
+    private val expire = Runnable { if (owner?.playing != true) stopSelf() }
+
+    override fun onCreate() {
+        super.onCreate()
+        getSystemService(NotificationManager::class.java).createNotificationChannel(
+            NotificationChannel(CHANNEL, "FAZ+ Wiedergabe", NotificationManager.IMPORTANCE_LOW)
+        )
+        media = MediaSession(this, "FAZ+").apply {
+            setSessionActivity(PendingIntent.getActivity(this@PublisherKeepAliveService, 0,
+                Intent(this@PublisherKeepAliveService, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
+            setCallback(object : MediaSession.Callback() {
+                override fun onPause() { owner?.request(false) }
+                override fun onPlay() { owner?.request(true) }
+                override fun onStop() { owner?.request(false) }
+            })
+        }
+        live = this
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        // Always satisfy the foreground contract, even if the user closed during startup.
+        val current = owner
+        val ep = current?.episode
+        val notification = Notification.Builder(this, CHANNEL)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle(ep?.title ?: "FAZ+")
+            .setContentText(ep?.show ?: "Hörraum")
+            .setContentIntent(media.controller.sessionActivity)
+            .setStyle(Notification.MediaStyle().setMediaSession(media.sessionToken))
+            .setOnlyAlertOnce(true)
+            .setCategory(Notification.CATEGORY_TRANSPORT)
+            .build()
+        startForeground(ID, notification)
+        if (current == null) stopSelf(startId) else {
+            media.isActive = true
+            update(current)
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun update(session: PublisherSession) {
+        handler.removeCallbacks(expire)
+        val ep = session.episode ?: return
+        media.setMetadata(MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, ep.title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, "FAZ+ · " + ep.show)
+            .apply { if (session.durationMs > 0) putLong(MediaMetadata.METADATA_KEY_DURATION, session.durationMs) }
+            .build())
+        val active = session.playing
+        media.setPlaybackState(PlaybackState.Builder()
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE)
+            .setState(if (active) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
+                if (session.durationMs > 0) session.positionMs else PlaybackState.PLAYBACK_POSITION_UNKNOWN,
+                if (active) 1f else 0f)
+            .build())
+        if (!active) handler.postDelayed(expire, 60_000)
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onDestroy() {
+        handler.removeCallbacks(expire)
+        if (live === this) live = null
+        media.release()
+        super.onDestroy()
+    }
+
+    companion object {
+        private const val CHANNEL = "faz_plus_playback"
+        private const val ID = 4101
+        // All access runs on the main thread. The session holds no View or Activity.
+        private var live: PublisherKeepAliveService? = null
+        private var owner: PublisherSession? = null
+
+        fun sync(context: Context, session: PublisherSession): Boolean {
+            if (owner === session && live != null) {
+                live?.update(session)
+                return true
+            }
+            if (!session.playing) return true
+            owner = session
+            return try {
+                ContextCompat.startForegroundService(context, Intent(context, PublisherKeepAliveService::class.java))
+                true
+            } catch (_: IllegalStateException) {
+                owner = null
+                false
+            } catch (_: SecurityException) {
+                owner = null
+                false
+            }
+        }
+
+        fun release(session: PublisherSession) {
+            if (owner !== session) return
+            owner = null
+            // A queued start will promote and immediately stop itself in onStartCommand.
+            live?.stopSelf()
+        }
+    }
+}

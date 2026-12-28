@@ -89,3 +89,13 @@ Playback still uses the publisher's WebView and its controls. The verified flow 
 The integrated player now selects the matching FAZ Podcast control after the article loads, polls the publisher's own audio element for playing state, elapsed position and duration, and mirrors that state in Hörraum's mini-player. It retries transient page changes and returns to the full page when FAZ requires an account, consent or another user action. It does not read credentials, cookies, audio source URLs or page text.
 
 Spotify was evaluated as a playback bridge. Spotify's official Android App Remote controls the installed Spotify app, while its Web Playback SDK streams Spotify content under Spotify's player and developer-policy restrictions. Neither API provides a supported way to import or re-stream FAZ+ subscriber audio in Hörraum.
+
+## Hörraum 1.3.2
+
+The non-debuggable sideload APK (version code 6) passed release lint, APK v2 signature verification and alignment checks. Its certificate matches 1.3.1. All 26 JVM tests passed, including returning to the selected episode after sign-in and ignoring playback commands on account pages.
+
+The Android 14 emulator retained its existing FAZ+ subscription session across an in-place install. A single tap in Hörraum started a subscriber episode absent from its public RSS feed. The embedded player returned to the mini-player without a website tap. Cold startup was slow on the emulator, taking about 45 seconds. No credentials were entered during this test.
+
+After Home, the launcher was foregrounded and the same audio track continued. With the display asleep and the Android swipe keyguard confirmed locked, its 44.1 kHz output advanced by 2,665,934 frames over one minute. After unlock, the episode clock had advanced. Pausing in the mini-player held the position steady and resuming advanced it again. The test checked Android audio counters and player position, without recording the audio or exporting WebView data. Physical devices, long-term battery management and a new sign-in were not tested.
+
+SHA-256 `d56a8555076af6c3c0417b5efa4233ed0a25b82fdcab84885b51794e860c058f`

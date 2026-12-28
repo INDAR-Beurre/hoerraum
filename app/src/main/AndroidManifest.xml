@@ -22,5 +22,6 @@
                 <action android:name="androidx.media3.session.MediaSessionService"/>
             </intent-filter>
         </service>
+        <service android:name=".PublisherKeepAliveService" android:foregroundServiceType="mediaPlayback" android:exported="false" />
     </application>
 </manifest>

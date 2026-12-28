@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-[Previous release (1.3)](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.3) · [Screenshot gallery](docs/screenshots/README.md)
+[Hörraum 1.3.2 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.3.2) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Suche | FAZ+ | Player |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ A German-language Android podcast player with a curated F.A.Z. catalogue, a comp
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
-Tap a public episode to play it in Hörraum. Hörraum 1.3.1 loads FAZ+ listings automatically. Sign in through the account icon on FAZ+. Tap an episode to listen inside Hörraum or use the bookmark to find it later in Mediathek → Gemerkt. The screenshots above are from version 1.1.
+Tap a public episode to play it in Hörraum. Sign in through the account icon on **FAZ+**. Hörraum loads the catalogue automatically. Tap a title to start listening or bookmark it for later under **Mediathek → Gemerkt**. You can leave the app or lock the screen while the episode plays. The screenshots above are from version 1.1.
 
 ## Build locally
 
