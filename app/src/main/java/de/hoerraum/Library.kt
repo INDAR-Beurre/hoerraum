@@ -31,7 +31,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     private val fetchers = Dispatchers.IO.limitedParallelism(3)
     private val catalogFetchers = Dispatchers.IO.limitedParallelism(2)
     private val catalogShows = stations.distinctBy { it.page }
-    private var catalogReady = false
+    private val catalogReady = CompletableDeferred<Unit>()
+    private val pendingCatalog = mutableSetOf<String>()
     private val downloads = mutableMapOf<String, Job>()
     private var loaded = false
     private var controller: MediaController? = null
@@ -121,10 +122,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             }
             publisherEpisodes = cached.mapValues { it.value.episodes }
             publisherFresh.putAll(cached.mapValues { it.value.fetched })
-            catalogReady = true
-            // A visible show or FAZ+ tab can request its refresh immediately.
-            delay(1500)
-            loadPublisherAll()
+            catalogReady.complete(Unit)
+            // Restore all cached listings. Only prefetch subscriptions on the home screen.
+            catalogShows.filter { it.name in following }.forEach { loadPublisher(it) }
         }
     }
 
@@ -153,6 +153,15 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun byId(ids: Collection<String>) = ids.mapNotNull(::find)
     suspend fun captions(ep: Episode) = withContext(Dispatchers.IO) { store.captions(ep) }
 
+    fun plusPosition(page: String) = prefs.getLong("plus.time.$page", 0L)
+
+    fun savePlusPosition(session: PublisherSession) {
+        if (!session.playable || session.durationMs <= 0 || !session.started || session.seekMs != null) return
+        val value = resumePosition(session.positionMs, session.durationMs)
+        val page = session.page
+        if (plusPosition(page) != value) prefs.edit().putLong("plus.time.$page", value).apply()
+    }
+
     private fun persist() {
         val snapshot = episodes
         viewModelScope.launch {
@@ -168,7 +177,14 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
 
     /** Fetch only public listings. Authentication stays in the app-private WebView. */
     fun loadPublisher(show: Show, force: Boolean = false) {
-        if (!catalogReady) return
+        if (!catalogReady.isCompleted) {
+            if (pendingCatalog.add(show.name)) viewModelScope.launch {
+                catalogReady.await()
+                pendingCatalog.remove(show.name)
+                loadPublisher(show, force)
+            }
+            return
+        }
         if (!force && isFresh(publisherFresh[show.name] ?: 0L, System.currentTimeMillis())) return
         if (show.name in publisherLoading) return
         publisherLoading = publisherLoading + show.name
@@ -177,6 +193,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             try {
                 val listing = withContext(catalogFetchers) {
                     val entries = readPublisherEpisodes(show)
+                    if (entries.isEmpty() && !publisherEpisodes[show.name].isNullOrEmpty()) {
+                        throw java.io.IOException("Keine Episoden in der Antwort")
+                    }
                     val result = Listing(System.currentTimeMillis(), entries)
                     // A full cache directory should not prevent listening.
                     try { store.cacheListing(show, result) } catch (_: java.io.IOException) { }

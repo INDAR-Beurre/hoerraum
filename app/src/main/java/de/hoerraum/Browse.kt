@@ -1,6 +1,9 @@
 package de.hoerraum
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import de.hoerraum.ui.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -27,20 +30,27 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     val term = query.trim()
     val shows = remember(term) { stations.filter { it.name.contains(term, true) } }
     val browsing = mode == 0 && term.isEmpty()
-    val results = if (browsing) emptyList() else remember(term, lib.episodes, mode, lib.offline) {
-        lib.episodes.filter { ep ->
-            val category = when (mode) {
-                1 -> ep.transcript.isNotBlank()
-                2 -> ep.duration in 1..900_000L
-                3 -> ep.id in lib.offline || ep.local
-                else -> true
+    LaunchedEffect(browsing, mode) { if (!browsing && mode == 0) lib.loadPublisherAll() }
+    val episodes = lib.episodes
+    val offline = lib.offline
+    val results by produceState(emptyList<Episode>(), term, episodes, mode, offline) {
+        if (browsing) { value = emptyList(); return@produceState }
+        if (term.isNotEmpty()) delay(100)
+        value = withContext(Dispatchers.Default) {
+            episodes.filter { ep ->
+                val category = when (mode) {
+                    1 -> ep.transcript.isNotBlank()
+                    2 -> ep.duration in 1..900_000L
+                    3 -> ep.id in offline || ep.local
+                    else -> true
+                }
+                category && (ep.title.contains(term, true) || ep.show.contains(term, true) || ep.description.contains(term, true))
             }
-            category && (ep.title.contains(term, true) || ep.show.contains(term, true) || ep.description.contains(term, true))
         }
     }
-    val plus = remember(term, mode, lib.publisherEpisodes) {
-        if (term.isBlank() || mode != 0) emptyList() else lib.publisherEpisodes.values.flatten()
-            .distinctBy { it.page }.filter { it.title.contains(term, true) || it.show.contains(term, true) }
+    val plus = if (browsing || mode != 0 || term.isEmpty()) emptyList() else remember(term, lib.publisherEpisodes) {
+        lib.publisherEpisodes.values.asSequence().flatten().filter { it.title.contains(term, true) || it.show.contains(term, true) }
+            .distinctBy { it.page }.toList()
     }
     val list = rememberLazyListState()
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480) 2 else 3

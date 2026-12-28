@@ -3,6 +3,9 @@ package de.hoerraum
 import androidx.compose.animation.*
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import kotlin.math.abs
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -98,10 +101,22 @@ fun Hoerraum(library: Library) {
     var swiped by remember { mutableStateOf(false) }
     LaunchedEffect(dragged) { if (dragged) swiped = true }
     LaunchedEffect(pager.currentPage) { focus.clearFocus() }
+    val jump = remember { Animatable(0f) }
     val select: (Int) -> Unit = {
         swiped = false
         nav.show = ""
-        scope.launch { pager.animateScrollToPage(it) }
+        scope.launch {
+            val delta = it - pager.currentPage
+            if (abs(delta) > 1) {
+                // Skip intermediate lazy lists on long jumps. Swipes still track the finger.
+                pager.scrollToPage(it)
+                jump.snapTo(if (delta > 0) 1f else -1f)
+                jump.animateTo(0f, tween(235, easing = LinearOutSlowInEasing))
+            } else {
+                jump.snapTo(0f)
+                pager.animateScrollToPage(it, animationSpec = tween(250, easing = FastOutSlowInEasing))
+            }
+        }
     }
     LaunchedEffect(nav.goTo) {
         if (nav.goTo >= 0) { select(nav.goTo); nav.goTo = -1 }
@@ -119,12 +134,14 @@ fun Hoerraum(library: Library) {
             if (session.minimized && library.playing) nav.publisher = null else library.pause()
         }
     }
+    val plusFull = session?.showControls == true
     val full = nav.player && library.current != null
     val playerVisible = remember { MutableTransitionState(full) }
     playerVisible.targetState = full
     val browsing = rememberSaveableStateHolder()
-    BackHandler(enabled = full || nav.show.isNotEmpty() || pager.currentPage != 0) {
+    BackHandler(enabled = plusFull || full || nav.show.isNotEmpty() || pager.currentPage != 0) {
         when {
+            plusFull -> session?.showControls = false
             full -> nav.player = false
             nav.show.isNotEmpty() -> nav.show = ""
             else -> select(0)
@@ -144,7 +161,10 @@ fun Hoerraum(library: Library) {
                 .padding(start = if (wide) 94.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        HorizontalPager(pager, Modifier.widthIn(max = 700.dp).fillMaxSize()) { page ->
+                        HorizontalPager(pager, Modifier.widthIn(max = 700.dp).fillMaxSize().graphicsLayer {
+                            translationX = jump.value * 32.dp.toPx()
+                            alpha = 1f - .28f * abs(jump.value)
+                        }) { page ->
                             when (page) {
                                 0 -> Today(library, nav, pad)
                                 1 -> SearchPage(library, nav, pad)
@@ -187,9 +207,16 @@ fun Hoerraum(library: Library) {
                     Modifier.align(Alignment.CenterStart).padding(start = 12.dp), RailStyle.Labelled)
             }
         }
-        AnimatedVisibility(playerVisible, enter = slideInVertically(tween(320)) { it },
-            exit = slideOutVertically(tween(245)) { it }) {
-            library.current?.let { PlayerPage(library, nav, it) }
+        val enterPlayer = slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it } +
+            scaleIn(tween(300, easing = LinearOutSlowInEasing), initialScale = .94f)
+        val exitPlayer = slideOutVertically(tween(220)) { it }
+        AnimatedVisibility(playerVisible, enter = enterPlayer, exit = exitPlayer) {
+            library.current?.let { ep ->
+                PlayerSurface({ nav.player = false }) { handle -> PlayerPage(library, nav, ep, handle) }
+            }
+        }
+        if (session != null) AnimatedVisibility(plusFull, enter = enterPlayer, exit = exitPlayer) {
+            PlayerSurface({ session.showControls = false }) { handle -> PublisherControls(library, session, handle) }
         }
     }
     session?.let { key(it) { PublisherPlayer(library, nav, it) } }

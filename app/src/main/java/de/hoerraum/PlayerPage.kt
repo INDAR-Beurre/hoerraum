@@ -20,7 +20,7 @@ import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 
 @Composable
-fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
+fun PlayerPage(lib: Library, nav: Pages, ep: Episode, handle: Modifier) {
     val bg = ink.background
     val current = ep.id in lib.saved
     val readerOpen = nav.panel == Panel.Transcript
@@ -33,7 +33,7 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                 .verticalScroll(rememberScrollState()).heightIn(min = height)
                 .padding(start = 24.dp, end = 24.dp, top = 72.dp, bottom = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-                Artwork(ep.art, ep.show, side, 26)
+                PlayerCover(ep.art, ep.show, side, lib.playing)
                 Spacer(Modifier.height(18.dp))
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -53,11 +53,7 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                         GlassIconButton(Icons.Rounded.Replay10, "10 Sekunden zurück",
                             size = 60.dp, iconSize = 32.dp) { lib.seek(lib.position - 10_000) }
                         Box(contentAlignment = Alignment.Center) {
-                            GlassIconButton(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                if (lib.playing) "Pausieren" else "Abspielen",
-                                size = 86.dp, iconSize = 48.dp, tint = ink.primary.copy(.9f), iconColor = ink.onPrimary) {
-                                lib.toggle(ep)
-                            }
+                            TransportToggle(lib.playing) { lib.toggle(ep) }
                             if (lib.buffering) CircularProgressIndicator(Modifier.size(94.dp), strokeWidth = 2.dp)
                         }
                         GlassIconButton(Icons.Rounded.Forward30, "30 Sekunden vor",
@@ -84,7 +80,7 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
             }
         }
         if (!readerOpen) ScrollFade(bg, Modifier.fillMaxWidth().statusBarsPadding().height(64.dp))
-        Row(Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
+        Row(handle.statusBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
             GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren") { nav.player = false }
             Text(ep.show, Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 1,

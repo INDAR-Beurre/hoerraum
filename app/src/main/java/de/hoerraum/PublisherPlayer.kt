@@ -37,6 +37,14 @@ internal fun fazOrigin(url: String): String? {
     return host.takeIf { it == "faz.net" || it.endsWith(".faz.net") }
 }
 
+internal fun resumePosition(position: Long, duration: Long): Long =
+    if (duration > 30_000 && position in 5_000L until duration - 15_000) position else 0L
+
+internal fun isReturnLanding(url: String): Boolean {
+    if (fazOrigin(url) != "www.faz.net") return false
+    return URI(url).rawPath in listOf("", "/", "/podcasts", "/podcasts/")
+}
+
 class PublisherSession(val page: String, val episode: PublisherEpisode?) {
     var minimized by mutableStateOf(false)
     var playing by mutableStateOf(false)
@@ -47,6 +55,17 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
     var preparing by mutableStateOf(playable)
     val compact get() = preparing || minimized
     var command = if (playable) "play" else ""
+    var showControls by mutableStateOf(false)
+    var started = false
+    var seekMs: Long? = null
+        private set
+    fun seek(ms: Long) {
+        if (!playable || !started || durationMs <= 0) return
+        seekMs = ms.coerceIn(0, durationMs)
+        wakePlayer()
+    }
+    fun skip(delta: Long) { seek((seekMs ?: positionMs) + delta) }
+    fun acknowledgeSeek(ms: Long) { if (seekMs == ms) seekMs = null }
     var returningFromLogin = false
     private val wake = Channel<Unit>(Channel.CONFLATED)
 
@@ -63,9 +82,9 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
     }
 
     fun pageStarted(url: String) {
-        if (!playable) return
         val origin = fazOrigin(url)
         if (origin == "id.faz.net" || origin == "abo.faz.net") returningFromLogin = true
+        if (!playable) return
         if (publisherLink(url) == page) {
             if (returningFromLogin) {
                 returningFromLogin = false
@@ -75,6 +94,7 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
         } else expand()
     }
     fun expand() {
+        showControls = false
         preparing = false
         minimized = false
     }
@@ -82,7 +102,7 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
 
 // Only the selected article's own podcast control can receive a play/pause command.
 // Never read form fields, account data, cookies, media sources or the page body.
-private fun publisherState(page: String, command: String): String = """
+private fun publisherState(page: String, command: String, seek: Long? = null): String = """
     (() => {
         if (location.origin + location.pathname !== ${JSONObject.quote(page)}) return null;
         const first = document.querySelector('audio');
@@ -91,15 +111,24 @@ private fun publisherState(page: String, command: String): String = """
             document.querySelector('button[track-label="Podcast"]');
         const label = button?.querySelector('svg title')?.textContent.trim() || '';
         const playing = label === 'Pausieren' || !!(audio && !audio.paused && !audio.ended);
-        const position = audio && Number.isFinite(audio.currentTime) ? Math.round(audio.currentTime * 1000) : 0;
+        let position = audio && Number.isFinite(audio.currentTime) ? Math.round(audio.currentTime * 1000) : 0;
         const duration = audio && Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : 0;
         let code = playing ? 2 : (button ? 1 : 0);
         if (document.readyState === 'loading' && !playing) return null;
+        const target = $seek;
+        let sought = false;
+        if (target !== null && audio && duration > 0 && audio.seekable.length) {
+            try {
+                audio.currentTime = Math.min(target, duration) / 1000;
+                position = Math.round(audio.currentTime * 1000);
+                sought = true;
+            } catch (_) {}
+        }
         if (button && !button.disabled && '$command' === 'play' && !playing) { button.click(); code = 3;
         } else if (button && !button.disabled && '$command' === 'pause' && playing) { button.click(); code = 3;
         }
         // evaluateJavascript encodes the return value as JSON once.
-        return {code,playing,position,duration};
+        return {code,playing,position,duration,sought};
     })()
 """.trimIndent()
 
@@ -108,7 +137,7 @@ fun PublisherMiniPlayer(session: PublisherSession, close: () -> Unit) {
     val ep = session.episode ?: return
     Row(Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp)
         .liquidGlass(32.dp, glassTint()).clip(RoundedCornerShape(32.dp))
-        .clickable { session.expand() }
+        .clickable(enabled = !session.preparing) { session.showControls = true }
         .padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Artwork(ep.art, ep.show, 42, 15)
@@ -163,6 +192,9 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
     val scripts = remember(session.page) {
         listOf("", "play", "pause").associateWith { publisherState(session.page, it) }
     }
+    DisposableEffect(session) {
+        onDispose { lib.savePlusPosition(session) }
+    }
     LaunchedEffect(web, article, failed) {
         val view = web ?: return@LaunchedEffect
         if (failed || !article) return@LaunchedEffect
@@ -171,11 +203,16 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
         var misses = 0
         var waiting = 0
         var clicks = 0
+        var lastSaved = 0L
+        var resumeChecked = false
+        var seekAttempts = 0
         // The article may already be interactive while secondary resources are loading.
         while (true) {
             val command = session.command
+            val seek = session.seekMs
+            val script = if (seek == null) scripts.getValue(command) else publisherState(session.page, command, seek)
             val value = suspendCancellableCoroutine<String?> { result ->
-                view.evaluateJavascript(scripts.getValue(command)) {
+                view.evaluateJavascript(script) {
                     if (result.isActive) result.resume(it)
                 }
             }
@@ -199,12 +236,27 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
             session.positionMs = state.optLong("position").coerceAtLeast(0L)
             session.durationMs = duration
             session.playing = playing
+            if (playing) session.started = true
+            val sought = state.optBoolean("sought")
+            if (seek != null && (sought || ++seekAttempts >= 4)) {
+                session.acknowledgeSeek(seek)
+                seekAttempts = 0
+            }
+            if (!resumeChecked && playing && duration > 0) {
+                resumeChecked = true
+                val saved = resumePosition(lib.plusPosition(session.page), duration)
+                if (saved > 0 && session.positionMs < 5_000 && seek == null) session.seek(saved)
+            }
+            if (session.started && (changed || sought || kotlin.math.abs(session.positionMs - lastSaved) >= 15_000)) {
+                lib.savePlusPosition(session)
+                lastSaved = session.positionMs
+            }
             if (playing && !canControl) {
                 session.minimized = true
                 session.preparing = false
                 canControl = true
             }
-            if (changed && !PublisherKeepAliveService.sync(view.context.applicationContext, session)) {
+            if ((changed || sought) && !PublisherKeepAliveService.sync(view.context.applicationContext, session)) {
                 lib.notice("Hintergrundwiedergabe ist derzeit nicht verfügbar.")
             }
             if (command.isNotEmpty() && command == session.command &&
@@ -218,7 +270,7 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                 if (waiting == 7 || waiting == 25) session.request(true)
             }
             session.awaitChange(when {
-                code == 3 -> 120L
+                code == 3 || session.seekMs != null -> 120L
                 session.preparing -> 300L
                 view.windowVisibility != View.VISIBLE -> 5000L
                 !playing && session.minimized -> 4000L
@@ -297,9 +349,9 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                                     if (view !== web || view.url != url) return
                                     loading = false
                                     article = session.playable && publisherLink(url) == session.page
-                                    if (session.returningFromLogin && !article && host == "www.faz.net" &&
-                                        android.net.Uri.parse(url).path in listOf("/", "/podcasts/")) {
-                                        view.loadUrl(session.page)
+                                    if (session.returningFromLogin && !article && isReturnLanding(url)) {
+                                        if (session.page == FAZ_ACCOUNT) close()
+                                        else if (session.playable) view.loadUrl(session.page)
                                     }
                                 }
 

@@ -32,6 +32,7 @@ class PublisherKeepAliveService : Service() {
             setCallback(object : MediaSession.Callback() {
                 override fun onPause() { owner?.request(false) }
                 override fun onPlay() { owner?.request(true) }
+                override fun onSeekTo(pos: Long) { owner?.seek(pos) }
                 override fun onStop() { owner?.request(false) }
             })
         }
@@ -68,8 +69,9 @@ class PublisherKeepAliveService : Service() {
             .apply { if (session.durationMs > 0) putLong(MediaMetadata.METADATA_KEY_DURATION, session.durationMs) }
             .build())
         val active = session.playing
+        val seek = if (session.durationMs > 0) PlaybackState.ACTION_SEEK_TO else 0L
         media.setPlaybackState(PlaybackState.Builder()
-            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE)
+            .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or seek)
             .setState(if (active) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                 if (session.durationMs > 0) session.positionMs else PlaybackState.PLAYBACK_POSITION_UNKNOWN,
                 if (active) 1f else 0f)

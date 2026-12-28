@@ -112,3 +112,11 @@ The patch uses an on-disk public FAZ+ catalogue cache, bounded catalogue concurr
 The previously documented v1.3.2 lock-screen run remains the background-playback verification for the embedded FAZ+ session. This patch does not extract subscriber audio, cookies, credentials or signed stream URLs. A foreground media service mirrors the publisher page state while the app process and WebView session remain alive. Android may stop protected web media when the process or WebView is killed, and physical-device battery behavior remains untested.
 
 The export scan checked Git history, tracked and untracked source files, the source archive and APK entries. It found no credentials or account storage.
+
+## Hörraum 1.4.0
+
+Version code 8 passed 32 JVM tests and release lint. The Android SDK verified the APK's v2 signature and alignment. The non-debuggable sideload build uses the same local debug certificate as 1.3.3 for in-place updates.
+
+The Android 14 emulator retained the existing FAZ+ session across the update. A search result for a subscriber-only episode started playback with one tap in Hörraum. The mini-player opened the full playback controls. The app's audio output continued after Home and with the display asleep. Android reported the keyguard as unlocked during this run. A fresh sign-in, a confirmed lock on this version, physical-device performance and long-term battery behavior remain unverified.
+
+SHA-256 `cacafb02a029f610c36b7885a6d5778e9b626eadc54661c2bd48501d676271e2`

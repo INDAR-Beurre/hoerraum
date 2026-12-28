@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-[Hörraum 1.3.3 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.3.3) · [Screenshot gallery](docs/screenshots/README.md)
+[Hörraum 1.4.0 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.4.0) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Suche | FAZ+ | Player |
 | --- | --- | --- |
@@ -10,7 +10,15 @@ A German-language Android podcast player with a curated F.A.Z. catalogue, a comp
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
-Tap a public episode to play it in Hörraum. Sign in through the account icon on **FAZ+**. Hörraum loads the catalogue automatically. Tap a title to start listening or bookmark it for later under **Mediathek → Gemerkt**. You can leave the app or lock the screen while the episode plays. The screenshots above are from version 1.1.
+Select a show or search for an episode. The gallery shows version 1.1.
+
+## Listening with FAZ+
+
+Sign in through the account icon on **FAZ+**. The integrated browser keeps the session on your device for as long as FAZ allows. Tap a listed episode to play it. Tap the mini-player for playback controls, swipe down from the header to minimize it, or bookmark the episode under **Mediathek → Gemerkt**.
+
+The app refreshes listings in the background and remembers listening positions locally when the publisher provides a seekable timeline. FAZ handles authentication, consent and subscriber audio. If the session expires or the publisher requires a new decision, its page appears inside Hörraum. Closing the player or terminating the app stops web playback.
+
+Hörraum is an independent client and has no affiliation with F.A.Z.
 
 ## Build locally
 
@@ -21,7 +29,7 @@ Use JDK 17 or 21 with the Android SDK, SDK Platform 37.2 and Build Tools 37.0.0.
 ./gradlew installDebug
 ```
 
-The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debuggable `sideload` build, signed with the same local debug certificate as previous releases in this private repository. Never commit signing material.
+The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debuggable `sideload` build, signed with the original local debug certificate for in-place updates. Never commit signing material.
 
 ## Source map
 
@@ -29,7 +37,7 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 | --- | --- |
 | Feeds.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
 | Library.kt and PlaybackService.kt | Listening state and Android media session |
-| MainActivity.kt, Hoerraum.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
+| MainActivity.kt, Hoerraum.kt, PlayerMotion.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
 | Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |
 | PlayerPage.kt, Panels.kt and Captions.kt | Player, queue, settings and transcript |
 | glass/, ui/ and motion/ | Material Glass controls, surfaces and motion |

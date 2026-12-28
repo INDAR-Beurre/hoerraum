@@ -54,6 +54,9 @@ fun lengthLabel(ms: Long): String {
     }
 }
 
+private val shortDate = DateTimeFormatter.ofPattern("d. MMM", Locale.GERMAN)
+private val longDate = DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMAN)
+
 fun published(ms: Long): String {
     if (ms <= 0) return ""
     val day = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()
@@ -61,7 +64,7 @@ fun published(ms: Long): String {
     return when (day) {
         now -> "Heute"
         now.minusDays(1) -> "Gestern"
-        else -> day.format(DateTimeFormatter.ofPattern(if (day.year == now.year) "d. MMM" else "d. MMM yyyy", Locale.GERMAN))
+        else -> day.format(if (day.year == now.year) shortDate else longDate)
     }
 }
 
@@ -149,7 +152,12 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
 @Composable
 fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
     val current = ep.id == lib.currentId
-    val position = if (current) lib.position else lib.progress(ep.id)
+    val remaining by remember(current, ep.id, ep.duration) {
+        derivedStateOf {
+            val ms = if (current) lib.position else lib.progress(ep.id)
+            if (ms in 1001L until ep.duration) "Noch " + lengthLabel(ep.duration - ms) else null
+        }
+    }
     Row(Modifier.fillMaxWidth().combinedClickable(
         onClick = { if (ep.audio.isNotBlank()) nav.listen(lib, ep) else nav.openFaz(ep.page) },
         onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
@@ -167,7 +175,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
                 val label = when {
                     ep.preview -> "Vorschau"
                     lib.done(ep.id) && !current -> "Gehört"
-                    position > 1000 && ep.duration > position -> "Noch " + lengthLabel(ep.duration - position)
+                    remaining != null -> remaining.orEmpty()
                     else -> lengthLabel(ep.duration)
                 }
                 Text(fields(published(ep.date), label),

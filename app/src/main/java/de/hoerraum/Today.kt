@@ -183,14 +183,19 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
 @Composable
 fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode) {
     val saved = episode.page in lib.links
+    val active = nav.publisher?.takeIf { it.page == episode.page }
     Row(Modifier.fillMaxWidth().clickable(onClickLabel = "FAZ+ abspielen") { nav.openFaz(episode.page, episode) }
         .padding(start = Margin, end = 8.dp, top = 9.dp, bottom = 9.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Artwork(episode.art, episode.show, 46, 8)
         Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
             Text(episode.title, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text(fields("FAZ+", episode.show), style = type.bodySmall, color = ink.onSurfaceVariant,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (active?.playing == true) Wave(ink.primary, Modifier.padding(end = 5.dp).size(14.dp))
+                Text(fields("FAZ+", episode.show), style = type.bodySmall,
+                    color = if (active != null) ink.primary else ink.onSurfaceVariant,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
             if (saved) "Von Merkliste entfernen" else "FAZ+ merken", ink.primary) { lib.toggleLink(episode) }

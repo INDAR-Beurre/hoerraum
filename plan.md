@@ -4,11 +4,11 @@ An independent Android podcast player for listeners who have a **FAZ+ Premium** 
 
 ## What the subscription can do
 
-Hörraum 1.3.2 loads FAZ+ titles from the public pages of the shows in its catalogue. The app refreshes listings at startup and checks for stale listings when you return to **FAZ+**. Search by title or show. Tap the bookmark beside an episode to save it under **Mediathek → Gemerkt**. Bookmarks are local to Hörraum.
+Hörraum 1.4.0 loads FAZ+ titles from the public pages of the shows in its catalogue. The app restores cached listings and refreshes followed shows at startup. Opening **FAZ+** or searching by title refreshes the remaining stale listings. Search by title or show. Tap the bookmark beside an episode to save it under **Mediathek → Gemerkt**. Bookmarks are local to Hörraum.
 
 Use the account icon on **FAZ+** to sign in with FAZ.NET inside Hörraum. The embedded browser keeps the publisher session until FAZ expires it or you sign out. Tapping a listed podcast requests playback through the selected article’s own Podcast button. With a valid FAZ+ session, you can leave the article hidden. If FAZ requires authentication or a consent decision, Hörraum shows that prompt inside the app. The app never forwards FAZ+ links to an external browser.
 
-The mini-player uses the publisher’s own play and pause controls while you browse Hörraum. Tap its title to return to the page. Press Home or lock your phone to keep listening. The × closes the player and stops the episode. Android gets a media session while the publisher plays the audio. Swiping the app away, force-stopping it, or losing the WebView can interrupt playback. Subscriber audio stays in the integrated player and cannot be downloaded. Public episodes and imported audio use the native service.
+The mini-player uses the publisher’s own play and pause controls while you browse Hörraum. Tap its title to open the full Hörraum player. Drag down from the header to minimize it. Press Home or lock your phone to keep listening. The × closes the player and stops the episode. Android gets a media session while the publisher plays the audio. Swiping the app away, force-stopping it, or losing the WebView can interrupt playback. Subscriber audio stays in the integrated player and cannot be downloaded. Public episodes and imported audio use the native service.
 
 ### What the sign-in can return
 
@@ -19,7 +19,7 @@ For FAZ+, the publisher handles account state. Native paid episodes would need p
 | Source | Playback | Listening tools |
 | --- | --- | --- |
 | Public podcast RSS | Hörraum’s native Media3 player | Queue, speed, sleep timer, downloads, bookmarks and available publisher transcripts |
-| Subscriber-only FAZ.NET page | Integrated FAZ.NET player | Local bookmarks and in-app playback controls |
+| Subscriber-only FAZ.NET page | Integrated FAZ.NET player | Local bookmarks, playback controls and resume on seekable episodes |
 | Personal audio imported with the Android file picker | Native player | Local German speech recognition, transcript search, timestamp seeking and WebVTT export |
 
 ### Evidence checked on 27 December 2026
@@ -52,7 +52,7 @@ Kotlin, Jetpack Compose and Material 3 drive the interface. [Material Glass](htt
 
 [Media3 background playback](https://developer.android.com/media/media3/session/background-playback) runs in a media session service. The UI connects with a MediaController. The service handles audio focus, noisy-device changes and position checkpoints. Catalogue snapshots are atomically replaced in app storage. Preferences hold ordered IDs and listening settings. Artwork loads with Coil. Each feed has time and response size limits. No backend or API key is required.
 
-The search corpus is the recent RSS catalogue and retained library items. It does not cover the complete subscriber archive. Native controls, download status, history, speech recognition and position sync do not cross into FAZ.NET. Browser login, cookie consent, subscription validation and exclusive playback belong to the publisher.
+The search corpus is the recent RSS catalogue and retained library items. It does not cover the complete subscriber archive. Hörraum sends playback commands to the selected episode. Download status, history and personal transcripts stay local. Browser login, cookie consent, subscription validation and exclusive playback belong to the publisher.
 
 ## Next decision for native subscriber playback
 
