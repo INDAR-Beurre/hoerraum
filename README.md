@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-[Hörraum 1.4.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.4.1) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.4.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.4.1) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Suche | FAZ+ | Player |
 | --- | --- | --- |
