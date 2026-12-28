@@ -59,7 +59,6 @@ fun LiquidTabBar(
     items: List<LiquidItem>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
     labels: Boolean = true,
     /** See [LiquidSwitcher]: set both when the places are pages that can be swiped. */
@@ -67,7 +66,7 @@ fun LiquidTabBar(
     onDrag: (suspend (Float) -> Unit)? = null
 ) {
     LiquidSwitcher(
-        items.size, selected, onSelect, backdrop, modifier, if (labels) 64.dp else 56.dp,
+        items.size, selected, onSelect, modifier, if (labels) 64.dp else 56.dp,
         position = position, onDrag = onDrag
     ) { i, on ->
         val item = items[i]
@@ -91,13 +90,12 @@ fun LiquidRail(
     items: List<LiquidItem>,
     selected: Int,
     onSelect: (Int) -> Unit,
-    backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
     style: RailStyle = RailStyle.Icons
 ) {
     val labels = style == RailStyle.Labelled
     LiquidSwitcher(
-        items.size, selected, onSelect, backdrop, modifier.width(style.width),
+        items.size, selected, onSelect, modifier.width(style.width),
         height = style.cell * items.size + 10.dp, vertical = true, cornerRadius = 30.dp
     ) { i, on ->
         val item = items[i]
@@ -112,10 +110,10 @@ class ToolbarAction(val icon: ImageVector, val label: String, val on: Boolean = 
 
 /** A glass capsule of icon actions. An action that is on sits in a tinted circle. */
 @Composable
-fun LiquidToolbar(actions: List<ToolbarAction>, backdrop: GlassBackdrop, modifier: Modifier = Modifier) {
+fun LiquidToolbar(actions: List<ToolbarAction>, modifier: Modifier = Modifier) {
     Row(
         modifier.liquidTug(maxX = 10.dp, maxY = 8.dp, grab = true)
-            .liquidGlass(backdrop, 28.dp, glassTint(), GlassStyle.Bar).padding(4.dp),
+            .liquidGlass(28.dp, glassTint()).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         actions.forEach { action ->
@@ -137,13 +135,12 @@ fun LiquidToolbar(actions: List<ToolbarAction>, backdrop: GlassBackdrop, modifie
 fun LiquidSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
-    backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
     placeholder: String = "Suchen"
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
-        modifier.height(52.dp).liquidGlass(backdrop, 26.dp, glassTint(), GlassStyle.Bar).padding(horizontal = 16.dp),
+        modifier.height(52.dp).liquidGlass(26.dp, glassTint()).padding(horizontal = 16.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

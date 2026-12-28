@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.graphics.Color
@@ -10,8 +11,6 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.browser.customtabs.CustomTabsClient
-import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -57,28 +56,17 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-/** Fallback for devices where the publisher cannot load in WebView. */
+/** FAZ+ sign-in and subscriber playback stay in the user's external browser. */
 fun openPublisher(context: Context, library: Library, url: String) {
     val safe = publisherLink(url) ?: return library.notice("Dieser Link lässt sich nicht öffnen.")
-    launchPublisherTab(context, library, safe)
-}
-
-fun openPublisherAccount(context: Context, library: Library) {
-    launchPublisherTab(context, library, FAZ_ACCOUNT)
-}
-
-private fun launchPublisherTab(context: Context, library: Library, safe: String) {
-    library.pause()
     try {
-        val tab = CustomTabsIntent.Builder()
-            .setShowTitle(true)
-            .setShareState(if (safe == FAZ_ACCOUNT) CustomTabsIntent.SHARE_STATE_OFF else CustomTabsIntent.SHARE_STATE_ON)
-            .build()
-        CustomTabsClient.getPackageName(context, null)?.let { tab.intent.setPackage(it) }
-        tab.launchUrl(context, Uri.parse(safe))
-    } catch (_: Exception) {
-        try {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(safe)))
-        } catch (_: Exception) { library.notice("Kein Browser verfügbar.") }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(safe)).addCategory(Intent.CATEGORY_BROWSABLE)
+        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(intent)
+        library.pause()
+    } catch (_: android.content.ActivityNotFoundException) {
+        library.notice("Kein Browser verfügbar.")
+    } catch (_: SecurityException) {
+        library.notice("FAZ.NET lässt sich nicht öffnen.")
     }
 }

@@ -1,7 +1,6 @@
 package de.hoerraum
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PublisherCatalogTest {
@@ -38,6 +37,6 @@ class PublisherCatalogTest {
             """<article><svg class="multi-color-icon-fplus"></svg><div data-selector="teaser-podcast-label"></div></article>"""
         val result = parsePublisherEpisodes(show, html)
         assertEquals(1, result.size)
-        assertTrue(result.all { fazOrigin(it.page) == "www.faz.net" })
+        assertEquals(url, result.single().page)
     }
 }

@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-[Hörraum 1.2 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.2) · [Screenshot gallery](docs/screenshots/README.md)
+[Hörraum 1.3 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.3) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Suche | FAZ+ | Player |
 | --- | --- | --- |
@@ -10,7 +10,7 @@ A German-language Android podcast player with a curated F.A.Z. catalogue, a comp
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
-Hörraum opens the live FAZ.NET catalogue inside the FAZ+ tab. Show pages also list publisher-marked FAZ+ episodes and open them on the signed-in publisher page. The screenshots above show the 1.1 gallery.
+Tap a public episode to play it in Hörraum. The FAZ+ tab loads public episode listings and opens the selected episode in the default browser or F.A.Z. app. Sign-in and subscriber playback stay there. The screenshots above are from version 1.1.
 
 ## Build locally
 
@@ -21,7 +21,7 @@ Use JDK 17 or 21 with the Android SDK, SDK Platform 37.2 and Build Tools 37.0.0.
 ./gradlew installDebug
 ```
 
-The app supports Android 8 (API 26) and later. The GitHub release APK is a locally signed debug build for sideloading. Its signing identity matches version 1.0. Never commit signing material.
+The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debuggable `sideload` build, signed with the same local debug certificate as previous releases in this private repository. Never commit signing material.
 
 ## Source map
 
@@ -29,9 +29,9 @@ The app supports Android 8 (API 26) and later. The GitHub release APK is a local
 | --- | --- |
 | Feeds.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
 | Library.kt and PlaybackService.kt | Listening state and Android media session |
-| MainActivity.kt, Hoerraum.kt and PublisherPlayer.kt | Navigation, embedded FAZ.NET player, browser fallback and glass layers |
+| MainActivity.kt and Hoerraum.kt | Navigation, external FAZ.NET handoff and player transitions |
 | Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |
 | PlayerPage.kt, Panels.kt and Captions.kt | Player, queue, settings and transcript |
-| glass/, ui/ and motion/ | Material Glass shader and controls, surfaces and motion |
+| glass/, ui/ and motion/ | Material Glass controls, surfaces and motion |
 
-See [component notices](licenses/NOTICE.txt) and [Frankfurt illustration details](docs/illustration.md). The [verification log](docs/verification.md) lists the checks performed for version 1.1.
+See [component notices](licenses/NOTICE.txt) and [Frankfurt illustration details](docs/illustration.md). The [verification log](docs/verification.md) lists the checks performed for the releases.

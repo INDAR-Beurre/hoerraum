@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Hoerraum" parent="HoerraumBase">
+        <item name="android:windowSplashScreenBackground">@color/launch</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_wave</item>
+        <item name="android:windowSplashScreenAnimationDuration">460</item>
+    </style>
+</resources>

@@ -1,7 +1,8 @@
 <resources>
-    <style name="Theme.Hoerraum" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@color/window</item>
+    <style name="HoerraumBase" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/launch</item>
         <item name="android:fontFamily">sans</item>
     </style>
-    <color name="window">#F7F8F3</color>
+    <style name="Theme.Hoerraum" parent="HoerraumBase" />
+    <color name="launch">#103E42</color>
 </resources>

@@ -21,7 +21,8 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import coil3.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import de.hoerraum.glass.*
 import de.hoerraum.ui.*
@@ -34,14 +35,16 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
             .distinctBy { it.title.trim().lowercase() }
     }
     val lead = feed.firstOrNull { !it.preview && it.audio.isNotEmpty() }
+    val remaining = remember(feed, lead) { feed.filterNot { it == lead } }
     val shows = remember(lib.following) { stations.sortedBy { it.name !in lib.following } }
-    val refreshing = lib.syncing && feed.isNotEmpty()
-    PullToRefreshBox(isRefreshing = refreshing, onRefresh = lib::refresh) {
+    var manualRefresh by remember { mutableStateOf(false) }
+    LaunchedEffect(lib.syncing) { if (!lib.syncing) manualRefresh = false }
+    val refreshing = lib.syncing && manualRefresh
+    PullToRefreshBox(isRefreshing = refreshing, onRefresh = { manualRefresh = true; lib.refresh() }) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item {
-                val header = rememberGlassBackdrop()
                 Box(Modifier.fillMaxWidth().gutter().padding(vertical = 6.dp)) {
-                    Row(Modifier.fillMaxWidth().glassBackdrop(header, ink.background).heightIn(min = 56.dp)
+                    Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
                         .padding(end = 112.dp), verticalAlignment = Alignment.CenterVertically) {
                         Wave(ink.primary, Modifier.size(28.dp))
                         Text("Hörraum", Modifier.padding(start = 8.dp), style = type.headlineLarge,
@@ -50,9 +53,12 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                     LiquidToolbar(listOf(
                         ToolbarAction(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange") { nav.panel = Panel.Queue },
                         ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }
-                    ), header, Modifier.align(Alignment.CenterEnd))
+                    ), Modifier.align(Alignment.CenterEnd))
                 }
-                if (lead != null) FeaturedEpisode(lib, nav, lead)
+                androidx.compose.animation.AnimatedVisibility(visible = lead != null,
+                    enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 7 }) {
+                    if (lead != null) FeaturedEpisode(lib, nav, lead)
+                }
                 Section("Sendungen", "Alle") { nav.show = "*" }
                 LazyRow(contentPadding = PaddingValues(horizontal = Margin, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -69,7 +75,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                     TextButton(onClick = lib::refresh, modifier = Modifier.gutter()) { Text("Fehlende Sendungen laden") }
                 }
             }
-            items(feed.filterNot { it == lead }, key = { it.id }) { EpisodeRow(lib, nav, it) }
+            items(remaining, key = { it.id }) { EpisodeRow(lib, nav, it) }
             if (feed.isEmpty() && !lib.syncing) item {
                 TextButton(onClick = { nav.goTo = 3 }, modifier = Modifier.gutter()) { Text("Zur Mediathek") }
             }
@@ -79,12 +85,11 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
 
 @Composable
 private fun FeaturedEpisode(lib: Library, nav: Pages, ep: Episode) {
-    val source = rememberGlassBackdrop()
     val saved = ep.id in lib.saved
     val playing = lib.playing && ep.id == lib.currentId
-    Box(Modifier.fillMaxWidth().gutter().clip(SmoothShape(26.dp)).clickable { nav.info(ep) }) {
-        Box(Modifier.fillMaxWidth().glassBackdrop(source, Color(0xFF003B3A))) {
-            Image(painterResource(R.drawable.frankfurt), null, Modifier.matchParentSize(),
+    Box(Modifier.fillMaxWidth().gutter().clip(SmoothShape(26.dp)).clickable { nav.listen(lib, ep) }) {
+        Box(Modifier.fillMaxWidth().background(Color(0xFF003B3A))) {
+            AsyncImage(R.drawable.frankfurt, null, Modifier.matchParentSize(),
                 contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd)
             Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
                 0f to Color(0xDC002927), .54f to Color(0xA0002927), .86f to Color.Transparent)))
@@ -97,19 +102,20 @@ private fun FeaturedEpisode(lib: Library, nav: Pages, ep: Episode) {
         }
         Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            GlassButton(source, { if (playing) lib.pause() else nav.listen(lib, ep) },
+            GlassButton({ if (playing) lib.pause() else nav.listen(lib, ep) },
                 tint = Color.White.copy(.84f), contentColor = Color(0xFF06372E)) {
                 Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Hören")
                 Text(lengthLabel(ep.duration).ifBlank { "Hören" }, style = type.labelLarge)
             }
             GlassIconButton(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                if (saved) "Nicht mehr merken" else "Folge merken", source) { lib.save(ep) }
+                if (saved) "Nicht mehr merken" else "Folge merken") { lib.save(ep) }
         }
     }
 }
 
 @Composable
 fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
+    val context = LocalContext.current
     val show = stations.firstOrNull { it.name == name }
     val episodes = remember(name, lib.episodes) { lib.episodes.filter { it.show == name } }
     val exclusive = remember(name, lib.publisherEpisodes) { lib.publisherEpisodes[name].orEmpty() }
@@ -127,7 +133,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") { nav.show = "" }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { nav.openFaz(show.page) }) {
+                        TextButton(onClick = { openPublisher(context, lib, show.page) }) {
                             Text("FAZ+")
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, Modifier.size(18.dp))
@@ -165,9 +171,9 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                     }
                 }
                 if (exclusive.isNotEmpty()) {
-                    item { Section("Exklusiv") }
+                    item { Section("FAZ+") }
                     items(exclusive, key = { "publisher:" + it.id }) {
-                        PublisherEpisodeRow(nav, it, show.art)
+                        PublisherEpisodeRow(lib, it, show.art)
                     }
                     item { Section("Öffentlich") }
                 }
@@ -178,8 +184,9 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
 }
 
 @Composable
-private fun PublisherEpisodeRow(nav: Pages, episode: PublisherEpisode, art: String) {
-    Row(Modifier.fillMaxWidth().clickable { nav.openFaz(episode.page) }
+fun PublisherEpisodeRow(lib: Library, episode: PublisherEpisode, art: String) {
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth().clickable { openPublisher(context, lib, episode.page) }
         .padding(start = Margin, end = 12.dp, top = 11.dp, bottom = 11.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Artwork(art, episode.show, 46, 8)

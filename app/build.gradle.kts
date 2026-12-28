@@ -9,11 +9,16 @@ android {
         applicationId = "de.hoerraum"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
+        // Non-debuggable sideload variant for devices updating from the original private APK.
+        create("sideload") {
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
@@ -38,7 +43,6 @@ dependencies {
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
-    implementation("androidx.browser:browser:1.10.0")
     implementation("androidx.media3:media3-session:1.11.2")
     implementation("androidx.media3:media3-exoplayer:1.11.2")
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")

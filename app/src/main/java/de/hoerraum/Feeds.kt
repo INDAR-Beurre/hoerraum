@@ -30,13 +30,13 @@ data class Episode(
     val preview: Boolean = false,
 )
 
-/** Public show metadata only. Publisher access and browser state are independent. */
-internal fun latestPublicEpisodes(episodes: List<Episode>): Map<String, Episode> = buildMap {
-    for (episode in episodes) {
-        if (episode.preview || !episode.audio.startsWith("https://")) continue
-        val old = get(episode.show)
-        if (old == null || old.date < episode.date) put(episode.show, episode)
-    }
+/** Only suggest unheard full-length episodes from the selected show, in feed order. */
+internal fun suggestedNext(current: Episode, feed: List<Episode>, done: (String) -> Boolean): List<Episode> {
+    if (current.preview || !current.audio.startsWith("https://")) return emptyList()
+    return feed.asSequence().filter {
+        it.show == current.show && it.id != current.id && it.date <= current.date &&
+            !it.preview && it.audio.startsWith("https://") && !done(it.id)
+    }.distinctBy { it.id }.take(2).toList()
 }
 
 internal fun mergeFeeds(old: List<Episode>, fresh: List<Episode>, pinned: Set<String>): List<Episode> {
@@ -125,7 +125,7 @@ private fun <T> readPublisher(url: String, domain: String, read: (InputStream) -
         connection.connectTimeout = 10_000
         connection.readTimeout = 15_000
         connection.setRequestProperty("Accept-Encoding", "gzip")
-        connection.setRequestProperty("User-Agent", "Hoerraum/1.2 (Android podcast reader)")
+        connection.setRequestProperty("User-Agent", "Hoerraum/1.3 (Android podcast reader)")
         if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
         return connection.inputStream.use { input ->
             val decoded = if (connection.contentEncoding.equals("gzip", true)) GZIPInputStream(input) else input

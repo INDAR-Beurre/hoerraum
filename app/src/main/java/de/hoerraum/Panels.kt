@@ -25,7 +25,7 @@ import de.hoerraum.glass.*
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Panels(lib: Library, nav: Pages, backdrop: GlassBackdrop) {
+fun Panels(lib: Library, nav: Pages) {
     val context = LocalContext.current
     val episode = lib.find(nav.detail)
     val dismiss = { nav.panel = Panel.None }
@@ -39,12 +39,11 @@ fun Panels(lib: Library, nav: Pages, backdrop: GlassBackdrop) {
         Panel.Speed -> "Wiedergabe"
         Panel.Settings -> "Einstellungen"
         Panel.Queue -> "Warteschlange"
-        Panel.AddLink -> "Link speichern"
         Panel.Licenses -> "Lizenzen"
         Panel.None -> ""
     }
-    LiquidSheet(nav.panel != Panel.None, dismiss, backdrop, title,
-        expanded = modal == Panel.Transcript || modal == Panel.Licenses || modal == Panel.AddLink) {
+    LiquidSheet(nav.panel != Panel.None, dismiss, title,
+        expanded = modal == Panel.Transcript || modal == Panel.Licenses) {
         key(modal) {
             when (modal) {
                 Panel.Details -> episode?.let { Details(lib, nav, it) }
@@ -83,14 +82,15 @@ fun Panels(lib: Library, nav: Pages, backdrop: GlassBackdrop) {
                     Text("Glasstärke", Modifier.gutter().padding(top = 14.dp), style = type.titleMedium)
                     GlassSlider(lib.opacity, lib::glass, "Glasstärke", Modifier.gutter(), range = .35f..1f)
                     ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
+                    ToggleRow("Automatisch weiterspielen", lib.autoQueue) { lib.toggleAutoQueue() }
                     OptionRow(Icons.Rounded.Refresh, if (lib.syncing) "Aktualisierung läuft …" else "Folgen aktualisieren") {
                         lib.refresh()
                         dismiss()
                     }
-                    OptionRow(Icons.Rounded.Headphones, "FAZ+ öffnen") { nav.openFaz(FAZ_PODCASTS) }
+                    OptionRow(Icons.Rounded.Headphones, "FAZ+ im Browser öffnen") { openPublisher(context, lib, FAZ_PODCASTS) }
                     HorizontalDivider(Modifier.gutter().padding(vertical = 12.dp))
                     TextButton(onClick = { nav.panel = Panel.Licenses }, Modifier.padding(start = 8.dp)) {
-                        Text("Hörraum 1.1 · Lizenzen")
+                        Text("Hörraum 1.3 · Lizenzen")
                     }
                 }
                 Panel.Licenses -> Sheet {
@@ -99,18 +99,6 @@ fun Panels(lib: Library, nav: Pages, backdrop: GlassBackdrop) {
                             context.assets.open(license).bufferedReader().use { it.readText() }
                         }
                         Text(contents, Modifier.gutter().padding(bottom = 20.dp), style = type.bodySmall)
-                    }
-                }
-                Panel.AddLink -> {
-                    var value by rememberSaveable { mutableStateOf("") }
-                    val safe = publisherLink(value)
-                    Sheet {
-                        OutlinedTextField(value = value, onValueChange = { value = it }, label = { Text("Podcast- oder Artikellink") },
-                            modifier = Modifier.fillMaxWidth().gutter(), shape = RoundedCornerShape(18.dp),
-                            isError = value.isNotBlank() && safe == null, maxLines = 4,
-                            supportingText = { Text("Nur https://www.faz.net/podcasts/ oder /aktuell/. Zusätze nach dem ? werden entfernt.") })
-                        SoftButton(onClick = { if (safe != null) lib.saveLink(safe); dismiss() }, enabled = safe != null,
-                            modifier = Modifier.fillMaxWidth().gutter().padding(top = 12.dp)) { Text("Speichern") }
                     }
                 }
                 Panel.None -> Unit
@@ -145,6 +133,7 @@ fun OptionRow(icon: ImageVector, text: String, color: Color = ink.onSurface, act
 
 @Composable
 private fun Details(lib: Library, nav: Pages, ep: Episode) {
+    val context = LocalContext.current
     val isCurrent = lib.currentId == ep.id
     val playing = isCurrent && lib.playing
     val saved = ep.id in lib.saved
@@ -200,7 +189,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
         if (ep.local) {
             OptionRow(Icons.Rounded.DeleteOutline, "Aus Mediathek entfernen", ink.error) { deleting = true }
         } else {
-            OptionRow(Icons.AutoMirrored.Rounded.OpenInNew, "Sendung auf FAZ.NET") { nav.openFaz(ep.page) }
+            OptionRow(Icons.AutoMirrored.Rounded.OpenInNew, "Sendung auf FAZ.NET") { openPublisher(context, lib, ep.page) }
         }
         val marks = lib.marks.filter { it.id == ep.id }
         if (marks.isNotEmpty()) {

@@ -1,4 +1,6 @@
-# Hörraum 1.1 verification
+# Hörraum verification
+
+## Hörraum 1.1
 
 Checks run on 27 December 2026 with JDK 17 and Android SDK 37.2.
 
@@ -61,3 +63,13 @@ SHA-256 `deb5d128722556234e9e98a60c9fb23b6b8118e31c9f4433b2fc595d71bf7703`
 The APK installed in place on the Android 14 emulator and the package manager reported version 1.2. After the emulator cold boot, Android showed a System UI “isn't responding” dialog. Choosing Wait brought Hörraum to the foreground. This is an emulator stability limitation, not a physical-device result.
 
 Version 1.2 packages the verified embedded FAZ.NET playback, the native FAZ+ exclusive-episode list, the scroll-edge fade correction and the reduced blur sampling. The release was checked without exporting cookies, account details, signed-in screenshots or audio stream URLs.
+
+## Hörraum 1.3 release
+
+Version 1.3 declares version code 4. The non-debuggable sideload APK passed Android SDK v2 signature verification, zip alignment and release lint. The APK uses the same local certificate as earlier private sideload releases.
+
+SHA-256 `e109e657ba24f3174f7934df27d8470170334cdb3305d4b1998feb71f10c6c83`
+
+The offline JVM suite passed 20 tests. The 1.3 APK installed over 1.2 on the Android 14 emulator. The home play button opened the native player, pause responded, and the home feed scrolled with the mini-player visible. The FAZ+ tab loaded its catalogue automatically and an episode opened in Chrome. No physical-device frame timings or subscriber lock-screen playback were verified. Public and imported audio use the Media3 service. FAZ+ background behavior and lock-screen controls depend on the external player.
+
+The local export scan checked Git history, tracked and untracked source files, the source archive and APK entries. It found no credentials or account storage. The scan's only review item is the existing synthetic invalid-URL fixture used to verify rejected links.

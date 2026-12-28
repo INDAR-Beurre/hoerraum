@@ -16,12 +16,23 @@ class BrowsingTest {
         assertTrue(samples.zipWithNext().all { (left, right) -> right - left < .02f })
     }
 
-    @Test fun newestPublicEpisodeExcludesPreviewsAndLocalFiles() {
-        val second = first.copy(id = "b", date = 20)
-        val episodes = listOf(second, first, first.copy(id = "c", date = 40, preview = true),
-            first.copy(id = "d", date = 60, audio = "content://recording"),
-            first.copy(id = "e", date = 80, audio = ""))
-        assertEquals(mapOf("News" to second), latestPublicEpisodes(episodes))
+    @Test fun queueSkipsPreviewsOtherShowsCompletedItemsAndDuplicates() {
+        val firstNext = first.copy(id = "b", date = 9)
+        val secondNext = first.copy(id = "c", date = 8)
+        val feed = listOf(first.copy(id = "newer", date = 12), first, first.copy(id = "done"),
+            first.copy(id = "other", show = "Other"), first.copy(id = "preview", preview = true),
+            first.copy(id = "empty", audio = ""), firstNext, firstNext, secondNext, first.copy(id = "last", date = 7))
+        assertEquals(listOf(firstNext, secondNext), suggestedNext(first, feed) { it == "done" })
+    }
+
+    @Test fun neverContinueAfterPreviewOrLocalFile() {
+        for (source in listOf(first.copy(preview = true), first.copy(audio = "content://local"))) {
+            assertTrue(suggestedNext(source, listOf(first.copy(id = "b"))) { false }.isEmpty())
+        }
+    }
+
+    @Test fun everyExternalShowUsesAnAllowedCanonicalPage() {
+        stations.forEach { assertEquals(it.page, publisherLink(it.page)) }
     }
 
     @Test fun publisherAccountIsNeverSavedOrAcceptedFromShares() {

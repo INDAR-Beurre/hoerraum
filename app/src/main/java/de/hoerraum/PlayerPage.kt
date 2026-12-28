@@ -21,12 +21,11 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
-    val backdrop = rememberGlassBackdrop()
     val bg = ink.background
     val current = ep.id in lib.saved
     val readerOpen = nav.panel == Panel.Transcript
     Box(Modifier.fillMaxSize().background(bg)) {
-        BoxWithConstraints(Modifier.fillMaxSize().then(if (readerOpen) Modifier else Modifier.glassBackdrop(backdrop, bg))
+        BoxWithConstraints(Modifier.fillMaxSize()
             .systemBarsPadding()) {
             val side = minOf(maxWidth * .72f, maxHeight * .355f, 340.dp).value.toInt().coerceAtLeast(155)
             val height = maxHeight
@@ -48,22 +47,20 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                     Text(it, color = ink.error, style = type.bodyMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
                 Timeline(lib, ep)
-                val controls = rememberGlassBackdrop()
                 Box(Modifier.fillMaxWidth()) {
-                    Box(Modifier.matchParentSize().glassBackdrop(controls, bg))
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically) {
-                        GlassIconButton(Icons.Rounded.Replay10, "10 Sekunden zurück", controls,
+                        GlassIconButton(Icons.Rounded.Replay10, "10 Sekunden zurück",
                             size = 60.dp, iconSize = 32.dp) { lib.seek(lib.position - 10_000) }
                         Box(contentAlignment = Alignment.Center) {
                             GlassIconButton(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                if (lib.playing) "Pausieren" else "Abspielen", controls,
+                                if (lib.playing) "Pausieren" else "Abspielen",
                                 size = 86.dp, iconSize = 48.dp, tint = ink.primary.copy(.9f), iconColor = ink.onPrimary) {
                                 lib.toggle(ep)
                             }
                             if (lib.buffering) CircularProgressIndicator(Modifier.size(94.dp), strokeWidth = 2.dp)
                         }
-                        GlassIconButton(Icons.Rounded.Forward30, "30 Sekunden vor", controls,
+                        GlassIconButton(Icons.Rounded.Forward30, "30 Sekunden vor",
                             size = 60.dp, iconSize = 32.dp) { lib.seek(lib.position + 30_000) }
                     }
                 }
@@ -86,13 +83,13 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode) {
                 }
             }
         }
-        if (!readerOpen) ProgressiveBlurEdge(backdrop, bg, Modifier.fillMaxWidth().statusBarsPadding().height(64.dp))
+        if (!readerOpen) ScrollFade(bg, Modifier.fillMaxWidth().statusBarsPadding().height(64.dp))
         Row(Modifier.statusBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren", backdrop) { nav.player = false }
+            GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren") { nav.player = false }
             Text(ep.show, Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = type.titleSmall)
-            GlassIconButton(Icons.Rounded.MoreHoriz, "Episodendetails", backdrop) { nav.info(ep) }
+            GlassIconButton(Icons.Rounded.MoreHoriz, "Episodendetails") { nav.info(ep) }
         }
     }
 }

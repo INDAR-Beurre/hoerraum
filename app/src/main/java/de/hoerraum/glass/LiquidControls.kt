@@ -103,7 +103,6 @@ fun glassTint(): Color = with(MaterialTheme.colorScheme) {
 fun GlassIconButton(
     icon: ImageVector,
     description: String,
-    backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
     iconSize: Dp = 24.dp,
@@ -117,7 +116,7 @@ fun GlassIconButton(
         modifier
             .size(size)
             .liquidTouch(RoundedCornerShape(corner))
-            .liquidGlass(backdrop, corner, tint)
+            .liquidGlass(corner, tint)
             .clip(RoundedCornerShape(corner))
             .clickable(source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
@@ -127,7 +126,6 @@ fun GlassIconButton(
 /** A glass capsule button. [tint] colours the body for the one primary action on screen. */
 @Composable
 fun GlassButton(
-    backdrop: GlassBackdrop,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = glassTint(),
@@ -140,7 +138,7 @@ fun GlassButton(
         modifier
             .height(52.dp)
             .liquidTouch(RoundedCornerShape(corner))
-            .liquidGlass(backdrop, corner, tint)
+            .liquidGlass(corner, tint)
             .clip(RoundedCornerShape(corner))
             .clickable(source, indication = null, role = Role.Button, onClick = onClick)
             .padding(horizontal = 24.dp),
@@ -166,7 +164,6 @@ fun LiquidSwitcher(
     count: Int,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    backdrop: GlassBackdrop,
     modifier: Modifier = Modifier,
     height: Dp = 64.dp,
     vertical: Boolean = false,
@@ -196,7 +193,6 @@ fun LiquidSwitcher(
         if (held) snapshotFlow { at.value }.collect { drag?.invoke(it) }
     }
 
-    val own = rememberGlassBackdrop()
     val dropColor = MaterialTheme.colorScheme.primary
     val inset = 5.dp
 
@@ -301,8 +297,7 @@ fun LiquidSwitcher(
         Box(
             Modifier
                 .fillMaxSize()
-                .lensSourceOver(own, backdrop)
-                .liquidGlass(backdrop, cornerRadius, glassTint(), GlassStyle.Bar)
+                .liquidGlass(cornerRadius, glassTint())
         ) {
             row(false)
             Box(
@@ -316,7 +311,7 @@ fun LiquidSwitcher(
             ) { row(true) }
         }
         // The lens, drawn over everything, and past the capsule's edge.
-        LiquidLens(own, { lift }, bleed = 24.dp, style = GlassStyle.Droplet) { size ->
+        LiquidLens({ lift }) { size ->
             val d = drop(size)
             LensShape(d, dropRadius(d))
         }

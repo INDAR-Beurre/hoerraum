@@ -58,6 +58,12 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     var speed by mutableFloatStateOf(prefs.getFloat("speed", 1f))
         private set
+    var autoQueue by mutableStateOf(prefs.getBoolean("autoQueue", true))
+        private set
+    fun toggleAutoQueue() {
+        autoQueue = !autoQueue
+        prefs.edit().putBoolean("autoQueue", autoQueue).apply()
+    }
     var silence by mutableStateOf(prefs.getBoolean("silence", false))
         private set
     var history by mutableStateOf(store.ids("history"))
@@ -104,6 +110,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             restore()
             syncing = false
             refreshIfStale()
+            stations.filter { it.name in following }.take(2).forEach { loadPublisher(it) }
         }
         viewModelScope.launch {
             while (isActive) {
@@ -140,7 +147,11 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         }
     }
 
-    /** Load the public FAZ+ episode list for one show. Account state stays in the WebView. */
+    fun loadPublisherAll(force: Boolean = false) {
+        stations.distinctBy { it.page }.sortedBy { it.name !in following }.forEach { loadPublisher(it, force) }
+    }
+
+    /** Fetch only public listings. Authentication stays with the external player. */
     fun loadPublisher(show: Show, force: Boolean = false) {
         val age = System.currentTimeMillis() - (publisherFresh[show.name] ?: 0L)
         if (!force && show.name in publisherFresh && age in 0L until 15 * 60_000L) return
@@ -280,7 +291,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         playbackError = null
         if (ep.id != currentId || player.playbackState == Player.STATE_IDLE || player.playerError != null) {
             val start = offset ?: if (ep.id == currentId) position else progress(ep.id)
-            val group = listOf(ep) + byId(queue - ep.id)
+            val next = if (queue.isEmpty() && ep.id != currentId && autoQueue)
+                suggestedNext(ep, episodes, ::done) else byId(queue - ep.id)
+            val group = listOf(ep) + next
             player.setMediaItems(group.map(::item), 0, start)
         } else if (offset != null || player.playbackState == Player.STATE_ENDED) {
             player.seekTo(offset ?: 0)

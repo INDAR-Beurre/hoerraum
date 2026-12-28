@@ -75,11 +75,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.liquidTug
-import de.hoerraum.glass.GlassStyle
 import de.hoerraum.glass.LensShape
 import de.hoerraum.glass.LiquidLens
-import de.hoerraum.glass.lensSource
-import de.hoerraum.glass.rememberGlassBackdrop
 import de.hoerraum.glass.rememberLift
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -121,7 +118,6 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
         finger ?: if (checked) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 420f), 0.001f, label = "at"
     )
     val lift = rememberLift(pressed || dragged)
-    val lens = rememberGlassBackdrop()
     val thumb = if (checked) scheme.onPrimary else Color.White
     val travel = with(LocalDensity.current) { 24.dp.toPx() }
     Box(
@@ -145,7 +141,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
             .size(64.dp, 48.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        Box(Modifier.matchParentSize().lensSource(lens, scheme.surfaceContainer), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
             Box(Modifier.size(64.dp, 30.dp).clip(CircleShape).background(track).border(softBorder(), CircleShape))
         }
         // A track this tall would flood the droplet. Drawn smaller in the middle and full size at the
@@ -154,7 +150,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
             val up = lift().coerceAtLeast(0f)
             return Size(36.dp.toPx() + 18.dp.toPx() * up, 26.dp.toPx() + 14.dp.toPx() * up)
         }
-        LiquidLens(lens, lift, style = GlassStyle.Lens.copy(refraction = 0.5f, zoom = 0.62f)) { size ->
+        LiquidLens(lift) { size ->
             val (w, h) = drop()
             val x = 20.dp.toPx() + travel * at
             LensShape(Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h)))
@@ -217,7 +213,6 @@ fun GlassSlider(
         // The finger's place along the travel, kept apart from the value so steps do not swallow drags.
         var finger by remember { mutableStateOf(0f) }
         val lift = rememberLift(held)
-        val lens = rememberGlassBackdrop()
         // Where the thumb is drawn: on the tab bar's springs, close behind a finger and softer to rest.
         val at = remember { Animatable(share, 0.001f) }
         // Under a dragging finger it sits where the finger is: a spring restarted by every move never
@@ -264,7 +259,7 @@ fun GlassSlider(
                     }
                 }
         )
-        Box(Modifier.matchParentSize().lensSource(lens, scheme.surfaceContainer), contentAlignment = Alignment.CenterStart) {
+        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
             Box(
                 Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
                     .background(scheme.onSurfaceVariant.copy(alpha = 0.32f))
@@ -278,7 +273,7 @@ fun GlassSlider(
             }
         }
         // A track this thin only reaches the rim if the rim bends hard; the middle stays flat.
-        LiquidLens(lens, lift, bleed = 24.dp, style = GlassStyle.Lens.copy(refraction = 2.2f, zoom = 1f)) { size ->
+        LiquidLens(lift) { size ->
             val (w, h) = drop()
             val x = halfPx + travelPx * at.value
             LensShape(Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h)))
@@ -313,7 +308,6 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
     val at = remember { Animatable(selected.toFloat(), 0.001f) }
     var held by remember { mutableStateOf(false) }
     val lift = rememberLift(held)
-    val lens = rememberGlassBackdrop()
     val pill = scheme.primary
     LaunchedEffect(selected, held) {
         if (!held) at.animateTo(selected.toFloat(), spring(dampingRatio = 0.8f, stiffness = 420f))
@@ -353,7 +347,7 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
             }
     ) {
         Box(
-            Modifier.matchParentSize().lensSource(lens, scheme.surfaceContainer).clip(CircleShape)
+            Modifier.matchParentSize().clip(CircleShape)
                 .background(scheme.surfaceContainerHigh)
                 .border(softBorder(), CircleShape).padding(3.dp)
         ) {
@@ -402,7 +396,7 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
                 }
             ) { labels(true) }
         }
-        LiquidLens(lens, lift, bleed = 24.dp, style = GlassStyle.Droplet) { size ->
+        LiquidLens(lift) { size ->
             val pad = 3.dp.toPx()
             val slot = (size.width - pad * 2) / count
             val up = lift().coerceAtLeast(0f)

@@ -2,6 +2,9 @@ package de.hoerraum
 
 import androidx.compose.animation.*
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -26,7 +29,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlin.math.roundToInt
 
-enum class Panel { None, Details, Transcript, Timer, Speed, Settings, Queue, AddLink, Licenses }
+enum class Panel { None, Details, Transcript, Timer, Speed, Settings, Queue, Licenses }
 
 @Stable
 class Pages {
@@ -35,16 +38,6 @@ class Pages {
     var panel by mutableStateOf(Panel.None)
     var detail by mutableStateOf("")
     var goTo by mutableIntStateOf(-1)
-    // Only keep the entry page in memory. Web history and authentication stay in WebView.
-    var publisher by mutableStateOf<String?>(FAZ_PODCASTS)
-
-    fun openFaz(page: String) {
-        publisher = publisherLink(page) ?: FAZ_PODCASTS
-        show = ""
-        player = false
-        panel = Panel.None
-        goTo = 2
-    }
 
     fun info(ep: Episode) {
         detail = ep.id
@@ -64,7 +57,7 @@ class Pages {
             restore = { Pages().apply {
                 show = it[0] as String
                 player = it[1] as Boolean
-                panel = Panel.valueOf(it[2] as String)
+                panel = Panel.entries.firstOrNull { entry -> entry.name == it[2] } ?: Panel.None
                 detail = it[3] as String
             } }
         )
@@ -80,9 +73,9 @@ private val places = listOf(
 
 @Composable
 fun Hoerraum(library: Library) {
+    val entrance = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { entrance.animateTo(1f, tween(350)) }
     val nav = rememberSaveable(saver = Pages.saver) { Pages() }
-    val sheetSource = rememberGlassBackdrop()
-    val backdrop = rememberGlassBackdrop()
     val bg = MaterialTheme.colorScheme.background
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
@@ -94,17 +87,17 @@ fun Hoerraum(library: Library) {
     val select: (Int) -> Unit = {
         swiped = false
         nav.show = ""
-        if (it == 2 && pager.settledPage != 2 && nav.publisher == null) nav.publisher = FAZ_PODCASTS
         scope.launch { pager.animateScrollToPage(it) }
     }
     LaunchedEffect(nav.goTo) {
         if (nav.goTo >= 0) { select(nav.goTo); nav.goTo = -1 }
     }
     val plusActive = pager.settledPage == 2
-    val publisher = nav.publisher
-    val webActive = plusActive && publisher != null && nav.show.isEmpty()
     LaunchedEffect(plusActive) {
-        if (plusActive) library.refreshIfStale()
+        if (plusActive) {
+            library.refreshIfStale()
+            library.loadPublisherAll()
+        }
     }
     val full = nav.player && library.current != null
     val playerVisible = remember { MutableTransitionState(full) }
@@ -117,35 +110,31 @@ fun Hoerraum(library: Library) {
             else -> select(0)
         }
     }
-    val sheetConsumesBackdrop = nav.panel != Panel.None && nav.panel != Panel.Transcript &&
-        nav.panel != Panel.Licenses && nav.panel != Panel.AddLink
-    val recording = if (sheetConsumesBackdrop) Modifier.glassBackdrop(sheetSource, bg) else Modifier
-    BoxWithConstraints(Modifier.fillMaxSize().then(recording).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
+        translationY = (1f - entrance.value) * 16.dp.toPx()
+        scaleX = .985f + .015f * entrance.value
+        scaleY = scaleX
+    }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
         val wide = maxWidth >= 600.dp && maxHeight >= 430.dp
         // Give the controls their own measured space, even with a larger system font.
         val pad = PaddingValues(top = 4.dp, bottom = 56.dp)
         // Keep the list under the entering player until it covers the screen.
         if (!full || !playerVisible.isIdle) browsing.SaveableStateProvider("browse") {
-            val page = rememberGlassBackdrop()
-            Box(Modifier.fillMaxSize().glassBackdrop(backdrop, bg))
             Column(Modifier.fillMaxSize().systemBarsPadding()
                 .padding(start = if (wide) 94.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    // AndroidView must leave the hierarchy outside LazyLayout measurement.
-                    // Keep the pager mounted so its scroll position survives web navigation.
-                    Box(Modifier.fillMaxSize().then(if (webActive) Modifier else Modifier.glassBackdrop(page, bg)),
-                        contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
                         HorizontalPager(pager, Modifier.widthIn(max = 700.dp).fillMaxSize()) { page ->
                             when (page) {
                                 0 -> Today(library, nav, pad)
                                 1 -> SearchPage(library, nav, pad)
-                                2 -> if (publisher == null) PlusPage(library, nav, pad)
-                                    else Spacer(Modifier.fillMaxSize())
+                                2 -> PlusPage(library, nav, pad)
                                 else -> LibraryPage(library, nav, pad, pager.currentPage == page)
                             }
                         }
                         androidx.compose.animation.AnimatedVisibility(nav.show.isNotEmpty(),
-                            enter = slideInHorizontally { it }, exit = slideOutHorizontally { it }) {
+                            enter = slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(180)),
+                            exit = slideOutHorizontally(tween(200)) { it / 3 } + fadeOut(tween(165))) {
                             var last by remember { mutableStateOf(nav.show) }
                             if (nav.show.isNotEmpty()) SideEffect { last = nav.show }
                             val name = nav.show.ifBlank { last }
@@ -154,20 +143,16 @@ fun Hoerraum(library: Library) {
                             }
                         }
                     }
-                    if (webActive && !full && publisher != null) {
-                        PublisherPlayer(library, nav, publisher)
-                    } else {
-                        ProgressiveBlurEdge(page, bg, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp), fromTop = false)
-                    }
+                    ScrollFade(bg, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp), fromTop = false)
                 }
-                if (!webActive) library.current?.let {
+                library.current?.let {
                     Spacer(Modifier.height(8.dp))
-                    MiniPlayer(library, nav, it, backdrop)
+                    MiniPlayer(library, nav, it)
                     if (wide) Spacer(Modifier.height(10.dp))
                 }
                 if (!wide) {
                     Spacer(Modifier.height(9.dp))
-                    LiquidTabBar(places, pager.targetPage, select, backdrop,
+                    LiquidTabBar(places, pager.targetPage, select,
                         Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp),
                         position = if (swiped) ({ pager.currentPage + pager.currentPageOffsetFraction }) else null,
                         onDrag = { at -> pager.scrollToPage(at.roundToInt(), at - at.roundToInt()) })
@@ -175,15 +160,16 @@ fun Hoerraum(library: Library) {
                 }
             }
             if (wide) {
-                LiquidRail(places, pager.targetPage, select, backdrop,
+                LiquidRail(places, pager.targetPage, select,
                     Modifier.align(Alignment.CenterStart).padding(start = 12.dp), RailStyle.Labelled)
             }
         }
-        AnimatedVisibility(playerVisible, enter = slideInVertically { it }, exit = slideOutVertically { it }) {
+        AnimatedVisibility(playerVisible, enter = slideInVertically(tween(320)) { it },
+            exit = slideOutVertically(tween(245)) { it }) {
             library.current?.let { PlayerPage(library, nav, it) }
         }
     }
-    Panels(library, nav, sheetSource)
+    Panels(library, nav)
     library.sharedUrl?.let { url ->
         AlertDialog(onDismissRequest = { library.sharedUrl = null },
             title = { Text("Bei FAZ+ speichern?") },
@@ -193,18 +179,18 @@ fun Hoerraum(library: Library) {
                 library.sharedUrl = null
                 nav.panel = Panel.None
                 nav.player = false
-                nav.openFaz(url)
+                nav.goTo = 2
             }) { Text("Speichern") } },
             dismissButton = { TextButton(onClick = { library.sharedUrl = null }) { Text("Abbrechen") } })
     }
 }
 
 @Composable
-private fun MiniPlayer(lib: Library, nav: Pages, ep: Episode, backdrop: GlassBackdrop) {
+private fun MiniPlayer(lib: Library, nav: Pages, ep: Episode) {
     val shape = RoundedCornerShape(32.dp)
     Row(Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp)
         .liquidTug(maxX = 10.dp, maxY = 6.dp)
-        .liquidGlass(backdrop, 32.dp, glassTint(), GlassStyle.Bar).clip(shape).clickable { nav.player = true }
+        .liquidGlass(32.dp, glassTint()).clip(shape).clickable { nav.player = true }
         .padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Artwork(ep.art, ep.show, 42, 15)

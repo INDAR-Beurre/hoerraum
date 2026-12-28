@@ -2,6 +2,7 @@ package de.hoerraum
 
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.*
@@ -141,7 +142,7 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
             active -> Icons.Rounded.Pause
             else -> Icons.Rounded.PlayArrow
         }
-        SoftIconButton(icon, if (ep.audio.isEmpty()) "Bei FAZ+ öffnen" else if (active) "Pausieren" else "Abspielen",
+        SoftIconButton(icon, if (ep.audio.isEmpty()) "Im Browser öffnen" else if (active) "Pausieren" else "Abspielen",
             style = SoftButtonStyle.Tonal, onClick = onClick)
         if (active && lib.buffering) CircularProgressIndicator(Modifier.size(42.dp), strokeWidth = 2.dp)
     }
@@ -149,9 +150,12 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
 
 @Composable
 fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
+    val context = LocalContext.current
     val current = ep.id == lib.currentId
     val position = if (current) lib.position else lib.progress(ep.id)
-    Row(Modifier.fillMaxWidth().clickable { nav.info(ep) }
+    Row(Modifier.fillMaxWidth().combinedClickable(
+        onClick = { if (ep.audio.isNotBlank()) nav.listen(lib, ep) else openPublisher(context, lib, ep.page) },
+        onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
         .padding(start = Margin, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showArt) {
             Artwork(ep.art, ep.show, 54, 7)
@@ -175,7 +179,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
             }
         }
         if (trailing != null) trailing() else PlayIcon(lib, ep) {
-            if (ep.audio.isNotBlank()) lib.toggle(ep) else nav.openFaz(ep.page)
+            if (ep.audio.isNotBlank()) lib.toggle(ep) else openPublisher(context, lib, ep.page)
         }
     }
     HorizontalDivider(Modifier.padding(start = if (showArt) 87.dp else Margin, end = Margin), thickness = .6.dp, color = ink.outlineVariant.copy(.55f))
@@ -196,10 +200,8 @@ fun ShowRow(show: Show, subtitle: String, icon: ImageVector = Icons.Rounded.Chev
 
 @Composable
 fun SearchField(query: String, hint: String, update: (String) -> Unit) {
-    val source = rememberGlassBackdrop()
     Box(Modifier.fillMaxWidth().gutter().padding(vertical = 10.dp)) {
-        Box(Modifier.matchParentSize().glassBackdrop(source, ink.background))
-        LiquidSearchField(query, update, source, Modifier.fillMaxWidth(), hint)
+        LiquidSearchField(query, update, Modifier.fillMaxWidth(), hint)
     }
 }
 

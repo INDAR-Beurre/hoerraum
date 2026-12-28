@@ -1,6 +1,8 @@
 package de.hoerraum
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import de.hoerraum.ui.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -85,59 +87,44 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
 
 @Composable
 fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
-    val latest = remember(lib.episodes) { latestPublicEpisodes(lib.episodes) }
-    val shows = remember(lib.following) { stations.sortedBy { it.name !in lib.following } }
+    val context = LocalContext.current
+    val shows = remember(lib.following) { stations.distinctBy { it.page }.sortedBy { it.name !in lib.following } }
+    val catalog = lib.publisherEpisodes
     LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
         item {
-            Row(Modifier.fillMaxWidth().gutter().heightIn(min = 68.dp),
+            Row(Modifier.fillMaxWidth().padding(start = Margin, end = 10.dp).heightIn(min = 68.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text("FAZ+", Modifier.weight(1f), style = type.headlineMedium)
-                SoftButton(onClick = { nav.openFaz(FAZ_PODCASTS) }) {
-                    Icon(Icons.Rounded.Headphones, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("FAZ.NET")
+                Action(Icons.AutoMirrored.Rounded.OpenInNew, "FAZ.NET öffnen", ink.primary) {
+                    openPublisher(context, lib, FAZ_PODCASTS)
                 }
             }
-            OptionRow(Icons.Rounded.Add, "Link speichern", ink.primary) { nav.panel = Panel.AddLink }
+            if (lib.publisherLoading.isNotEmpty() && catalog.values.all { it.isEmpty() }) {
+                LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
+            }
         }
         items(lib.links, key = { it }) { url ->
-            Row(Modifier.fillMaxWidth().clickable { nav.openFaz(url) }
-                .padding(start = Margin, end = 10.dp, top = 7.dp, bottom = 7.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.Headphones, null, tint = ink.primary)
-                Text(linkLabel(url), Modifier.weight(1f).padding(horizontal = 12.dp), style = type.titleSmall,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth().clickable { openPublisher(context, lib, url) }
+                .padding(start = Margin, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(linkLabel(url), Modifier.weight(1f), style = type.titleSmall, maxLines = 2,
+                    overflow = TextOverflow.Ellipsis)
                 Action(Icons.Rounded.Close, "Link entfernen") { lib.removeLink(url) }
             }
         }
-        item {
-            Row(Modifier.fillMaxWidth().padding(start = Margin, end = 10.dp, top = 8.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("Öffentliche Folgen", Modifier.weight(1f), style = type.titleMedium)
-                if (lib.syncing) {
-                    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    }
-                } else Action(Icons.Rounded.Refresh, "Folgen aktualisieren", click = lib::refresh)
-            }
+        for (show in shows) {
+            val episodes = catalog[show.name].orEmpty()
+            if (episodes.isEmpty()) continue
+            item(key = show.name) { Section(show.name, "Alle") { nav.show = show.name } }
+            items(episodes.take(3), key = { show.name + it.id }) { PublisherEpisodeRow(lib, it, show.art) }
         }
-        items(shows, key = { it.name }) { show ->
-            Row(Modifier.fillMaxWidth().padding(end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Row(Modifier.weight(1f).clickable { nav.show = show.name }
-                    .padding(start = Margin, end = 8.dp, top = 9.dp, bottom = 9.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Artwork(show.art, show.name, 48, 9)
-                    Column(Modifier.weight(1f).padding(start = 14.dp)) {
-                        Text(show.name, style = type.titleMedium)
-                        latest[show.name]?.let {
-                            Text(it.title, style = type.bodySmall, color = ink.onSurfaceVariant,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
+        if (lib.publisherLoading.isEmpty() && catalog.values.all { it.isEmpty() }) {
+            item {
+                Note(Icons.Rounded.Headphones, "Keine FAZ+ Folgen geladen", action = "Erneut laden") {
+                    lib.loadPublisherAll(force = true)
                 }
-                Action(Icons.Rounded.Headphones, "${show.name} bei FAZ+", ink.primary) {
-                    nav.openFaz(show.page)
-                }
+            }
+            items(shows) { show ->
+                ShowRow(show, "", Icons.AutoMirrored.Rounded.OpenInNew) { openPublisher(context, lib, show.page) }
             }
         }
     }

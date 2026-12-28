@@ -4,22 +4,20 @@ An independent Android podcast player for listeners who have a **FAZ+ Premium** 
 
 ## What the subscription can do
 
-Open **FAZ+**. Hörraum loads the [live podcast catalogue](https://www.faz.net/podcasts/) inside the tab and checks the public feeds when they are stale. Tap a show and use the website’s player. If prompted, sign in directly on the site. The account icon opens the [publisher’s sign-in page](https://abo.faz.net/login). Tap the hostname to return to the podcast catalogue.
+Open **FAZ+** to see episode links gathered from public F.A.Z. show pages. The list loads automatically. Tap a title to open it in your default browser or the F.A.Z. app if Android routes the link there. Sign in there if prompted and use the publisher's play button. A browser session can be reused for later visits. Previous Hörraum WebView sign-in does not transfer.
 
-The podcasts icon switches to saved links and public shows. Select a show to see publisher-marked FAZ+ episodes from its public show page alongside the free RSS feed. Selecting an exclusive episode opens its FAZ.NET page. The native player handles free episodes, while the signed-in publisher page handles subscriber audio. The external arrow is a browser fallback.
-
-The embedded page has its own WebView session. It does not import Chrome cookies. The publisher decides how long a login lasts and whether playback requires a tap. Leaving the embedded view closes it and can stop playback. Native queue, offline downloads, transcripts and bookmarks apply only to native audio.
+FAZ+ audio remains with the external player. Background playback and lock-screen controls depend on that player. Hörraum does not access the account session or control its playback. Public episodes and imported audio use Hörraum's background media service.
 
 ### What the sign-in can return
 
 The [YouTube Data API](https://developers.google.com/youtube/data/guides/authentication) lets registered clients request limited access to private data via OAuth. Some third-party music clients use a different approach. For example, [ytmusicapi](https://ytmusicapi.readthedocs.io/en/stable/) emulates requests from the YouTube Music website. Neither integration is a general way to obtain another publisher's subscriber catalogue.
 
-For FAZ+, the website shows the account state. Hörraum does not infer a subscription from an opened page. The app does not copy session cookies or mark the user as signed in after a browser visit. Native paid episodes would need publisher authorization and a documented way to read the entitled catalogue and play it.
+For FAZ+, the publisher handles account state. Native paid episodes would need publisher authorization and a documented way to read the entitled catalogue and play it.
 
 | Source | Playback | Listening tools |
 | --- | --- | --- |
 | Public podcast RSS | Hörraum’s native Media3 player | Queue, speed, sleep timer, downloads, bookmarks and available publisher transcripts |
-| Subscriber-only FAZ.NET page | FAZ.NET player inside Android WebView | Publisher-managed account and saved links. The publisher controls access and playback |
+| Subscriber-only FAZ.NET page | F.A.Z. app or external browser | Publisher-managed account and playback |
 | Personal audio imported with the Android file picker | Native player | Local German speech recognition, transcript search, timestamp seeking and WebVTT export |
 
 ### Evidence checked on 27 December 2026
@@ -28,28 +26,27 @@ For FAZ+, the website shows the account state. Hörraum does not infer a subscri
 - The [F.A.Z. podcast listing](https://podcasts.apple.com/de/podcast/f-a-z-podcast-f%C3%BCr-deutschland/id1494882653) names FAZ.NET, the F.A.Z. app, Apple Podcasts and Spotify for exclusive listening. Apple Podcasts is distinct from Apple Music.
 - I found **no documented consumer playback API, subscriber RSS generator or OAuth registration for an independent FAZ+ client**. This finding concerns public documentation. Private distribution agreements may exist. An active subscription confers access through supported channels. It does not supply a reusable application token.
 - The public [Podcast für Deutschland feed](https://podcastfuerdeutschland.podigee.io/feed/mp3) advertises MP3 enclosures and timed transcripts. A live check of the first 30 entries per show across 17 feeds returned 447 entries, 368 with WebVTT. These counts change. The public [VW series feed](https://vw-serie.podigee.io/feed/mp3) shows why the app also needs a publisher link. The public list can omit episodes entirely.
-- [Android WebView](https://developer.android.com/develop/ui/views/layout/webapps/webview) renders the publisher site. The app restricts top-level navigation to HTTPS on FAZ.NET and its subdomains. It has no JavaScript bridge, cookie export or media interception. [Custom Tabs](https://developer.chrome.com/docs/android/custom-tabs) remain available for browser fallback.
 - [F.A.Z. terms](https://agb.faz.net/agb), in particular sections I.3 and I.4, limit automated processing and reuse. The design uses podcast feeds made available to readers, displays supplied transcripts and leaves protected streams on FAZ.NET. It does not scrape the subscriber site, train models on articles or send publisher audio to a transcription provider. This is a conservative product choice.
 
 ## Delivery plan
 
 1. **Verify the sources.** Keep a curated catalogue of publisher RSS feeds and official pages, test link handling, reject unsafe redirects and skip malformed entries. Use stable IDs so a corrected title keeps its listening position.
 2. **Make everyday listening quick.** Put the current episode on Heute. Subscribers to a show can narrow that feed. Keep search available across the catalogue. Save progress, queue and time marks locally. Retain the last valid listing when a feed fails.
-3. **Preserve subscription access.** Offer the FAZ+ tab from every destination. Pause native audio before handing off to FAZ.NET. Accept only approved HTTPS article and podcast paths in saved links. Remove query strings and fragments. Never show a false “connected” badge.
+3. **Preserve subscription access.** Offer the FAZ+ tab from every destination. Pause native audio after Android accepts the FAZ.NET handoff. Accept only approved HTTPS article and podcast paths in saved links. Remove query strings and fragments. Never show a false “connected” badge.
 4. **Support reading while listening.** Prefer timed WebVTT supplied by the show. Offer tap-to-seek and search. For recordings the listener may transcribe, install the [German Vosk model](https://alphacephei.com/vosk/models) on demand, verify its digest and decode locally. The small model is roughly 47 MB to download. Recognition may mishear proper names. Export and delete personal transcripts independently of the recording.
 5. **Validate the Android experience.** Check streaming, interruption and resume, offline audio, search, sharing, dark mode and error states. Use a synthetic German speech sample to test the native decoder and model. Keep account-only acceptance checks separate from public tests.
 
 ## How to use the build
 
-- **Heute** shows the newest edition. Tap the title for actions, the play button to listen, or a cover to follow a show. Pull down to refresh. The settings menu also provides manual refresh.
+- **Heute** shows the newest edition. Tap the title to listen, hold it for details, or tap a cover to open the show. Pull down to refresh. The settings menu also provides manual refresh.
 - **Suche** matches titles, shows and episode descriptions. Filter by transcript availability, short episodes or offline audio.
 - **Player** opens from the mini-player above the tabs. Scrub or skip 10 seconds back and 30 seconds ahead. Change speed, skip silence, add a time mark or set a sleep timer. The queue menu can move an episode earlier or remove it.
-- **Mediathek** contains saved episodes, downloads, history, time marks, followed shows and recordings. Tap a title to download its public audio. Allow the download to finish before closing the app. A completed file stays private to the app.
+- **Mediathek** contains saved episodes, downloads, history, time marks, followed shows and recordings. Hold an episode to open details and download its public audio. Allow the download to finish before closing the app. A completed file stays private to the app.
 - **Mediathek → Audio importieren → KI-Transkript** opens on-device speech recognition for a file you can process. Keep the app open until the job finishes. Removing the library entry leaves the original audio intact.
 
 ## Engineering decisions
 
-Kotlin, Jetpack Compose and Material 3 drive the interface. [Material Glass](https://github.com/nazrielnr/material-glass/tree/1491ce5b4df338b39be09bce50bb558bb712b948) supplies the refractive tab bar, navigation rail, curved glass controls, blur and type system. Android 13 and later use shaders. Android 8 through 12 get translucent fills. Large surfaces stay opaque for contrast.
+Kotlin, Jetpack Compose and Material 3 drive the interface. [Material Glass](https://github.com/nazrielnr/material-glass/tree/1491ce5b4df338b39be09bce50bb558bb712b948) supplies the tab and rail interaction, glass control shapes and type system. Version 1.3 draws translucent fills and highlights directly and uses a gradient at scrolling edges. It no longer records the page to render live refraction.
 
 [Media3 background playback](https://developer.android.com/media/media3/session/background-playback) runs in a media session service. The UI connects with a MediaController. The service handles audio focus, noisy-device changes and position checkpoints. Catalogue snapshots are atomically replaced in app storage. Preferences hold ordered IDs and listening settings. Artwork loads with Coil. Each feed has time and response size limits. No backend or API key is required.
 

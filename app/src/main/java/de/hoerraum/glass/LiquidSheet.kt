@@ -61,14 +61,12 @@ private const val Large = 0.92f
  * finger and keeps its speed when let go. At medium it is glass, dense enough that nothing behind competes with the words; at large it is
  * solid, because a full page of text needs a steady ground.
  *
- * It lives in the same window as the page (not a Dialog), so it can refract what is behind it.
  * [expanded] opens long content at the large detent.
  */
 @Composable
 fun LiquidSheet(
     visible: Boolean,
     onDismiss: () -> Unit,
-    backdrop: GlassBackdrop,
     title: String,
     expanded: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
@@ -111,8 +109,6 @@ fun LiquidSheet(
                 .then(if (visible) Modifier.pointerInput(Unit) { detectTapGestures { onDismiss() } } else Modifier)
         )
         val solid = MaterialTheme.colorScheme.surfaceContainerLow
-        // The sheet's own surface, kept apart so the glass button on it has the sheet to bend.
-        val surface = rememberGlassBackdrop()
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
@@ -149,8 +145,8 @@ fun LiquidSheet(
             // A full reader is opaque. Never run a full-screen blur behind it.
             val opaque = expanded || shown.value >= Large - .001f
             val material = if (opaque) Modifier.background(solid, androidx.compose.foundation.shape.RoundedCornerShape(32.dp))
-                else Modifier.liquidGlass(backdrop, 32.dp, glassFill(solid, 0.84f), GlassStyle.Frosted)
-            Box(Modifier.matchParentSize().glassBackdrop(surface, Color.Transparent).then(material))
+                else Modifier.liquidGlass(32.dp, solid.copy(alpha = .97f))
+            Box(Modifier.matchParentSize().then(material))
             Column(Modifier.height(screenHeight * shown.value.coerceIn(Medium, Large))) {
             // Grabber: shows the sheet can be dragged; a tap switches detent.
             Box(
@@ -182,7 +178,7 @@ fun LiquidSheet(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                GlassIconButton(Icons.Rounded.Close, "Schließen", surface, Modifier.align(Alignment.CenterEnd)) { onDismiss() }
+                GlassIconButton(Icons.Rounded.Close, "Schließen", Modifier.align(Alignment.CenterEnd)) { onDismiss() }
             }
             Column(Modifier.navigationBarsPadding()) { content() }
             }
