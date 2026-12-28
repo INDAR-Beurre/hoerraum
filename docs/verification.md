@@ -99,3 +99,16 @@ The Android 14 emulator retained its existing FAZ+ subscription session across a
 After Home, the launcher was foregrounded and the same audio track continued. With the display asleep and the Android swipe keyguard confirmed locked, its 44.1 kHz output advanced by 2,665,934 frames over one minute. After unlock, the episode clock had advanced. Pausing in the mini-player held the position steady and resuming advanced it again. The test checked Android audio counters and player position, without recording the audio or exporting WebView data. Physical devices, long-term battery management and a new sign-in were not tested.
 
 SHA-256 `d56a8555076af6c3c0417b5efa4233ed0a25b82fdcab84885b51794e860c058f`
+
+
+## Hörraum 1.3.3 optimization patch
+
+Version 1.3.3 declares version code 7. The sideload APK passed the 20-test JVM suite, release lint, APK v2 signature verification and zip alignment. It keeps the 1.3.2 signing certificate so it updates in place.
+
+SHA-256 d56c103bde0ed89665141c5dd539712fb6d763524fe76f53a55eb7a6af16524b
+
+The patch uses an on-disk public FAZ+ catalogue cache, bounded catalogue concurrency, incremental canonical-link parsing, event-driven native player position updates and a slower hidden-WebView poll interval. The integrated FAZ.NET WebView remains the only subscriber playback surface. A clean in-place install on the Android 14 emulator retained the library and opened the home feed, native player and FAZ+ sign-in page. Native playback opened, minimized and returned to the feed.
+
+The previously documented v1.3.2 lock-screen run remains the background-playback verification for the embedded FAZ+ session. This patch does not extract subscriber audio, cookies, credentials or signed stream URLs. A foreground media service mirrors the publisher page state while the app process and WebView session remain alive. Android may stop protected web media when the process or WebView is killed, and physical-device battery behavior remains untested.
+
+The export scan checked Git history, tracked and untracked source files, the source archive and APK entries. It found no credentials or account storage.

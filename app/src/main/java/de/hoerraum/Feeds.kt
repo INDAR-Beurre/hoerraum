@@ -105,7 +105,7 @@ fun readCaptions(url: String): List<Caption> = parseCaptions(readVtt(url))
 
 /** Public show pages only. Callers must not attach a session or authentication header. */
 internal fun readPublicHtml(url: String) = readPublisher(url, "faz.net") {
-    it.bufferedReader(Charsets.UTF_8).readText()
+    listingHtml(it.reader(Charsets.UTF_8))
 }
 
 private fun String.httpsOn(domain: String): String = runCatching {
@@ -125,10 +125,10 @@ private fun <T> readPublisher(url: String, domain: String, read: (InputStream) -
         connection.connectTimeout = 10_000
         connection.readTimeout = 15_000
         connection.setRequestProperty("Accept-Encoding", "gzip")
-        connection.setRequestProperty("User-Agent", "Hoerraum/1.3.1 (Android podcast reader)")
+        connection.setRequestProperty("User-Agent", "Hoerraum/1.3.3 (Android podcast reader)")
         if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
         return connection.inputStream.use { input ->
-            val decoded = if (connection.contentEncoding.equals("gzip", true)) GZIPInputStream(input) else input
+            val decoded = if (connection.contentEncoding.equals("gzip", true)) GZIPInputStream(input, 16 * 1024) else input
             BoundedStream(decoded).use(read)
         }
     } finally {

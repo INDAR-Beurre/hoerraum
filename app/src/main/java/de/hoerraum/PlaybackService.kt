@@ -28,6 +28,13 @@ object SleepTimer {
     }
 }
 
+// End-of-episode timers are driven by player events, not wall-clock polling.
+internal fun nextWakeup(now: Long, lastSave: Long, playing: Boolean, deadline: Long): Long? {
+    val checkpoint = if (playing) (4000 - (now - lastSave)).coerceAtLeast(1L) else Long.MAX_VALUE
+    val timer = if (deadline > 0) (deadline - now).coerceAtLeast(1L) else Long.MAX_VALUE
+    return minOf(checkpoint, timer).takeUnless { it == Long.MAX_VALUE }
+}
+
 @androidx.annotation.OptIn(UnstableApi::class)
 class PlaybackService : MediaSessionService(), Player.Listener {
     private lateinit var session: MediaSession
@@ -48,9 +55,8 @@ class PlaybackService : MediaSessionService(), Player.Listener {
                 checkpoint()
                 lastSave = now
             }
-            if (player.playWhenReady || SleepTimer.deadline.value != 0L) {
-                handler.postDelayed(this, 750)
-            }
+            val next = nextWakeup(now, lastSave, player.isPlaying, SleepTimer.deadline.value)
+            if (next != null) handler.postDelayed(this, next)
         }
     }
 
@@ -117,6 +123,7 @@ class PlaybackService : MediaSessionService(), Player.Listener {
         }
         if (events.containsAny(Player.EVENT_PLAYBACK_STATE_CHANGED, Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_POSITION_DISCONTINUITY)) {
             checkpoint()
+            lastSave = SystemClock.elapsedRealtime()
             handler.removeCallbacks(tick)
             handler.post(tick)
         }

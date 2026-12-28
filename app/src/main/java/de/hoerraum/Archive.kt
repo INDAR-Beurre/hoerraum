@@ -4,6 +4,8 @@ import android.content.Context
 import android.net.Uri
 import android.util.AtomicFile
 import java.io.File
+import java.io.DataInputStream
+import java.io.DataOutputStream
 import java.io.IOException
 import java.net.URI
 import java.net.URL
@@ -20,9 +22,11 @@ const val OWN_RECORDINGS = "Eigene Audios"
 
 val Episode.local: Boolean get() = audio.startsWith("content://")
 
+private val sharedLink = Regex("""https://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+
 /** Never persist query strings, login URLs, fragment tokens, or arbitrary shared sites. */
 fun publisherLink(text: String): String? {
-    val raw = Regex("""https://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+    val raw = sharedLink
         .find(text.take(8192))?.value?.trimEnd('.', ',', ')', ']', '»') ?: return null
     val uri = runCatching { URI(raw) }.getOrNull() ?: return null
     if (uri.host?.lowercase() !in setOf("www.faz.net", "faz.net") || uri.userInfo != null ||
@@ -86,6 +90,27 @@ class Archive(private val context: Context) {
     fun save(key: String, ids: Collection<String>) =
         prefs.edit().putString(key, ids.joinToString("\n")).apply()
 
+    private fun listingFile(show: Show) =
+        AtomicFile(File(context.cacheDir, "catalog-" + show.page.trimEnd('/').substringAfterLast('/') + ".bin"))
+
+    internal fun cachedListing(show: Show): Listing? = runCatching {
+        DataInputStream(listingFile(show).openRead().buffered()).use { readListing(it, show) }
+    }.getOrNull()
+
+    internal fun cacheListing(show: Show, listing: Listing) {
+        val file = listingFile(show)
+        val stream = file.startWrite()
+        try {
+            val out = DataOutputStream(stream.buffered())
+            writeListing(out, show, listing)
+            out.flush()
+            file.finishWrite(stream)
+        } catch (e: Exception) {
+            file.failWrite(stream)
+            throw e
+        }
+    }
+
     fun read(): List<Episode> = runCatching {
         val array = JSONArray(cache.readFully().toString(Charsets.UTF_8))
         List(array.length()) { array.getJSONObject(it).episode() }
@@ -112,7 +137,7 @@ class Archive(private val context: Context) {
             connection.connectTimeout = 12_000
             connection.readTimeout = 20_000
             connection.setRequestProperty("Accept-Encoding", "identity")
-            connection.setRequestProperty("User-Agent", "Hoerraum/1.3.1 Android")
+            connection.setRequestProperty("User-Agent", "Hoerraum/1.3.3 Android")
             if (connection.responseCode != 200 || connection.contentType.orEmpty().startsWith("text/")) {
                 throw IOException("Kein Audio")
             }

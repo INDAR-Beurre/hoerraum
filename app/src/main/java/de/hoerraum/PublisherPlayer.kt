@@ -22,6 +22,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import de.hoerraum.glass.*
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
@@ -46,9 +48,18 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
     val compact get() = preparing || minimized
     var command = if (playable) "play" else ""
     var returningFromLogin = false
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+
+    suspend fun awaitChange(timeoutMs: Long) {
+        withTimeoutOrNull(timeoutMs) { wake.receive() }
+    }
+
+    fun wakePlayer() { wake.trySend(Unit) }
 
     fun request(play: Boolean) {
-        if (playable) command = if (play) "play" else "pause"
+        if (!playable) return
+        command = if (play) "play" else "pause"
+        wakePlayer()
     }
 
     fun pageStarted(url: String) {
@@ -74,13 +85,16 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
 private fun publisherState(page: String, command: String): String = """
     (() => {
         if (location.origin + location.pathname !== ${JSONObject.quote(page)}) return null;
-        const audio = Array.from(document.querySelectorAll('audio')).find(item => !item.paused) || document.querySelector('audio');
-        const button = Array.from(document.querySelectorAll('button[track-label="Podcast"]')).find(item => item.getClientRects().length) || document.querySelector('button[track-label="Podcast"]');
+        const first = document.querySelector('audio');
+        const audio = first?.paused ? Array.from(document.querySelectorAll('audio')).find(item => !item.paused) || first : first;
+        const button = document.querySelector('[data-selector="media-label"] button[track-label="Podcast"]') ||
+            document.querySelector('button[track-label="Podcast"]');
         const label = button?.querySelector('svg title')?.textContent.trim() || '';
         const playing = label === 'Pausieren' || !!(audio && !audio.paused && !audio.ended);
         const position = audio && Number.isFinite(audio.currentTime) ? Math.round(audio.currentTime * 1000) : 0;
         const duration = audio && Number.isFinite(audio.duration) ? Math.round(audio.duration * 1000) : 0;
         let code = playing ? 2 : (button ? 1 : 0);
+        if (document.readyState === 'loading' && !playing) return null;
         if (button && !button.disabled && '$command' === 'play' && !playing) { button.click(); code = 3;
         } else if (button && !button.disabled && '$command' === 'pause' && playing) { button.click(); code = 3;
         }
@@ -146,33 +160,36 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
             session.expand()
         }
     }
-    LaunchedEffect(web, loading, article, failed) {
+    val scripts = remember(session.page) {
+        listOf("", "play", "pause").associateWith { publisherState(session.page, it) }
+    }
+    LaunchedEffect(web, article, failed) {
         val view = web ?: return@LaunchedEffect
-        if (failed || loading || !article) return@LaunchedEffect
+        if (failed || !article) return@LaunchedEffect
         // Poll the selected article only. Read commands directly so a stopped Activity
         // need not recompose for a media button to work.
         var misses = 0
         var waiting = 0
         var clicks = 0
-        if (!canControl) delay(650)
+        // The article may already be interactive while secondary resources are loading.
         while (true) {
             val command = session.command
             val value = suspendCancellableCoroutine<String?> { result ->
-                view.evaluateJavascript(publisherState(session.page, command)) {
+                view.evaluateJavascript(scripts.getValue(command)) {
                     if (result.isActive) result.resume(it)
                 }
             }
-            if (web !== view || !article || loading || failed) return@LaunchedEffect
+            if (web !== view || !article || failed) return@LaunchedEffect
             val state = runCatching { JSONObject(value ?: "null") }.getOrNull()
             val code = state?.optInt("code") ?: 0
             if (state == null || code == 0) {
-                if (++misses >= 8) {
+                if (++misses >= 12 && !loading) {
                     session.expand()
                     canControl = false
                     PublisherKeepAliveService.release(session)
                     session.playing = false
                 }
-                delay(700)
+                session.awaitChange(if (misses < 12) 300 else 1500)
                 continue
             }
             misses = 0
@@ -195,9 +212,18 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                 session.command = ""
                 if (code == 3) clicks++
             }
-            // An early click can precede hydration. Retry once, only while preparing.
-            if (session.preparing && !playing && clicks == 1 && ++waiting == 12) session.request(true)
-            delay(if (session.preparing || code == 3) 450 else 950)
+            // A server-rendered button can precede its click listener. Bound retries to startup.
+            if (session.preparing && !playing && clicks in 1..2) {
+                waiting++
+                if (waiting == 7 || waiting == 25) session.request(true)
+            }
+            session.awaitChange(when {
+                code == 3 -> 120L
+                session.preparing -> 300L
+                view.windowVisibility != View.VISIBLE -> 5000L
+                !playing && session.minimized -> 4000L
+                else -> 1000L
+            })
         }
     }
     // Keep a single attached WebView while browsing. No WebView lives inside a pager or lazy list.
@@ -239,6 +265,7 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                                 allowFileAccess = false
                                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                                 mediaPlaybackRequiresUserGesture = !session.playable
+                                loadsImagesAutomatically = !mini
                             }
                             webViewClient = object : WebViewClient() {
                                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
@@ -258,6 +285,12 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                                     PublisherKeepAliveService.release(session)
                                     session.playing = false
                                     session.pageStarted(url)
+                                }
+
+                                override fun onPageCommitVisible(view: WebView, url: String) {
+                                    if (view === web && session.playable && publisherLink(url) == session.page) {
+                                        article = true
+                                    }
                                 }
 
                                 override fun onPageFinished(view: WebView, url: String) {
@@ -293,7 +326,11 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                     }, update = { view ->
                         view.importantForAccessibility = if (mini) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                             else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
-                        if (mini) view.clearFocus()
+                        // Account pages and expanded articles retain normal images.
+                        if (view.settings.loadsImagesAutomatically == mini) {
+                            view.settings.loadsImagesAutomatically = !mini
+                        }
+                        if (mini && view.hasFocus()) view.clearFocus()
                     })
                     if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
