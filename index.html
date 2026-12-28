@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hörraum – Mehr Raum fürs Zuhören</title>
+    <meta
+      name="description"
+      content="Hörraum ist der ruhige Android-Player für Podcasts der F.A.Z. Mit FAZ+, Offline-Wiedergabe, Transkripten und einer Mediathek, die auf deinem Gerät bleibt."
+    />
+    <meta name="theme-color" content="#0c3c3e" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="de_DE" />
+    <meta property="og:title" content="Hörraum – Mehr Raum fürs Zuhören" />
+    <meta
+      property="og:description"
+      content="Die Podcasts der F.A.Z. in einem ruhigen Android-Player. Mit Transkript, Offline-Wiedergabe und FAZ+."
+    />
+    <meta property="og:url" content="https://indar-beurre.github.io/hoerraum/" />
+    <meta property="og:image" content="https://indar-beurre.github.io/hoerraum/assets/images/og.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="site.webmanifest" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Zum Inhalt springen</a>
+
+    <header class="site-header" data-header>
+      <div class="nav-shell">
+        <a class="brand" href="#start" aria-label="Hörraum Startseite">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" role="img">
+              <path d="M5 14v4M10 9v14M16 5v22M22 10v12M27 14v4" />
+            </svg>
+          </span>
+          <span>Hörraum</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Hauptnavigation">
+          <a href="#einblicke">Einblicke</a>
+          <a href="#funktionen">Funktionen</a>
+          <a href="#ueber">Über Hörraum</a>
+        </nav>
+
+        <a
+          class="header-cta"
+          href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v1.4.1/Hoerraum-1.4.1.apk"
+          aria-label="Hörraum für Android herunterladen"
+        >
+          <span>Für Android laden</span>
+          <svg viewBox="0 0 20 20" aria-hidden="true">
+            <path d="M10 3v10m0 0 4-4m-4 4L6 9M4 16h12" />
+          </svg>
+        </a>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" id="start" aria-labelledby="hero-title">
+        <div class="hero-backdrop" aria-hidden="true">
+          <img src="assets/images/frankfurt.webp" alt="" width="2400" height="1600" fetchpriority="high" />
+        </div>
+        <div class="hero-inner">
+          <div class="hero-copy">
+            <h1 id="hero-title">
+              <span>Mehr Raum</span>
+              <span>fürs Zuhören.</span>
+            </h1>
+            <p>
+              Die Podcasts der F.A.Z. an einem ruhigen Ort. Mit Transkript, Offline-Wiedergabe und einem
+              Player, der sich zurückhält.
+            </p>
+            <a
+              class="primary-cta"
+              href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v1.4.1/Hoerraum-1.4.1.apk"
+            >
+              <span>Hörraum für Android</span>
+              <small>Version 1.4.1</small>
+              <span class="cta-arrow" aria-hidden="true">
+                <svg viewBox="0 0 20 20">
+                  <path d="M10 3v10m0 0 4-4m-4 4L6 9M4 16h12" />
+                </svg>
+              </span>
+            </a>
+          </div>
+
+          <div class="hero-visual">
+            <div class="sound-ring sound-ring-one" aria-hidden="true"></div>
+            <div class="sound-ring sound-ring-two" aria-hidden="true"></div>
+            <figure class="phone-frame hero-phone">
+              <img
+                src="assets/images/07-player.webp"
+                alt="Der Hörraum-Player mit Cover, Wiedergabesteuerung, Tempo und Transkript"
+                width="720"
+                height="1600"
+              />
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="intro" id="raum" aria-labelledby="intro-title">
+        <div class="container intro-layout">
+          <h2 id="intro-title">Weniger App.<br />Mehr Gespräch.</h2>
+          <div class="intro-copy">
+            <p>
+              Gute Podcasts brauchen keine laute Oberfläche. Hörraum ordnet die Sendungen der F.A.Z. so,
+              dass du schnell zur nächsten Folge kommst und den Rest vergessen kannst.
+            </p>
+            <p>
+              Was du hörst, was du speicherst und wo du stehen geblieben bist, bleibt übersichtlich und
+              direkt bei dir.
+            </p>
+          </div>
+        </div>
+        <div class="wave-divider" aria-hidden="true">
+          <svg viewBox="0 0 1440 90" preserveAspectRatio="none">
+            <path
+              d="M0 45h160m16 0h70m18 0h155m18 0h96m18 0h210m18 0h130m18 0h92m18 0h175m18 0h190"
+            />
+            <path d="M476 39v12m26-22v32m26-46v60m26-38v16" />
+          </svg>
+        </div>
+      </section>
+
+      <section class="showcase" id="einblicke" aria-labelledby="showcase-title">
+        <div class="container">
+          <div class="section-heading">
+            <h2 id="showcase-title">Was dich in Hörraum erwartet.</h2>
+            <p>
+              Vier Ansichten, die zeigen, wie Entdecken, FAZ+, Mediathek und der Player zusammenarbeiten.
+            </p>
+          </div>
+
+          <div class="showcase-grid">
+            <div
+              class="showcase-stage"
+              id="screen-stage"
+              role="tabpanel"
+              aria-labelledby="tab-search"
+            >
+              <div class="stage-sun" aria-hidden="true"></div>
+              <div class="screen-stack">
+                <figure class="phone-frame screen-shot is-active" data-screen="search">
+                  <img
+                    src="assets/images/02-suche.webp"
+                    alt="Podcast-Suche in Hörraum mit Raster aus Sendungscovern"
+                    width="720"
+                    height="1600"
+                  />
+                </figure>
+                <figure class="phone-frame screen-shot" data-screen="faz">
+                  <img
+                    src="assets/images/03-faz-plus.webp"
+                    alt="FAZ+ Ansicht in Hörraum mit Sendungen und Anmeldung"
+                    width="720"
+                    height="1600"
+
+                  />
+                </figure>
+                <figure class="phone-frame screen-shot" data-screen="library">
+                  <img
+                    src="assets/images/04-mediathek.webp"
+                    alt="Mediathek in Hörraum mit Gemerkt, Downloads, Verlauf und Zeitmarken"
+                    width="720"
+                    height="1600"
+
+                  />
+                </figure>
+                <figure class="phone-frame screen-shot" data-screen="player">
+                  <img
+                    src="assets/images/07-player.webp"
+                    alt="Hörraum Player mit Wiedergabesteuerung, Tempo, Schlaftimer und Transkript"
+                    width="720"
+                    height="1600"
+
+                  />
+                </figure>
+              </div>
+              <p class="stage-caption">Ansichten aus der Android-App</p>
+            </div>
+
+            <div class="feature-tabs" role="tablist" aria-label="App-Ansichten auswählen">
+              <button
+                class="feature-tab is-active"
+                id="tab-search"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                aria-controls="screen-stage"
+                tabindex="0"
+                data-target="search"
+              >
+                <span class="tab-title">Entdecken</span>
+                <span class="tab-copy">
+                  Sendungen aus dem F.A.Z.-Podcastverzeichnis und öffentlichen Feeds finden, ohne deine
+                  Suchanfragen nach außen zu schicken.
+                </span>
+              </button>
+              <button
+                class="feature-tab"
+                id="tab-faz"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="screen-stage"
+                tabindex="-1"
+                data-target="faz"
+              >
+                <span class="tab-title">FAZ+ hören</span>
+                <span class="tab-copy">
+                  Mit deinem FAZ+ Konto anmelden, den Zugriff prüfen und die gewählte Folge im integrierten
+                  Player fortsetzen.
+                </span>
+              </button>
+              <button
+                class="feature-tab"
+                id="tab-library"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="screen-stage"
+                tabindex="-1"
+                data-target="library"
+              >
+                <span class="tab-title">Mediathek</span>
+                <span class="tab-copy">
+                  Gemerkt, geladen, angefangen: Folgen, Downloads, Verlauf und Zeitmarken bleiben an einem
+                  Ort.
+                </span>
+              </button>
+              <button
+                class="feature-tab"
+                id="tab-player"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                aria-controls="screen-stage"
+                tabindex="-1"
+                data-target="player"
+              >
+                <span class="tab-title">Player</span>
+                <span class="tab-copy">
+                  10 Sekunden zurück, 30 vor, Tempo, Schlaftimer, Warteschlange und Transkript. Alles da,
+                  ohne Lärm.
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="listening-room" aria-labelledby="room-title">
+        <img
+          class="room-art"
+          src="assets/images/listening-room.webp"
+          alt="Ein ruhiger Hörraum mit Sessel, Kopfhörern und Blick auf Frankfurt im Abendlicht"
+          width="2400"
+          height="1350"
+
+        />
+        <div class="container room-inner">
+          <div class="room-copy">
+            <h2 id="room-title">Ein Platz für den ganzen Abend.</h2>
+            <p>
+              Was du anfängst, kannst du mitnehmen. Lade Folgen herunter, lies mit und finde beim nächsten
+              Öffnen die Stelle, an der du aufgehört hast.
+            </p>
+            <div class="room-features">
+              <div>
+                <strong>Offline</strong>
+                <span>Folgen herunterladen und ohne Verbindung weiterhören.</span>
+              </div>
+              <div>
+                <strong>Mitlesen</strong>
+                <span>Zeitcodierte Transkripte für unterstützte Folgen.</span>
+              </div>
+              <div>
+                <strong>Weiterhören</strong>
+                <span>Position, Zeitmarken und Warteschlange bleiben bereit.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="shelf" id="funktionen" aria-labelledby="shelf-title">
+        <div class="container">
+          <div class="shelf-heading">
+            <h2 id="shelf-title">Sendungen, die bleiben.</h2>
+            <p>
+              Von Frühdenker bis Einspruch: Die F.A.Z.-Landschaft ist vielfältig. Hörraum hält sie in einer
+              ruhigen Mediathek zusammen.
+            </p>
+          </div>
+
+          <div
+            class="cover-rail"
+            role="region"
+            tabindex="0"
+            aria-label="Einige Sendungen im F.A.Z.-Podcastverzeichnis"
+          >
+            <figure class="cover-card">
+              <img src="assets/images/cover-deutschland.webp" alt="Podcast für Deutschland" width="480" height="480" />
+              <figcaption>Podcast für Deutschland</figcaption>
+            </figure>
+            <figure class="cover-card">
+              <img src="assets/images/cover-fruehdenker.webp" alt="Frühdenker" width="480" height="480" />
+              <figcaption>Frühdenker</figcaption>
+            </figure>
+            <figure class="cover-card">
+              <img src="assets/images/cover-wissen.webp" alt="Wissen" width="480" height="480" />
+              <figcaption>Wissen</figcaption>
+            </figure>
+            <figure class="cover-card">
+              <img src="assets/images/cover-wirtschaft.webp" alt="Wirtschaftspodcast" width="480" height="480" />
+              <figcaption>Wirtschaftspodcast</figcaption>
+            </figure>
+            <figure class="cover-card">
+              <img src="assets/images/cover-einspruch.webp" alt="Einspruch" width="480" height="480" />
+              <figcaption>Einspruch</figcaption>
+            </figure>
+            <figure class="cover-card">
+              <img src="assets/images/cover-digital.webp" alt="Digitalwirtschaft" width="480" height="480" />
+              <figcaption>Digitalwirtschaft</figcaption>
+            </figure>
+          </div>
+
+          <div class="capabilities">
+            <div class="capabilities-heading">
+              <h2>Mehr als Abspielen.</h2>
+              <p>
+                Jede Funktion ist auf den Alltag beim Hören abgestimmt. Auch die kleinen, die man erst
+                bemerkt, wenn sie fehlen.
+              </p>
+            </div>
+            <div class="capability-list">
+              <div class="capability">
+                <h3>FAZ+ im Blick</h3>
+                <p>
+                  Hörraum prüft den Zugriff für die aktuelle Sitzung und zeigt klar, wenn ein Konto keinen
+                  FAZ+ Zugang hat.
+                </p>
+              </div>
+              <div class="capability">
+                <h3>Tempo und Schlaftimer</h3>
+                <p>
+                  Wiedergabegeschwindigkeit und Timer bleiben nah am Daumen, ohne den Player zu überladen.
+                </p>
+              </div>
+              <div class="capability">
+                <h3>Zeitmarken und Warteschlange</h3>
+                <p>
+                  Eine Stelle speichern, die nächste Folge einreihen und später genau dort weitermachen.
+                </p>
+              </div>
+              <div class="capability">
+                <h3>Eigene Audiodateien</h3>
+                <p>
+                  Eigene Aufnahmen importieren und nach einem separaten Modell-Download direkt auf dem Gerät
+                  transkribieren.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="privacy" id="ueber" aria-labelledby="privacy-title">
+        <div class="container privacy-layout">
+          <div class="privacy-heading">
+            <h2 id="privacy-title">Deine Bibliothek bleibt bei dir.</h2>
+            <p>
+              Hörraum braucht kein eigenes Konto. Was du hörst und merkst, bleibt auf deinem Android-Gerät.
+            </p>
+          </div>
+          <dl class="privacy-facts">
+            <div>
+              <dt>Katalog</dt>
+              <dd>
+                <strong>Feste Anfragen</strong>
+                <span>
+                  Suchbegriffe, Mediathek und Hörfortschritt verlassen das Gerät nicht. Der App-Katalog nutzt
+                  feste Verzeichnisabfragen.
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>FAZ+</dt>
+              <dd>
+                <strong>Beim Verlag</strong>
+                <span>
+                  Anmeldung, Einwilligungen und geschützte Hördateien verwaltet F.A.Z. Hörraum zeigt die
+                  Verlagseite im integrierten Browser.
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Transkript</dt>
+              <dd>
+                <strong>Auf dem Gerät</strong>
+                <span>
+                  Das optionale deutsche Sprachmodell für eigene Aufnahmen wird getrennt geladen und lokal
+                  ausgeführt.
+                </span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+      </section>
+
+      <section class="download" id="download" aria-labelledby="download-title">
+        <div class="container download-layout">
+          <div class="download-mark" aria-hidden="true">
+            <svg viewBox="0 0 108 108">
+              <rect width="108" height="108" rx="28" fill="#103e42" />
+              <path d="M30 50v8M42 39v30M54 29v50M66 43v22M78 50v8" />
+            </svg>
+          </div>
+          <div class="download-copy">
+            <h2 id="download-title">Bereit für etwas Ruhe?</h2>
+            <p>
+              Hörraum 1.4.1 für Android 8 oder neuer. Direkt als signiertes APK von GitHub laden.
+            </p>
+            <a
+              class="download-button"
+              href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v1.4.1/Hoerraum-1.4.1.apk"
+            >
+              <span>APK herunterladen</span>
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 3v10m0 0 4-4m-4 4L6 9M4 16h12" />
+              </svg>
+            </a>
+            <p class="download-meta">Version 1.4.1, Android 8 oder neuer, 54 MiB.</p>
+            <a
+              class="release-link"
+              href="https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.4.1"
+            >
+              Änderungen der Version ansehen
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="checksum" aria-label="Download-Prüfsumme">
+        <div class="container">
+          <details>
+            <summary>APK-Prüfsumme anzeigen</summary>
+            <div class="checksum-row">
+              <code tabindex="0" aria-label="SHA-256 Prüfsumme">81dc1dd47a2e56993525d791f89c47280d7633f22c4419d063c1d28b6d0c100f</code>
+              <button class="copy-button" type="button" data-copy="81dc1dd47a2e56993525d791f89c47280d7633f22c4419d063c1d28b6d0c100f">
+                Kopieren
+              </button>
+            </div>
+            <p class="copy-status" role="status" aria-live="polite"></p>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-main">
+        <a class="brand footer-brand" href="#start" aria-label="Nach oben">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" role="img">
+              <path d="M5 14v4M10 9v14M16 5v22M22 10v12M27 14v4" />
+            </svg>
+          </span>
+          <span>Hörraum</span>
+        </a>
+        <p>Ein ruhiger Android-Player für die Podcasts der F.A.Z.</p>
+        <nav class="footer-links" aria-label="Fußnavigation">
+          <a href="https://github.com/INDAR-Beurre/hoerraum">Quellcode</a>
+          <a href="https://github.com/INDAR-Beurre/hoerraum/releases">Releases</a>
+          <a href="https://github.com/INDAR-Beurre/hoerraum/blob/main/licenses/NOTICE.txt">Lizenzen</a>
+        </nav>
+      </div>
+      <div class="container footer-note">
+        <p>
+          Hörraum ist unabhängig und steht in keiner Verbindung zur Frankfurter Allgemeinen Zeitung.
+          Sendungsnamen, Cover und Inhalte gehören ihren jeweiligen Rechteinhabern.
+        </p>
+        <p>Diese Seite setzt keine Cookies und lädt keine Inhalte von Werbenetzwerken.</p>
+      </div>
+    </footer>
+  </body>
+</html>
