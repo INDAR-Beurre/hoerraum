@@ -30,9 +30,16 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     private val writes = Mutex()
     private val fetchers = Dispatchers.IO.limitedParallelism(3)
     private val catalogFetchers = Dispatchers.IO.limitedParallelism(2)
-    private val catalogShows = stations.distinctBy { it.page }
+    internal var access by mutableStateOf(Access.Unknown)
+    var shows by mutableStateOf(stations)
+        private set
+    val catalogShows get() = shows.filter { it.page != FAZ_PODCASTS }.distinctBy { it.page }
     private val catalogReady = CompletableDeferred<Unit>()
-    private val pendingCatalog = mutableSetOf<String>()
+    private val listingJobs = mutableMapOf<String, Job>()
+    private var requestedFullRefresh = false
+    private var lastAttempt = 0L
+    var manualRefresh by mutableStateOf(false)
+        private set
     private val downloads = mutableMapOf<String, Job>()
     private var loaded = false
     private var controller: MediaController? = null
@@ -108,23 +115,27 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             } catch (_: Exception) { notice("Player nicht verfügbar. Bitte App neu starten.") }
         }, Executor { viewModelScope.launch { it.run() } })
         viewModelScope.launch {
+            val directory = withContext(Dispatchers.IO) { restoreShows(prefs.getString("shows", null)) }
+            shows = directory
+            val cached = async(Dispatchers.IO) {
+                directory.filter { it.page != FAZ_PODCASTS }.distinctBy { it.page }.mapNotNull { show ->
+                    store.cachedListing(show)?.let { show.name to it }
+                }.toMap()
+            }
             val (cache, localFiles) = withContext(Dispatchers.IO) { store.read() to store.files() }
             episodes = (episodes + cache).distinctBy { it.id }
             offline = localFiles
             loaded = true
             restore()
-            syncing = false
-            refreshIfStale()
-        }
-        viewModelScope.launch {
-            val cached = withContext(Dispatchers.IO) {
-                catalogShows.mapNotNull { show -> store.cachedListing(show)?.let { show.name to it } }.toMap()
-            }
-            publisherEpisodes = cached.mapValues { it.value.episodes }
-            publisherFresh.putAll(cached.mapValues { it.value.fetched })
+            val listings = cached.await()
+            publisherEpisodes = listings.mapValues { it.value.episodes }
+            publisherFresh.putAll(listings.mapValues { it.value.fetched })
             catalogReady.complete(Unit)
-            // Restore all cached listings. Only prefetch subscriptions on the home screen.
-            catalogShows.filter { it.name in following }.forEach { loadPublisher(it) }
+            syncing = false
+            if (requestedFullRefresh) refresh() else {
+                catalogShows.filter { it.name in following }.forEach { loadPublisher(it) }
+                refreshIfStale()
+            }
         }
     }
 
@@ -172,32 +183,33 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     fun loadPublisherAll(force: Boolean = false) {
-        catalogShows.sortedBy { it.name !in following }.forEach { loadPublisher(it, force) }
+        viewModelScope.launch {
+            catalogReady.await()
+            catalogShows.sortedBy { it.name !in following }.forEach { requestListing(it, force) }
+        }
     }
 
-    /** Fetch only public listings. Authentication stays in the app-private WebView. */
     fun loadPublisher(show: Show, force: Boolean = false) {
-        if (!catalogReady.isCompleted) {
-            if (pendingCatalog.add(show.name)) viewModelScope.launch {
-                catalogReady.await()
-                pendingCatalog.remove(show.name)
-                loadPublisher(show, force)
-            }
-            return
-        }
-        if (!force && isFresh(publisherFresh[show.name] ?: 0L, System.currentTimeMillis())) return
-        if (show.name in publisherLoading) return
-        publisherLoading = publisherLoading + show.name
-        publisherFailed = publisherFailed - show.name
         viewModelScope.launch {
+            catalogReady.await()
+            requestListing(show, force)
+        }
+    }
+
+    // Only one fetch per listing. Pull-to-refresh joins a running request for the same show.
+    private fun requestListing(show: Show, force: Boolean): Job? {
+        if (show.page == FAZ_PODCASTS) return null
+        listingJobs[show.name]?.let { return it }
+        if (!force && isFresh(publisherFresh[show.name] ?: 0L, System.currentTimeMillis())) return null
+        val hadEntries = !publisherEpisodes[show.name].isNullOrEmpty()
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            publisherLoading = publisherLoading + show.name
+            publisherFailed = publisherFailed - show.name
             try {
                 val listing = withContext(catalogFetchers) {
                     val entries = readPublisherEpisodes(show)
-                    if (entries.isEmpty() && !publisherEpisodes[show.name].isNullOrEmpty()) {
-                        throw java.io.IOException("Keine Episoden in der Antwort")
-                    }
+                    if (entries.isEmpty() && hadEntries) throw java.io.IOException("Keine Episoden in der Antwort")
                     val result = Listing(System.currentTimeMillis(), entries)
-                    // A full cache directory should not prevent listening.
                     try { store.cacheListing(show, result) } catch (_: java.io.IOException) { }
                     result
                 }
@@ -207,52 +219,101 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                 publisherFresh[show.name] = listing.fetched
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { publisherFailed = publisherFailed + show.name }
-            finally { publisherLoading = publisherLoading - show.name }
+            finally {
+                publisherLoading = publisherLoading - show.name
+                listingJobs.remove(show.name)
+            }
         }
+        listingJobs[show.name] = job
+        job.start()
+        return job
     }
 
     fun refreshIfStale() {
-        if (!loaded || syncing) return
-        val age = System.currentTimeMillis() - prefs.getLong("refresh", 0)
-        if (episodes.none { !it.local } || age !in 0L until 15 * 60_000L) refresh()
+        val now = System.currentTimeMillis()
+        if (!loaded || syncing || now - lastAttempt in 0 until 60_000L) return
+        if (episodes.none { !it.local } || !isFresh(prefs.getLong("refresh", 0), now)) startRefresh()
     }
 
     fun refresh() {
-        if (syncing) return
+        manualRefresh = true
+        requestedFullRefresh = true
+        if (!syncing) startRefresh()
+    }
+
+    private fun startRefresh() {
         syncing = true
+        lastAttempt = System.currentTimeMillis()
         errors = emptySet()
         viewModelScope.launch {
             try {
-                // Show the first feed promptly on an empty install. Batch the rest
-                // to avoid sorting and invalidating every visible list 17 times.
-                val cacheWasEmpty = episodes.none { !it.local }
-                val fresh = mutableListOf<Episode>()
                 val failed = mutableSetOf<String>()
-                coroutineScope {
-                    stations.sortedBy { it.name !in following }.map { show ->
-                        launch {
-                            try {
-                                val entries = withContext(fetchers) { readFeed(show) }
-                                if (entries.isEmpty()) throw java.io.IOException()
-                                if (fresh.isEmpty() && episodes.none { !it.local }) {
-                                    episodes = (entries + episodes).distinctBy { it.id }.sortedByDescending { it.date }
-                                }
-                                fresh.addAll(entries)
-                            } catch (e: CancellationException) { throw e }
-                            catch (_: Exception) { failed += show.name }
-                        }
-                    }.joinAll()
+                val initial = shows
+                val directory = listOf(::readDirectoryPages, ::readDirectoryFeeds).map { source ->
+                    async {
+                        try { withContext(catalogFetchers) { source() } }
+                        catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { failed += "Podcast-Verzeichnis"; emptyList() }
+                    }
+                }
+                // Do not wait for directory providers before updating existing RSS feeds.
+                val existing = async { refreshFeeds(initial, failed) }
+                val preloaded = if (requestedFullRefresh) {
+                    catalogShows.associate { it.page to requestListing(it, true) }
+                } else emptyMap()
+                val merged = mergeShows(initial, directory.awaitAll().flatten())
+                if (merged != initial) {
+                    shows = merged
+                    prefs.edit().putString("shows", encodeShows(merged)).apply()
+                }
+                val known = initial.mapTo(hashSetOf()) { it.feed }
+                val added = merged.filter { it.feed.isNotEmpty() && it.feed !in known }
+                val newFeeds = async { refreshFeeds(added, failed) }
+                val newPages = catalogShows.filter { show -> initial.none { it.page == show.page } }
+                val plusJobs = if (requestedFullRefresh) emptyList() else
+                    newPages.mapNotNull { requestListing(it, false) }
+                existing.await()
+                newFeeds.await()
+                plusJobs.joinAll()
+                if (requestedFullRefresh) {
+                    catalogShows.mapNotNull { preloaded[it.page] ?: requestListing(it, true) }.joinAll()
+                    failed.addAll(publisherFailed)
                 }
                 errors = failed.toSet()
-                val pinned = (saved + history + queue + offline + downloadProgress.keys +
-                    marks.map { it.id } + listOfNotNull(currentId)).toSet()
-                val merged = mergeFeeds(episodes, fresh, pinned)
-                if (merged != episodes || fresh.isNotEmpty() && cacheWasEmpty) {
-                    episodes = merged
-                    persist()
+                if (failed.isEmpty()) prefs.edit().putLong("refresh", System.currentTimeMillis()).apply()
+                if (requestedFullRefresh && failed.isNotEmpty()) notice("Einige Sendungen konnten nicht aktualisiert werden.")
+            } finally {
+                requestedFullRefresh = false
+                manualRefresh = false
+                syncing = false
+            }
+        }
+    }
+
+    private suspend fun refreshFeeds(batch: List<Show>, failed: MutableSet<String>) {
+        val fresh = mutableListOf<Episode>()
+        val cacheWasEmpty = episodes.none { !it.local }
+        coroutineScope {
+            batch.filter { it.feed.isNotEmpty() }.sortedBy { it.name !in following }.forEach { show ->
+                launch {
+                    try {
+                        val entries = withContext(fetchers) { readFeed(show) }
+                        if (entries.isEmpty()) throw java.io.IOException()
+                        if (fresh.isEmpty() && episodes.none { !it.local }) {
+                            episodes = mergeFeeds(episodes, entries, emptySet())
+                        }
+                        fresh.addAll(entries)
+                    } catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { failed += show.name }
                 }
-                if (errors.isEmpty()) prefs.edit().putLong("refresh", System.currentTimeMillis()).apply()
-            } finally { syncing = false }
+            }
+        }
+        val pinned = (saved + history + queue + offline + downloadProgress.keys +
+            marks.map { it.id } + listOfNotNull(currentId)).toSet()
+        val merged = mergeFeeds(episodes, fresh, pinned)
+        if (merged != episodes || fresh.isNotEmpty() && cacheWasEmpty) {
+            episodes = merged
+            persist()
         }
     }
 
@@ -268,8 +329,10 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
 
     fun linkEpisode(url: String): PublisherEpisode {
         val match = publisherEpisodes.values.firstNotNullOfOrNull { list -> list.find { it.page == url } }
-        return match ?: PublisherEpisode(url, prefs.getString("title.$url", null) ?: linkLabel(url),
-            prefs.getString("show.$url", null).orEmpty(), url)
+        if (match != null) return match
+        val show = prefs.getString("show.$url", null).orEmpty()
+        return PublisherEpisode(url, prefs.getString("title.$url", null) ?: linkLabel(url),
+            show, url, shows.firstOrNull { it.name == show }?.art.orEmpty())
     }
 
     fun toggleLink(episode: PublisherEpisode) {

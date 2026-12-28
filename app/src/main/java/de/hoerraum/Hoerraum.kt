@@ -39,7 +39,19 @@ class Pages {
     // Never put WebView history, redirects or sign-in details in the state saver.
     var publisher by mutableStateOf<PublisherSession?>(null)
 
+    // A failed check can be retried from the account page without losing the selected episode.
+    // This transient reference never enters the state saver or a browser redirect.
+    var pendingEpisode: PublisherEpisode? = null
+
+    internal fun finishCheck(session: PublisherSession, result: Access) {
+        if (publisher !== session) return
+        val selected = if (session.playable) session.episode else pendingEpisode
+        pendingEpisode = selected.takeUnless { result == Access.Plus }
+        publisher = if (result == Access.Plus && selected != null) PublisherSession(selected.page, selected) else null
+    }
+
     fun openFaz(url: String, episode: PublisherEpisode? = null) {
+        pendingEpisode = null
         val page = if (url == FAZ_ACCOUNT) url else publisherLink(url) ?: FAZ_PODCASTS
         player = false
         panel = Panel.None
@@ -221,6 +233,29 @@ fun Hoerraum(library: Library) {
     }
     session?.let { key(it) { PublisherPlayer(library, nav, it) } }
     Panels(library, nav)
+    val access = library.access
+    if (access in listOf(Access.Free, Access.SignedOut, Access.Unavailable) && session == null) {
+        fun dismissCheck() {
+            library.access = Access.Unknown
+            nav.pendingEpisode = null
+        }
+        AlertDialog(onDismissRequest = ::dismissCheck,
+            title = { Text(when (access) {
+                Access.Free -> "Kein FAZ+ Abonnement"
+                Access.SignedOut -> "Noch nicht angemeldet"
+                else -> "FAZ+ nicht prüfbar"
+            }) },
+            text = { Text(when (access) {
+                Access.Free -> "Dieses Konto hat keinen FAZ+ Zugang. Kostenlose Folgen bleiben verfügbar."
+                Access.SignedOut -> "Bitte schließe die Anmeldung bei FAZ.NET ab."
+                else -> "Der Zugriff ließ sich gerade nicht bestätigen. Bitte versuche es erneut."
+            }) },
+            confirmButton = { TextButton(onClick = {
+                library.access = Access.Unknown
+                nav.publisher = PublisherSession(FAZ_ACCOUNT, null)
+            }) { Text(if (access == Access.Free) "Anderes Konto" else "Erneut versuchen") } },
+            dismissButton = { TextButton(onClick = ::dismissCheck) { Text("Schließen") } })
+    }
     library.sharedUrl?.let { url ->
         AlertDialog(onDismissRequest = { library.sharedUrl = null },
             title = { Text("Bei FAZ+ speichern?") },

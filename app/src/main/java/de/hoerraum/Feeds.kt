@@ -104,6 +104,10 @@ internal fun readVtt(url: String) = readPublisher(url, "podigee-cdn.net") {
 fun readCaptions(url: String): List<Caption> = parseCaptions(readVtt(url))
 
 /** Public show pages only. Callers must not attach a session or authentication header. */
+internal fun readDirectory(url: String, domain: String) = readPublisher(url, domain) {
+    it.bufferedReader(Charsets.UTF_8).readText()
+}
+
 internal fun readPublicHtml(url: String) = readPublisher(url, "faz.net") {
     listingHtml(it.reader(Charsets.UTF_8))
 }
@@ -122,10 +126,11 @@ private fun <T> readPublisher(url: String, domain: String, read: (InputStream) -
     val connection = URI(address).toURL().openConnection() as HttpsURLConnection
     try {
         connection.instanceFollowRedirects = false
+        connection.useCaches = false
         connection.connectTimeout = 10_000
         connection.readTimeout = 15_000
         connection.setRequestProperty("Accept-Encoding", "gzip")
-        connection.setRequestProperty("User-Agent", "Hoerraum/1.4.0 (Android podcast reader)")
+        connection.setRequestProperty("User-Agent", "Hoerraum/${BuildConfig.VERSION_NAME} (Android podcast reader)")
         if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
         return connection.inputStream.use { input ->
             val decoded = if (connection.contentEncoding.equals("gzip", true)) GZIPInputStream(input, 16 * 1024) else input

@@ -11,10 +11,8 @@ data class PublisherEpisode(
     val title: String,
     val show: String,
     val page: String,
+    val art: String = "",
 )
-
-private val artByShow = stations.associate { it.name to it.art }
-val PublisherEpisode.art get() = artByShow[show].orEmpty()
 
 internal const val CATALOG_TTL = 15 * 60_000L
 internal fun isFresh(timestamp: Long, now: Long) =
@@ -43,7 +41,7 @@ internal fun readListing(input: DataInputStream, show: Show): Listing {
         require(publisherLink(page) == page)
         val title = input.readUTF()
         require(title.isNotBlank())
-        PublisherEpisode(page, title, show.name, page)
+        PublisherEpisode(page, title, show.name, page, show.art)
     })
 }
 
@@ -95,7 +93,7 @@ private fun decodeEntities(value: String): String {
         .replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&nbsp;", " ")
 }
 
-private fun htmlText(value: String): String = decodeEntities(htmlTag.replace(value, " "))
+internal fun htmlText(value: String): String = decodeEntities(htmlTag.replace(value, " "))
     .replace(spaces, " ").trim()
 
 /** Keep only episode titles and canonical FAZ.NET links from the public show page. */
@@ -112,7 +110,7 @@ fun parsePublisherEpisodes(show: Show, html: String): List<PublisherEpisode> {
             val absolute = runCatching { base.resolve(raw).toString() }.getOrNull() ?: return@link null
             publisherLink(absolute)
         }.firstOrNull() ?: return@article null
-        PublisherEpisode(link, title, show.name, link)
+        PublisherEpisode(link, title, show.name, link, show.art)
     }.distinctBy { it.page }.take(40).toList()
 }
 

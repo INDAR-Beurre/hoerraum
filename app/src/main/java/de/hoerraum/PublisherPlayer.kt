@@ -25,6 +25,7 @@ import de.hoerraum.glass.*
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
 import org.json.JSONObject
@@ -50,8 +51,7 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
     var playing by mutableStateOf(false)
     var positionMs by mutableLongStateOf(0L)
     var durationMs by mutableLongStateOf(0L)
-    val playable = episode?.page == page && publisherLink(page) == page &&
-        page.startsWith(FAZ_PODCASTS) && page.endsWith(".html")
+    val playable = episode?.page == page && isPodcastArticle(page)
     var preparing by mutableStateOf(playable)
     val compact get() = preparing || minimized
     var command = if (playable) "play" else ""
@@ -170,11 +170,51 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
     var retry by remember { mutableIntStateOf(0) }
     var canControl by remember { mutableStateOf(false) }
     var article by remember { mutableStateOf(false) }
-    val mini = session.compact
-    fun close() { nav.publisher = null }
+    var checking by remember { mutableStateOf(false) }
+    val mini = session.compact && !checking
+    fun close() {
+        if (nav.publisher === session) {
+            nav.pendingEpisode = null
+            nav.publisher = null
+        }
+    }
+    fun confirm() {
+        if (web == null || checking) return
+        session.expand()
+        article = false
+        checking = true
+        lib.access = Access.Checking
+    }
+    DisposableEffect(session) {
+        onDispose { if (lib.access == Access.Checking) lib.access = Access.Unknown }
+    }
+    LaunchedEffect(checking, web, failed) {
+        if (!checking) return@LaunchedEffect
+        val view = web
+        val candidates = buildList {
+            if (session.playable) add(session.page) else nav.pendingEpisode?.let { add(it.page) }
+            lib.publisherEpisodes.values.forEach { entries -> entries.firstOrNull()?.let { add(it.page) } }
+        }
+        val result = if (failed || view == null) Access.Unavailable else try {
+            withTimeoutOrNull(35_000) {
+                val pages = candidates.ifEmpty {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        readPublisherEpisodes(stations.first()).map { it.page }
+                    }
+                }
+                checkAccess(view, pages)
+            } ?: Access.Unavailable
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { Access.Unavailable }
+        if (nav.publisher !== session) return@LaunchedEffect
+        lib.access = result
+        checking = false
+        nav.finishCheck(session, result)
+        if (result == Access.Plus && nav.publisher == null) lib.notice("FAZ+ verbunden")
+    }
     fun leave() {
         when {
-            failed -> close()
+            checking || failed -> close()
             canControl -> session.minimized = true
             web?.canGoBack() == true -> web?.goBack()
             else -> close()
@@ -288,7 +328,10 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                     if (canControl) "FAZ+ minimieren" else "Zurück", click = ::leave)
                 Text(host ?: "FAZ.NET", Modifier.weight(1f), style = type.titleSmall, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
-                session.episode?.let { ep ->
+                if (!checking && !failed && !canControl) {
+                    TextButton(onClick = ::confirm) { Text("Angemeldet") }
+                }
+                session.episode?.takeIf { canControl }?.let { ep ->
                     val saved = ep.page in lib.links
                     Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                         if (saved) "Von Merkliste entfernen" else "FAZ+ merken", ink.primary) { lib.toggleLink(ep) }
@@ -336,11 +379,11 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                                     canControl = false
                                     PublisherKeepAliveService.release(session)
                                     session.playing = false
-                                    session.pageStarted(url)
+                                    if (!checking) session.pageStarted(url)
                                 }
 
                                 override fun onPageCommitVisible(view: WebView, url: String) {
-                                    if (view === web && session.playable && publisherLink(url) == session.page) {
+                                    if (!checking && view === web && session.playable && publisherLink(url) == session.page) {
                                         article = true
                                     }
                                 }
@@ -348,10 +391,10 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                                 override fun onPageFinished(view: WebView, url: String) {
                                     if (view !== web || view.url != url) return
                                     loading = false
+                                    if (checking) return
                                     article = session.playable && publisherLink(url) == session.page
                                     if (session.returningFromLogin && !article && isReturnLanding(url)) {
-                                        if (session.page == FAZ_ACCOUNT) close()
-                                        else if (session.playable) view.loadUrl(session.page)
+                                        confirm()
                                     }
                                 }
 
@@ -376,7 +419,7 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                         PublisherKeepAliveService.release(session)
                         view.destroy()
                     }, update = { view ->
-                        view.importantForAccessibility = if (mini) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                        view.importantForAccessibility = if (mini || checking) View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
                             else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
                         // Account pages and expanded articles retain normal images.
                         if (view.settings.loadsImagesAutomatically == mini) {
@@ -384,7 +427,14 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                         }
                         if (mini && view.hasFocus()) view.clearFocus()
                     })
-                    if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (checking) {
+                        Surface(Modifier.fillMaxSize(), color = ink.background) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                                CircularProgressIndicator(Modifier.size(28.dp))
+                                Text("FAZ+ wird geprüft …", Modifier.padding(top = 12.dp), style = type.bodyMedium)
+                            }
+                        }
+                    } else if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
             }
         }

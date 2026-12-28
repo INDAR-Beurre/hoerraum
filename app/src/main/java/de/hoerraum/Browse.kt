@@ -28,7 +28,7 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableIntStateOf(0) }
     val term = query.trim()
-    val shows = remember(term) { stations.filter { it.name.contains(term, true) } }
+    val shows = remember(term, lib.shows) { lib.shows.filter { it.name.contains(term, true) } }
     val browsing = mode == 0 && term.isEmpty()
     LaunchedEffect(browsing, mode) { if (!browsing && mode == 0) lib.loadPublisherAll() }
     val episodes = lib.episodes
@@ -54,7 +54,7 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     }
     val list = rememberLazyListState()
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480) 2 else 3
-    val rows = remember(columns) { stations.chunked(columns) }
+    val rows = remember(columns, lib.shows) { lib.shows.chunked(columns) }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = pad) {
         item {
             SearchField(query, "Folgen oder Sendungen") { query = it; list.requestScrollToItem(0) }
@@ -101,42 +101,48 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
-    val shows = remember(lib.following) { stations.distinctBy { it.page }.sortedBy { it.name !in lib.following } }
+    val shows = remember(lib.shows, lib.following) { lib.catalogShows.sortedBy { it.name !in lib.following } }
     val catalog = lib.publisherEpisodes
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
-        item {
-            Row(Modifier.fillMaxWidth().padding(start = Margin, end = 10.dp).heightIn(min = 68.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Text("FAZ+", Modifier.weight(1f), style = type.headlineMedium)
-                Action(Icons.Rounded.Podcasts, "Podcast-Übersicht", ink.primary) { nav.openFaz(FAZ_PODCASTS) }
-                Action(Icons.Rounded.AccountCircle, "FAZ+ anmelden", ink.primary) {
-                    nav.openFaz(FAZ_ACCOUNT)
-                }
-            }
-            if (lib.publisherLoading.isNotEmpty() && catalog.values.all { it.isEmpty() }) {
-                LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
-            }
-        }
-        if (lib.links.isNotEmpty()) {
-            item { Section("Gemerkt") }
-            items(lib.links, key = { it }) { url -> PublisherEpisodeRow(lib, nav, lib.linkEpisode(url)) }
-        }
-        for (show in shows) {
-            val episodes = catalog[show.name].orEmpty()
-            if (episodes.isEmpty()) continue
-            item(key = show.name) { Section(show.name, "Alle") { nav.show = show.name } }
-            items(episodes.take(3), key = { show.name + it.id }) { PublisherEpisodeRow(lib, nav, it) }
-        }
-        if (lib.publisherLoading.isEmpty() && catalog.values.all { it.isEmpty() }) {
+    androidx.compose.material3.pulltorefresh.PullToRefreshBox(lib.manualRefresh, lib::refresh) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item {
-                Note(Icons.Rounded.Headphones, "Keine FAZ+ Folgen geladen", action = "Erneut laden") {
-                    lib.loadPublisherAll(force = true)
+                Row(Modifier.fillMaxWidth().padding(start = Margin, end = 10.dp).heightIn(min = 68.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text("FAZ+", Modifier.weight(1f), style = type.headlineMedium)
+                    Action(Icons.Rounded.Podcasts, "Podcast-Übersicht", ink.primary) { nav.openFaz(FAZ_PODCASTS) }
+                    val connected = lib.access == Access.Plus
+                    Action(if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.AccountCircle,
+                        if (connected) "FAZ+ verbunden" else "FAZ+ anmelden", ink.primary) {
+                        lib.access = Access.Unknown
+                        nav.openFaz(FAZ_ACCOUNT)
+                    }
+                }
+                if (lib.publisherLoading.isNotEmpty() && catalog.values.all { it.isEmpty() }) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
                 }
             }
-            items(shows) { show ->
-                ShowRow(show, "", Icons.Rounded.Headphones) { nav.openFaz(show.page) }
+            if (lib.links.isNotEmpty()) {
+                item { Section("Gemerkt") }
+                items(lib.links, key = { it }) { url -> PublisherEpisodeRow(lib, nav, lib.linkEpisode(url)) }
+            }
+            for (show in shows) {
+                val episodes = catalog[show.name].orEmpty()
+                if (episodes.isEmpty()) continue
+                item(key = show.name) { Section(show.name, "Alle") { nav.show = show.name } }
+                items(episodes.take(3), key = { show.name + it.id }) { PublisherEpisodeRow(lib, nav, it) }
+            }
+            if (lib.publisherLoading.isEmpty() && catalog.values.all { it.isEmpty() }) {
+                item {
+                    Note(Icons.Rounded.Headphones, "Keine FAZ+ Folgen geladen", action = "Erneut laden") {
+                        lib.refresh()
+                    }
+                }
+                items(shows) { show ->
+                    ShowRow(show, "", Icons.Rounded.Headphones) { nav.openFaz(show.page) }
+                }
             }
         }
     }
@@ -194,7 +200,7 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
                 if (lib.following.isEmpty()) item {
                     Note(Icons.Rounded.Podcasts, "Noch keine Abos", action = "Sendungen entdecken") { nav.show = "*" }
                 }
-                items(stations.filter { it.name in lib.following }) { ShowRow(it, "Abonniert") { nav.show = it.name } }
+                items(lib.shows.filter { it.name in lib.following }) { ShowRow(it, "Abonniert") { nav.show = it.name } }
             }
             else -> {
                 if (mode == 0) {

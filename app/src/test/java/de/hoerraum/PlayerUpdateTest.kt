@@ -7,7 +7,7 @@ import java.io.*
 class PlayerUpdateTest {
     private val show = stations.first()
     private val page = show.page + "episode-123456789.html"
-    private val episode = PublisherEpisode(page, "Title", show.name, page)
+    private val episode = PublisherEpisode(page, "Title", show.name, page, show.art)
 
     @Test fun skipsAccumulateAndLateResultsCannotClearANewerSeek() {
         val state = PublisherSession(page, episode)

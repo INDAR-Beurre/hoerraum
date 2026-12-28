@@ -120,3 +120,15 @@ Version code 8 passed 32 JVM tests and release lint. The Android SDK verified th
 The Android 14 emulator retained the existing FAZ+ session across the update. A search result for a subscriber-only episode started playback with one tap in Hörraum. The mini-player opened the full playback controls. The app's audio output continued after Home and with the display asleep. Android reported the keyguard as unlocked during this run. A fresh sign-in, a confirmed lock on this version, physical-device performance and long-term battery behavior remain unverified.
 
 SHA-256 `cacafb02a029f610c36b7885a6d5778e9b626eadc54661c2bd48501d676271e2`
+
+## Hörraum 1.4.1
+
+Version code 9 passed 40 JVM tests. Run `node app/src/test/js/check-access.cjs` from the repository root to exercise the access script against ten simulated page states.
+
+A live directory check found 22 shows including the 17 built-in ones. The five additional feeds each returned 30 entries with audio links. On an Android 14 emulator, the first 1.4.1 build was installed over the previous version. After a pull on FAZ+, search found a newly discovered show and its episode controls.
+
+In that build, tapping **Angemeldet** started the check and returned to the app with **Noch nicht angemeldet**. Subscriber playback also stopped at the publisher page. The later retry change is covered by unit tests. Paid and free account outcomes were tested with simulated page states only in this version. The check interprets access to a restricted podcast page. FAZ controls the session and can change the page structure. No account data or browser state is part of the release.
+
+The final sideload build passed release lint and APK alignment checks. The v2 signature matches 1.4.0.
+
+SHA-256 `81dc1dd47a2e56993525d791f89c47280d7633f22c4419d063c1d28b6d0c100f`

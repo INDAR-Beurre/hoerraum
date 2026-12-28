@@ -28,6 +28,12 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) receive(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    while (true) {
+                        library.refreshIfStale()
+                        kotlinx.coroutines.delay(CATALOG_TTL)
+                    }
+                }
                 snapshotFlow { library.playing && !library.buffering }.collectLatest { active ->
                     if (active) library.trackPosition()
                 }

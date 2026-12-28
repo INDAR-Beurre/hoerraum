@@ -89,7 +89,7 @@ fun Panels(lib: Library, nav: Pages) {
                     OptionRow(Icons.Rounded.Headphones, "FAZ+ öffnen") { nav.openFaz(FAZ_PODCASTS) }
                     HorizontalDivider(Modifier.gutter().padding(vertical = 12.dp))
                     TextButton(onClick = { nav.panel = Panel.Licenses }, Modifier.padding(start = 8.dp)) {
-                        Text("Hörraum 1.3.1 · Lizenzen")
+                        Text("Hörraum ${BuildConfig.VERSION_NAME} · Lizenzen")
                     }
                 }
                 Panel.Licenses -> Sheet {

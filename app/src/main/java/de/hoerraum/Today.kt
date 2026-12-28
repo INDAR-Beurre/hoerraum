@@ -30,15 +30,12 @@ import de.hoerraum.ui.*
 fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
     val feed = remember(lib.episodes, lib.following) {
         lib.episodes.filter { !it.local && (lib.following.isEmpty() || it.show in lib.following) }
-            .distinctBy { it.title.trim().lowercase() }
+            .distinctBy { it.id }
     }
     val lead = feed.firstOrNull { !it.preview && it.audio.isNotEmpty() }
     val remaining = remember(feed, lead) { feed.filterNot { it == lead } }
-    val shows = remember(lib.following) { stations.sortedBy { it.name !in lib.following } }
-    var manualRefresh by remember { mutableStateOf(false) }
-    LaunchedEffect(lib.syncing) { if (!lib.syncing) manualRefresh = false }
-    val refreshing = lib.syncing && manualRefresh
-    PullToRefreshBox(isRefreshing = refreshing, onRefresh = { manualRefresh = true; lib.refresh() }) {
+    val shows = remember(lib.shows, lib.following) { lib.shows.sortedBy { it.name !in lib.following } }
+    PullToRefreshBox(isRefreshing = lib.manualRefresh, onRefresh = lib::refresh) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item {
                 Box(Modifier.fillMaxWidth().gutter().padding(vertical = 6.dp)) {
@@ -113,15 +110,15 @@ private fun FeaturedEpisode(lib: Library, nav: Pages, ep: Episode) {
 
 @Composable
 fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
-    val show = stations.firstOrNull { it.name == name }
+    val show = lib.shows.firstOrNull { it.name == name }
     val episodes = remember(name, lib.episodes) { lib.episodes.filter { it.show == name } }
     val exclusive = remember(name, lib.publisherEpisodes) { lib.publisherEpisodes[name].orEmpty() }
-    LaunchedEffect(show?.name) { show?.let { lib.loadPublisher(it) } }
+    LaunchedEffect(show?.page) { show?.let { lib.loadPublisher(it) } }
     key(name) {
         LazyColumn(Modifier.widthIn(max = 700.dp).fillMaxSize(), contentPadding = pad) {
             if (show == null) {
                 item { TitleRow("Sendungen", nav) { nav.show = "" } }
-                items(stations) {
+                items(lib.shows) {
                     ShowRow(it, if (it.name in lib.following) "Abonniert" else "",
                         if (it.name in lib.following) Icons.Rounded.CheckCircle else Icons.Rounded.ChevronRight) { nav.show = it.name }
                 }
@@ -130,7 +127,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") { nav.show = "" }
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { nav.openFaz(show.page) }) {
+                        if (show.page != FAZ_PODCASTS) TextButton(onClick = { nav.openFaz(show.page) }) {
                             Text("FAZ+")
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.Rounded.Headphones, null, Modifier.size(18.dp))
@@ -155,7 +152,6 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                         else if (name in lib.publisherFailed) {
                             Note(Icons.Rounded.WifiOff, "Keine Folgen geladen", action = "Erneut laden") {
                                 lib.refresh()
-                                lib.loadPublisher(show, force = true)
                             }
                         }
                     }

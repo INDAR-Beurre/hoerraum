@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-[Hörraum 1.4.0 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.4.0) · [Screenshot gallery](docs/screenshots/README.md)
+[Hörraum 1.4.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.4.1) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Suche | FAZ+ | Player |
 | --- | --- | --- |
@@ -10,13 +10,13 @@ A German-language Android podcast player with a curated F.A.Z. catalogue, a comp
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
-Select a show or search for an episode. The gallery shows version 1.1.
+Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellungen → Folgen aktualisieren** runs the same refresh. Hörraum keeps cached episodes available if a source is offline. The gallery shows version 1.1.
 
 ## Listening with FAZ+
 
-Sign in through the account icon on **FAZ+**. The integrated browser keeps the session on your device for as long as FAZ allows. Tap a listed episode to play it. Tap the mini-player for playback controls, swipe down from the header to minimize it, or bookmark the episode under **Mediathek → Gemerkt**.
+Sign in through the account icon on **FAZ+**, then tap **Angemeldet**. Hörraum checks whether the integrated browser can open a podcast page that requires a subscription. If FAZ shows a signed-in account without access, Hörraum displays **Kein FAZ+ Abonnement**. A missing sign-in or an inconclusive check gets a separate message. A check mark indicates FAZ+ access for that session. The check cannot identify your billing plan. The integrated browser keeps the session on your device for as long as FAZ allows. Tap a listed episode to play it. Tap the mini-player for playback controls, swipe down from the header to minimize it, or bookmark the episode under **Mediathek → Gemerkt**.
 
-The app refreshes listings in the background and remembers listening positions locally when the publisher provides a seekable timeline. FAZ handles authentication, consent and subscriber audio. If the session expires or the publisher requires a new decision, its page appears inside Hörraum. Closing the player or terminating the app stops web playback.
+The app checks for stale feeds while open and remembers listening positions locally when the publisher provides a seekable timeline. FAZ handles authentication, consent and subscriber audio. If the session expires or the publisher requires a new decision, its page appears inside Hörraum. Closing the player or terminating the app stops web playback.
 
 Hörraum is an independent client and has no affiliation with F.A.Z.
 
@@ -26,6 +26,7 @@ Use JDK 17 or 21 with the Android SDK, SDK Platform 37.2 and Build Tools 37.0.0.
 
 ```sh
 ./gradlew testDebugUnitTest assembleDebug
+node app/src/test/js/check-access.cjs
 ./gradlew installDebug
 ```
 
@@ -35,9 +36,9 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 
 | Path under `app/src/main/java/de/hoerraum` | Role |
 | --- | --- |
-| Feeds.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
+| Feeds.kt, ShowDirectory.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
 | Library.kt and PlaybackService.kt | Listening state and Android media session |
-| MainActivity.kt, Hoerraum.kt, PlayerMotion.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
+| MainActivity.kt, Hoerraum.kt, PlayerMotion.kt, Subscription.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
 | Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |
 | PlayerPage.kt, Panels.kt and Captions.kt | Player, queue, settings and transcript |
 | glass/, ui/ and motion/ | Material Glass controls, surfaces and motion |
