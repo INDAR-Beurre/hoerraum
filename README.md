@@ -9,7 +9,7 @@ The site has no framework, analytics, cookies or remote scripts. It loads its fo
 - index.html contains the page and release details.
 - styles.css contains the responsive layout and reduced-motion rules.
 - app.js handles the hero scroll movement, the pinned feature images on wide screens and checksum copying.
-- assets/images contains the 1.7.1 screenshots, the detail crops used in the feature section, the social card and unused historical artwork.
+- assets/images contains the 1.7.1 screenshots, the detail crops used in the feature section and the social card.
 
 Preview the page by opening index.html in a browser. No build step is required.
 
