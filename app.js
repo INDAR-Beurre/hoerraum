@@ -1,14 +1,96 @@
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
-/* Sticky header scroll separation */
+/* ============================================================
+   0. Scroll progress, sticky header & sliding active nav line
+   ============================================================ */
+
 const siteHeader = document.querySelector("[data-header]");
-if (siteHeader) {
-  const onScroll = () => {
-    siteHeader.dataset.scrolled = window.scrollY > 12 ? "true" : "false";
-  };
-  onScroll();
-  window.addEventListener("scroll", onScroll, { passive: true });
+const progressBar = document.querySelector("[data-scroll-progress]");
+const mainNav = document.querySelector("[data-nav]");
+const navIndicator = mainNav ? mainNav.querySelector(".nav-indicator") : null;
+const navLinks = mainNav ? Array.from(mainNav.querySelectorAll("a[href^='#']")) : [];
+const navSections = navLinks
+  .map(link => ({ link, el: document.querySelector(link.getAttribute("href")) }))
+  .filter(item => item.el);
+
+function moveNavIndicator(activeLink) {
+  if (!navIndicator || !mainNav) return;
+  if (!activeLink || activeLink.offsetParent === null) {
+    navIndicator.classList.remove("is-visible");
+    return;
+  }
+  const navRect = mainNav.getBoundingClientRect();
+  const linkRect = activeLink.getBoundingClientRect();
+  navIndicator.style.width = `${linkRect.width}px`;
+  navIndicator.style.transform = `translateX(${linkRect.left - navRect.left}px)`;
+  navIndicator.classList.add("is-visible");
 }
+
+let scrollRaf = 0;
+function updateScrollChrome() {
+  scrollRaf = 0;
+  const y = window.scrollY;
+  if (siteHeader) siteHeader.dataset.scrolled = y > 12 ? "true" : "false";
+
+  if (progressBar) {
+    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    const ratio = Math.max(0, Math.min(1, y / maxScroll));
+    progressBar.style.transform = `scaleX(${ratio.toFixed(4)})`;
+  }
+
+  let current = null;
+  const probeY = y + window.innerHeight * 0.32;
+  navSections.forEach(item => {
+    const top = item.el.getBoundingClientRect().top + y;
+    if (probeY >= top) current = item.link;
+  });
+  navLinks.forEach(link => link.classList.toggle("is-current", link === current));
+  moveNavIndicator(current);
+}
+
+const scheduleScrollChrome = () => {
+  if (!scrollRaf) scrollRaf = requestAnimationFrame(updateScrollChrome);
+};
+updateScrollChrome();
+window.addEventListener("scroll", scheduleScrollChrome, { passive: true });
+window.addEventListener("resize", scheduleScrollChrome, { passive: true });
+
+/* ============================================================
+   Sliding Pill Engine for all .segmented controls
+   ============================================================ */
+
+const segmentedTrackers = [];
+
+function initSegmented(container) {
+  if (!container) return () => {};
+  const thumb = document.createElement("span");
+  thumb.className = "seg-thumb";
+  thumb.setAttribute("aria-hidden", "true");
+  container.prepend(thumb);
+  container.classList.add("has-thumb", "no-anim");
+
+  const sync = (instant = false) => {
+    const active = container.querySelector('[aria-pressed="true"], [aria-selected="true"]');
+    if (!active) return;
+    if (instant) container.classList.add("no-anim");
+    thumb.style.width = `${active.offsetWidth}px`;
+    thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+    if (instant) {
+      thumb.getBoundingClientRect();
+      container.classList.remove("no-anim");
+    }
+  };
+
+  requestAnimationFrame(() => sync(true));
+  segmentedTrackers.push(sync);
+  return sync;
+}
+
+document.querySelectorAll(".segmented").forEach(initSegmented);
+if (document.fonts && document.fonts.ready) {
+  document.fonts.ready.then(() => segmentedTrackers.forEach(sync => sync(true)));
+}
+window.addEventListener("resize", () => segmentedTrackers.forEach(sync => sync(true)), { passive: true });
 
 /* ============================================================
    1. Interactive Hörraum Playtest (Swipe, 2-Newest Rule, Player)
@@ -154,7 +236,9 @@ const simulateBtn = document.querySelector("#simulate-new");
 const undoToast = document.querySelector("#undo-toast");
 const undoMessage = document.querySelector("#undo-message");
 const undoBtn = document.querySelector("#undo-btn");
+const toastTimerEl = document.querySelector("#toast-timer");
 
+const nowPlayingEl = document.querySelector(".now-playing");
 const playerCover = document.querySelector("#player-cover");
 const playerShow = document.querySelector("#player-show");
 const playerTitle = document.querySelector("#player-title");
@@ -162,6 +246,8 @@ const playerSave = document.querySelector("#player-save");
 const waveStage = document.querySelector("#wave-stage");
 const waveCanvas = document.querySelector("#wave-canvas");
 const markerLayer = document.querySelector("#marker-layer");
+const waveHover = document.querySelector("#wave-hover");
+const waveHoverTip = document.querySelector("#wave-hover-tip");
 const timeElapsedEl = document.querySelector("#time-elapsed");
 const timeRemainingEl = document.querySelector("#time-remaining");
 const sleepReadout = document.querySelector("#sleep-readout");
@@ -184,7 +270,14 @@ let sleepMinutes = 0;
 let markersByEpisode = { "ep-1": [14] };
 let lastUndo = null;
 let undoTimer = null;
-let rafId = null;
+
+/* Animation loop state for smooth waveform morphing & playhead glide */
+let displayWave = episodes[0].wave.slice();
+let glideFrom = 0;
+let glideTo = 0;
+let glideStart = 0;
+let glideDuration = 0;
+let loopRaf = 0;
 let lastFrame = 0;
 
 function formatTime(sec) {
@@ -192,6 +285,13 @@ function formatTime(sec) {
   const m = Math.floor(s / 60);
   const r = s % 60;
   return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+}
+
+function triggerClass(el, cls) {
+  if (!el || reducedMotion.matches) return;
+  el.classList.remove(cls);
+  void el.offsetWidth;
+  el.classList.add(cls);
 }
 
 function getEffectiveHeard(ep) {
@@ -210,6 +310,11 @@ function showUndo(message, restoreFn) {
   lastUndo = restoreFn;
   undoMessage.textContent = message;
   undoToast.hidden = false;
+  if (toastTimerEl) {
+    toastTimerEl.classList.remove("is-running");
+    void toastTimerEl.offsetWidth;
+    toastTimerEl.classList.add("is-running");
+  }
   clearTimeout(undoTimer);
   undoTimer = setTimeout(() => {
     undoToast.hidden = true;
@@ -226,7 +331,7 @@ if (undoBtn) {
   });
 }
 
-function toggleHeard(epId, targetHeard) {
+function toggleHeard(epId, targetHeard, triggerBtn) {
   const ep = episodes.find(item => item.id === epId);
   if (!ep) return;
   const prevManual = ep.manualHeard;
@@ -234,6 +339,10 @@ function toggleHeard(epId, targetHeard) {
   const nextHeard = targetHeard === undefined ? !currentHeard : targetHeard;
   ep.manualHeard = nextHeard;
   renderEpisodes();
+  if (triggerBtn) {
+    const newBtn = episodeListEl.querySelector(`[data-heard-id="${epId}"]`);
+    triggerClass(newBtn, "is-pop");
+  }
   showUndo(nextHeard ? "Als gehört markiert" : "Wieder als ungehört markiert", () => {
     ep.manualHeard = prevManual;
     renderEpisodes();
@@ -246,6 +355,9 @@ function toggleSaved(epId) {
   ep.saved = !ep.saved;
   renderEpisodes();
   syncPlayerHeader();
+  const rowBtn = episodeListEl.querySelector(`[data-save-id="${epId}"]`);
+  triggerClass(rowBtn, "is-pop");
+  if (epId === activeId) triggerClass(playerSave, "is-pop");
 }
 
 function selectEpisode(epId, autoPlay = false) {
@@ -253,14 +365,18 @@ function selectEpisode(epId, autoPlay = false) {
   if (!ep) return;
   const changed = activeId !== ep.id;
   activeId = ep.id;
-  if (changed) currentSec = 0;
+  if (changed) {
+    glideDuration = 0;
+    currentSec = 0;
+    triggerClass(nowPlayingEl, "is-swapping");
+  }
   if (autoPlay) setPlaying(true);
   renderEpisodes();
   syncPlayerHeader();
   renderTranscript();
   renderMarkers();
-  drawWaveform();
   updateTimeUI();
+  ensureLoop();
 }
 
 function bindSwipe(rowEl, bgEl, epId) {
@@ -269,6 +385,9 @@ function bindSwipe(rowEl, bgEl, epId) {
   let dx = 0;
   let tracking = false;
   let horizontal = false;
+
+  const checkSvg = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5 8 14l7.5-8" /></svg>`;
+  const undoSvg = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7 4 10l3 3M5 10h7a3.5 3.5 0 1 1 0 7h-2" /></svg>`;
 
   rowEl.addEventListener("pointerdown", event => {
     if (event.target.closest("button")) return;
@@ -285,7 +404,7 @@ function bindSwipe(rowEl, bgEl, epId) {
     const moveX = event.clientX - startX;
     const moveY = event.clientY - startY;
     if (!horizontal) {
-      if (Math.abs(moveX) > 10 && Math.abs(moveX) > Math.abs(moveY)) {
+      if (Math.abs(moveX) > 9 && Math.abs(moveX) > Math.abs(moveY)) {
         horizontal = true;
         rowEl.classList.add("is-dragging");
       } else if (Math.abs(moveY) > 10) {
@@ -295,17 +414,22 @@ function bindSwipe(rowEl, bgEl, epId) {
         return;
       }
     }
-    dx = Math.max(-108, Math.min(108, moveX));
+    const sign = Math.sign(moveX);
+    const abs = Math.abs(moveX);
+    const damped = abs <= 68 ? abs : 68 + (abs - 68) * 0.32;
+    dx = sign * Math.min(108, damped);
     rowEl.style.transform = `translateX(${dx}px)`;
-    if (dx > 14) {
-      bgEl.className = "swipe-bg dir-right";
-      bgEl.textContent = "Gehört";
-    } else if (dx < -14) {
-      bgEl.className = "swipe-bg dir-left";
-      bgEl.textContent = "Ungehört";
+
+    const armed = Math.abs(dx) >= 56;
+    if (dx > 12) {
+      bgEl.className = `swipe-bg dir-right${armed ? " is-armed" : ""}`;
+      bgEl.innerHTML = `<span class="swipe-pill">${checkSvg}Gehört</span>`;
+    } else if (dx < -12) {
+      bgEl.className = `swipe-bg dir-left${armed ? " is-armed" : ""}`;
+      bgEl.innerHTML = `<span class="swipe-pill">${undoSvg}Ungehört</span>`;
     } else {
       bgEl.className = "swipe-bg";
-      bgEl.textContent = "";
+      bgEl.innerHTML = "";
     }
   });
 
@@ -315,11 +439,11 @@ function bindSwipe(rowEl, bgEl, epId) {
     rowEl.classList.remove("is-dragging");
     rowEl.style.transform = "";
     bgEl.className = "swipe-bg";
-    bgEl.textContent = "";
-    if (horizontal && dx > 56) {
-      toggleHeard(epId, true);
-    } else if (horizontal && dx < -56) {
-      toggleHeard(epId, false);
+    bgEl.innerHTML = "";
+    if (horizontal && dx >= 56) {
+      toggleHeard(epId, true, true);
+    } else if (horizontal && dx <= -56) {
+      toggleHeard(epId, false, true);
     }
   };
 
@@ -327,13 +451,14 @@ function bindSwipe(rowEl, bgEl, epId) {
   rowEl.addEventListener("pointercancel", finish);
 }
 
-function renderEpisodes() {
+function renderEpisodes(enterId = null) {
   if (!episodeListEl) return;
   episodeListEl.innerHTML = "";
   episodes.forEach(ep => {
     const heard = getEffectiveHeard(ep);
     const li = document.createElement("li");
     li.className = "episode-item";
+    if (ep.id === enterId) li.classList.add("ep-enter");
 
     const bg = document.createElement("div");
     bg.className = "swipe-bg";
@@ -362,8 +487,7 @@ function renderEpisodes() {
 
     const meta = document.createElement("span");
     meta.className = "ep-meta";
-    const baseText = document.createTextNode(`${ep.show} · ${ep.date} · ${ep.durationLabel}`);
-    meta.appendChild(baseText);
+    meta.appendChild(document.createTextNode(`${ep.show} · ${ep.date} · ${ep.durationLabel}`));
     if (heard) {
       const state = document.createElement("span");
       state.className = "ep-state";
@@ -379,14 +503,16 @@ function renderEpisodes() {
     const heardBtn = document.createElement("button");
     heardBtn.type = "button";
     heardBtn.className = "row-icon-btn";
+    heardBtn.dataset.heardId = ep.id;
     heardBtn.setAttribute("aria-label", heard ? "Als ungehört markieren" : "Als gehört markieren");
     heardBtn.setAttribute("aria-pressed", String(heard));
     heardBtn.innerHTML = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 10.5 8 14l7.5-8" /></svg>`;
-    heardBtn.addEventListener("click", () => toggleHeard(ep.id));
+    heardBtn.addEventListener("click", () => toggleHeard(ep.id, undefined, true));
 
     const saveBtn = document.createElement("button");
     saveBtn.type = "button";
     saveBtn.className = "row-icon-btn";
+    saveBtn.dataset.saveId = ep.id;
     saveBtn.setAttribute("aria-label", ep.saved ? "Von Merkliste entfernen" : "Folge merken");
     saveBtn.setAttribute("aria-pressed", String(ep.saved));
     saveBtn.innerHTML = `<svg class="bookmark-svg" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3.5h10v13l-5-3.4-5 3.4v-13Z" /></svg>`;
@@ -429,7 +555,7 @@ function renderTranscript() {
     btn.dataset.idx = String(idx);
     btn.innerHTML = `<span class="transcript-time">${formatTime(line.t)}</span><span>${line.text}</span>`;
     btn.addEventListener("click", () => {
-      seekTo(line.t);
+      glideToSec(line.t);
       setPlaying(true);
     });
     li.appendChild(btn);
@@ -442,28 +568,36 @@ function highlightTranscript() {
   const ep = getActiveEpisode();
   let activeIdx = 0;
   ep.transcript.forEach((line, idx) => {
-    if (currentSec >= line.t) activeIdx = idx;
+    if (currentSec >= line.t - 0.15) activeIdx = idx;
   });
   transcriptEl.querySelectorAll(".transcript-line").forEach((btn, idx) => {
     btn.classList.toggle("is-active", idx === activeIdx);
   });
 }
 
-function renderMarkers() {
+function renderMarkers(newStamp = null) {
   const ep = getActiveEpisode();
   const list = markersByEpisode[ep.id] || [];
   markerLayer.innerHTML = "";
   list.forEach(sec => {
-    const pin = document.createElement("span");
+    const pin = document.createElement("button");
+    pin.type = "button";
     pin.className = "marker-pin";
+    if (sec === newStamp) pin.classList.add("is-new");
     pin.style.left = `${(sec / ep.durationSec) * 100}%`;
+    pin.setAttribute("aria-label", `Zu Zeitmarke ${formatTime(sec)} springen`);
+    pin.title = `Zeitmarke ${formatTime(sec)}`;
+    pin.addEventListener("click", event => {
+      event.stopPropagation();
+      glideToSec(sec);
+    });
     markerLayer.appendChild(pin);
   });
   markerCountEl.textContent = list.length === 1 ? "1 Zeitmarke" : list.length > 1 ? `${list.length} Zeitmarken` : "";
 }
 
-function drawWaveform() {
-  if (!waveCanvas || !playtestRoot) return;
+function drawWaveform(now = performance.now()) {
+  if (!waveCanvas || !playtestRoot) return false;
   const ep = getActiveEpisode();
   const rect = waveCanvas.getBoundingClientRect();
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -481,19 +615,38 @@ function drawWaveform() {
   const activeColor = styles.getPropertyValue("--pt-accent").trim() || "#6b35d8";
   const idleColor = styles.getPropertyValue("--pt-bar-idle").trim() || "#d9d0e8";
 
-  const bars = ep.wave;
+  const targetBars = ep.wave;
+  let morphing = false;
+  if (displayWave.length !== targetBars.length) {
+    displayWave = targetBars.slice();
+  } else if (!reducedMotion.matches) {
+    for (let i = 0; i < targetBars.length; i++) {
+      const diff = targetBars[i] - displayWave[i];
+      if (Math.abs(diff) > 0.35) {
+        displayWave[i] += diff * 0.2;
+        morphing = true;
+      } else {
+        displayWave[i] = targetBars[i];
+      }
+    }
+  } else {
+    displayWave = targetBars.slice();
+  }
+
   const progress = currentSec / ep.durationSec;
   const gap = 3;
-  const barW = Math.max(2, (w - gap * (bars.length - 1)) / bars.length);
+  const barW = Math.max(2, (w - gap * (displayWave.length - 1)) / displayWave.length);
   const midY = h / 2;
-  const pulsePhase = isPlaying && !reducedMotion.matches ? performance.now() * 0.006 * speed : 0;
+  const phase = isPlaying && !reducedMotion.matches ? now * 0.0065 * speed : 0;
 
-  bars.forEach((val, i) => {
-    const ratio = i / bars.length;
+  displayWave.forEach((val, i) => {
+    const ratio = i / displayWave.length;
     const isPlayed = ratio <= progress;
-    const nearHead = Math.abs(ratio - progress) < 0.045;
-    const wobble = isPlaying && nearHead && !reducedMotion.matches ? Math.sin(pulsePhase + i) * 7 : 0;
-    const barH = Math.max(5, ((val + wobble) / 100) * (h - 6));
+    const dist = Math.abs(ratio - progress);
+    const wavePulse = isPlaying && dist < 0.09 && !reducedMotion.matches
+      ? Math.sin(phase - i * 0.55) * (1 - dist / 0.09) * 11
+      : 0;
+    const barH = Math.max(5, ((val + wavePulse) / 100) * (h - 6));
     const x = i * (barW + gap);
     const y = midY - barH / 2;
     ctx.fillStyle = isPlayed ? activeColor : idleColor;
@@ -501,6 +654,8 @@ function drawWaveform() {
     ctx.roundRect(x, y, barW, barH, 2);
     ctx.fill();
   });
+
+  return morphing;
 }
 
 function updateTimeUI() {
@@ -513,9 +668,24 @@ function updateTimeUI() {
 
 function seekTo(sec) {
   const ep = getActiveEpisode();
+  glideDuration = 0;
   currentSec = Math.max(0, Math.min(ep.durationSec, sec));
   updateTimeUI();
   drawWaveform();
+}
+
+function glideToSec(sec) {
+  const ep = getActiveEpisode();
+  const clamped = Math.max(0, Math.min(ep.durationSec, sec));
+  if (reducedMotion.matches || Math.abs(clamped - currentSec) < 0.5) {
+    seekTo(clamped);
+    return;
+  }
+  glideFrom = currentSec;
+  glideTo = clamped;
+  glideStart = performance.now();
+  glideDuration = 260;
+  ensureLoop();
 }
 
 function setPlaying(next) {
@@ -524,42 +694,67 @@ function setPlaying(next) {
   playToggle.setAttribute("aria-label", isPlaying ? "Pausieren" : "Abspielen");
   if (isPlaying) {
     lastFrame = performance.now();
-    if (!rafId) rafId = requestAnimationFrame(tick);
-  } else if (rafId) {
-    cancelAnimationFrame(rafId);
-    rafId = null;
+    ensureLoop();
+  } else {
     drawWaveform();
   }
 }
 
-function tick(now) {
-  if (!isPlaying) {
-    rafId = null;
-    return;
+function ensureLoop() {
+  if (!loopRaf) {
+    lastFrame = performance.now();
+    loopRaf = requestAnimationFrame(frame);
   }
+}
+
+function frame(now) {
+  loopRaf = 0;
   const dt = Math.min(0.1, (now - lastFrame) / 1000);
   lastFrame = now;
   const ep = getActiveEpisode();
-  currentSec += dt * speed;
-  if (currentSec >= ep.durationSec) {
-    currentSec = 0;
-    setPlaying(false);
+  let keepGoing = false;
+
+  if (glideDuration > 0) {
+    const t = Math.min(1, (now - glideStart) / glideDuration);
+    const eased = 1 - Math.pow(1 - t, 3);
+    currentSec = glideFrom + (glideTo - glideFrom) * eased;
+    if (t >= 1) {
+      currentSec = glideTo;
+      glideDuration = 0;
+    } else {
+      keepGoing = true;
+    }
+    updateTimeUI();
+  } else if (isPlaying) {
+    currentSec += dt * speed;
+    if (currentSec >= ep.durationSec) {
+      currentSec = 0;
+      setPlaying(false);
+    } else {
+      keepGoing = true;
+    }
+    updateTimeUI();
   }
-  updateTimeUI();
-  drawWaveform();
-  if (isPlaying) rafId = requestAnimationFrame(tick);
+
+  const morphing = drawWaveform(now);
+  if (keepGoing || morphing || isPlaying) {
+    loopRaf = requestAnimationFrame(frame);
+  }
 }
 
 /* Playtest controls */
 if (playtestRoot) {
+  const themeGroup = playtestRoot.querySelector('[aria-label="Darstellung der Vorschau"]');
+  const speedGroup = playtestRoot.querySelector('[aria-label="Wiedergabetempo"]');
+
   document.querySelectorAll("[data-theme-btn]").forEach(btn => {
     btn.addEventListener("click", () => {
-      const theme = btn.dataset.themeBtn;
-      playtestRoot.dataset.theme = theme;
+      playtestRoot.dataset.theme = btn.dataset.themeBtn;
       document.querySelectorAll("[data-theme-btn]").forEach(b => {
         b.setAttribute("aria-pressed", String(b === btn));
       });
-      requestAnimationFrame(drawWaveform);
+      segmentedTrackers.forEach(sync => sync(false));
+      requestAnimationFrame(() => drawWaveform());
     });
   });
 
@@ -573,7 +768,7 @@ if (playtestRoot) {
     extraCursor += 1;
     nextEp.id = `ep-sim-${extraCursor}`;
     episodes = [nextEp, ...episodes.slice(0, 5)];
-    renderEpisodes();
+    renderEpisodes(nextEp.id);
     showUndo("Neue Folge geladen", () => {
       episodes = episodes.filter(e => e.id !== nextEp.id);
       renderEpisodes();
@@ -581,8 +776,14 @@ if (playtestRoot) {
   });
 
   playToggle.addEventListener("click", () => setPlaying(!isPlaying));
-  skipBackBtn.addEventListener("click", () => seekTo(currentSec - 10));
-  skipFwdBtn.addEventListener("click", () => seekTo(currentSec + 30));
+  skipBackBtn.addEventListener("click", () => {
+    triggerClass(skipBackBtn, "nudge-back");
+    glideToSec(currentSec - 10);
+  });
+  skipFwdBtn.addEventListener("click", () => {
+    triggerClass(skipFwdBtn, "nudge-fwd");
+    glideToSec(currentSec + 30);
+  });
   playerSave.addEventListener("click", () => toggleSaved(activeId));
 
   document.querySelectorAll("[data-speed]").forEach(btn => {
@@ -591,6 +792,7 @@ if (playtestRoot) {
       document.querySelectorAll("[data-speed]").forEach(b => {
         b.setAttribute("aria-pressed", String(b === btn));
       });
+      if (speedGroup) segmentedTrackers.forEach(sync => sync(false));
     });
   });
 
@@ -609,33 +811,49 @@ if (playtestRoot) {
     const stamp = Math.round(currentSec);
     if (!list.includes(stamp)) {
       markersByEpisode[activeId] = [...list, stamp].sort((a, b) => a - b);
+      renderMarkers(stamp);
+    } else {
+      renderMarkers(stamp);
     }
-    renderMarkers();
+    triggerClass(addMarkerBtn, "is-pop");
   });
 
-  const scrubFromPointer = event => {
+  const ratioFromPointer = event => {
     const rect = waveStage.getBoundingClientRect();
-    const pct = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width));
-    seekTo(pct * getActiveEpisode().durationSec);
+    const innerX = Math.max(0, Math.min(rect.width - 20, event.clientX - rect.left - 10));
+    const pct = innerX / Math.max(1, rect.width - 20);
+    return { pct, innerX };
   };
 
   let scrubbing = false;
   waveStage.addEventListener("pointerdown", event => {
+    if (event.target.closest(".marker-pin")) return;
     scrubbing = true;
     waveStage.setPointerCapture(event.pointerId);
-    scrubFromPointer(event);
+    const { pct } = ratioFromPointer(event);
+    seekTo(pct * getActiveEpisode().durationSec);
   });
   waveStage.addEventListener("pointermove", event => {
-    if (scrubbing) scrubFromPointer(event);
+    const { pct, innerX } = ratioFromPointer(event);
+    if (waveHover && waveHoverTip && event.pointerType === "mouse") {
+      waveHover.style.transform = `translateX(${innerX}px)`;
+      waveHoverTip.textContent = formatTime(pct * getActiveEpisode().durationSec);
+      waveHover.classList.add("is-visible");
+    }
+    if (scrubbing) seekTo(pct * getActiveEpisode().durationSec);
+  });
+  waveStage.addEventListener("pointerleave", () => {
+    if (waveHover) waveHover.classList.remove("is-visible");
   });
   waveStage.addEventListener("pointerup", () => { scrubbing = false; });
   waveStage.addEventListener("pointercancel", () => { scrubbing = false; });
   waveStage.addEventListener("keydown", event => {
-    if (event.key === "ArrowRight") { event.preventDefault(); seekTo(currentSec + 5); }
-    if (event.key === "ArrowLeft") { event.preventDefault(); seekTo(currentSec - 5); }
+    if (event.key === "ArrowRight") { event.preventDefault(); glideToSec(currentSec + 5); }
+    if (event.key === "ArrowLeft") { event.preventDefault(); glideToSec(currentSec - 5); }
   });
 
-  window.addEventListener("resize", drawWaveform, { passive: true });
+  window.addEventListener("resize", () => drawWaveform(), { passive: true });
+  void themeGroup;
 
   renderEpisodes();
   syncPlayerHeader();
@@ -646,7 +864,7 @@ if (playtestRoot) {
 }
 
 /* ============================================================
-   2. Real Android 14 Screenshots Gallery
+   2. Fluid Real Android 14 Screenshots Gallery
    ============================================================ */
 
 const SCREENS = [
@@ -684,6 +902,7 @@ const SCREENS = [
 
 const gTabs = Array.from(document.querySelectorAll(".gallery-tabs [role='tab']"));
 const gPanel = document.querySelector("#gallery-panel");
+const gMainSlot = document.querySelector('[data-slot="current"]');
 const gMainImg = document.querySelector("#gallery-main-img");
 const gPrevSlot = document.querySelector('[data-slot="prev"]');
 const gNextSlot = document.querySelector('[data-slot="next"]');
@@ -692,7 +911,9 @@ const gCounter = document.querySelector("[data-gallery-index]");
 const gDeck = document.querySelector("[data-deck]");
 let gIndex = 0;
 
-function selectGallery(nextIndex, focusTab = false) {
+function selectGallery(nextIndex, focusTab = false, explicitDir = null) {
+  const prevIndex = gIndex;
+  const dir = explicitDir !== null ? explicitDir : (nextIndex >= prevIndex ? 1 : -1);
   gIndex = (nextIndex + SCREENS.length) % SCREENS.length;
   const prevIdx = (gIndex - 1 + SCREENS.length) % SCREENS.length;
   const nextIdx = (gIndex + 1) % SCREENS.length;
@@ -703,6 +924,7 @@ function selectGallery(nextIndex, focusTab = false) {
     tab.setAttribute("aria-selected", String(active));
     tab.tabIndex = active ? 0 : -1;
   });
+  segmentedTrackers.forEach(sync => sync(false));
 
   gMainImg.src = currentScreen.img;
   gMainImg.alt = currentScreen.alt;
@@ -711,42 +933,119 @@ function selectGallery(nextIndex, focusTab = false) {
   gDesc.textContent = currentScreen.desc;
   gCounter.textContent = String(gIndex + 1);
   gPanel.setAttribute("aria-labelledby", gTabs[gIndex].id);
+
+  if (prevIndex !== gIndex) {
+    triggerClass(gMainSlot, dir >= 0 ? "slide-next" : "slide-prev");
+    triggerClass(gDesc, "is-fading");
+  }
   if (focusTab) gTabs[gIndex].focus();
 }
 
 gTabs.forEach((tab, i) => {
   tab.addEventListener("click", () => selectGallery(i));
   tab.addEventListener("keydown", event => {
-    if (event.key === "ArrowRight") { event.preventDefault(); selectGallery(gIndex + 1, true); }
-    if (event.key === "ArrowLeft") { event.preventDefault(); selectGallery(gIndex - 1, true); }
-    if (event.key === "Home") { event.preventDefault(); selectGallery(0, true); }
-    if (event.key === "End") { event.preventDefault(); selectGallery(SCREENS.length - 1, true); }
+    if (event.key === "ArrowRight") { event.preventDefault(); selectGallery(gIndex + 1, true, 1); }
+    if (event.key === "ArrowLeft") { event.preventDefault(); selectGallery(gIndex - 1, true, -1); }
+    if (event.key === "Home") { event.preventDefault(); selectGallery(0, true, -1); }
+    if (event.key === "End") { event.preventDefault(); selectGallery(SCREENS.length - 1, true, 1); }
   });
 });
 
 document.querySelectorAll("[data-dir]").forEach(btn => {
-  btn.addEventListener("click", () => selectGallery(gIndex + Number(btn.dataset.dir)));
+  const d = Number(btn.dataset.dir);
+  btn.addEventListener("click", () => selectGallery(gIndex + d, false, d));
 });
 
-if (gPrevSlot) gPrevSlot.addEventListener("click", () => selectGallery(gIndex - 1));
-if (gNextSlot) gNextSlot.addEventListener("click", () => selectGallery(gIndex + 1));
+if (gPrevSlot) gPrevSlot.addEventListener("click", () => selectGallery(gIndex - 1, false, -1));
+if (gNextSlot) gNextSlot.addEventListener("click", () => selectGallery(gIndex + 1, false, 1));
 
-if (gDeck) {
+/* Live touch-follow drag on Android gallery */
+if (gDeck && gMainSlot) {
   let startX = null;
+  let startY = null;
+  let dragX = 0;
+  let horizontal = false;
+
   gDeck.addEventListener("pointerdown", event => {
-    if (event.pointerType !== "mouse") startX = event.clientX;
+    if (event.pointerType === "mouse") return;
+    startX = event.clientX;
+    startY = event.clientY;
+    dragX = 0;
+    horizontal = false;
   });
-  gDeck.addEventListener("pointerup", event => {
+
+  gDeck.addEventListener("pointermove", event => {
     if (startX === null) return;
-    const dist = event.clientX - startX;
-    startX = null;
-    if (Math.abs(dist) > 40) selectGallery(gIndex + (dist < 0 ? 1 : -1));
+    const mx = event.clientX - startX;
+    const my = event.clientY - startY;
+    if (!horizontal) {
+      if (Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my)) {
+        horizontal = true;
+        gMainSlot.classList.add("is-dragging");
+      } else if (Math.abs(my) > 12) {
+        startX = null;
+        return;
+      } else {
+        return;
+      }
+    }
+    dragX = Math.max(-110, Math.min(110, mx * 0.5));
+    gMainSlot.style.transform = `translateX(${dragX}px) rotate(${(dragX * 0.025).toFixed(2)}deg)`;
   });
-  gDeck.addEventListener("pointercancel", () => { startX = null; });
+
+  const endDeckDrag = () => {
+    if (startX === null) return;
+    startX = null;
+    gMainSlot.classList.remove("is-dragging");
+    gMainSlot.style.transform = "";
+    if (horizontal && Math.abs(dragX) > 26) {
+      const dir = dragX < 0 ? 1 : -1;
+      selectGallery(gIndex + dir, false, dir);
+    }
+    horizontal = false;
+    dragX = 0;
+  };
+
+  gDeck.addEventListener("pointerup", endDeckDrag);
+  gDeck.addEventListener("pointercancel", endDeckDrag);
 }
 
 /* ============================================================
-   3. Checksum copy button
+   3. Subtle Scroll Choreography (never blocks visibility)
+   ============================================================ */
+
+if ("IntersectionObserver" in window && !reducedMotion.matches) {
+  const targets = [
+    ...document.querySelectorAll(".gallery-section .section-head, .gallery-stage"),
+    ...document.querySelectorAll(".privacy-section .section-head, .flow-node, .flow-device"),
+    ...document.querySelectorAll(".pillar"),
+    ...document.querySelectorAll(".download-main, .release-details")
+  ];
+
+  const reveal = el => el.classList.add("is-in");
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting) return;
+      reveal(entry.target);
+      io.unobserve(entry.target);
+    });
+  }, { threshold: 0.05, rootMargin: "0px 0px 40px 0px" });
+
+  targets.forEach((el, idx) => {
+    const siblingIndex = Array.from(el.parentElement ? el.parentElement.children : []).indexOf(el);
+    el.style.setProperty("--stagger", `${Math.min(siblingIndex, 3) * 65}ms`);
+    el.classList.add("reveal-item");
+    if (el.getBoundingClientRect().top <= window.innerHeight * 1.05) {
+      reveal(el);
+    } else {
+      io.observe(el);
+    }
+    void idx;
+  });
+}
+
+/* ============================================================
+   4. Checksum copy button
    ============================================================ */
 
 const copyButton = document.querySelector(".copy-button");
@@ -763,6 +1062,7 @@ if (copyButton && copyStatus) {
       selection.addRange(range);
       document.execCommand("copy");
     }
+    triggerClass(copyButton, "is-pop");
     copyButton.textContent = "Kopiert";
     copyStatus.textContent = "Prüfsumme kopiert.";
     setTimeout(() => {

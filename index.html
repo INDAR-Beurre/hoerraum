@@ -35,28 +35,30 @@
           </svg>
           <span>Hörraum</span>
         </a>
-        <nav class="main-nav" aria-label="Hauptnavigation">
+        <nav class="main-nav" aria-label="Hauptnavigation" data-nav>
+          <span class="nav-indicator" aria-hidden="true"></span>
           <a href="#ausprobieren">Ausprobieren</a>
           <a href="#ansichten">Ansichten</a>
           <a href="#privatsphaere">Privatsphäre</a>
           <a href="#download">Download</a>
         </nav>
       </div>
+      <div class="scroll-progress" aria-hidden="true"><span data-scroll-progress></span></div>
     </header>
 
     <main id="main">
       <section class="hero" aria-labelledby="hero-title">
         <div class="shell hero-intro">
-          <h1 id="hero-title">F.A.Z.-Podcasts für Android</h1>
-          <p class="hero-copy">Kostenlos, ohne Konto und direkt auf deinem Handy. Mit FAZ+, eigenen RSS-Feeds und Transkripten.</p>
-          <a class="button button-primary" href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v1.6.1/Hoerraum-1.6.1.apk">
+          <h1 id="hero-title" class="hero-anim" style="--delay: 0ms">F.A.Z.-Podcasts für Android</h1>
+          <p class="hero-copy hero-anim" style="--delay: 75ms">Kostenlos, ohne Konto und direkt auf deinem Handy. Mit FAZ+, eigenen RSS-Feeds und Transkripten.</p>
+          <a class="button button-primary hero-anim" style="--delay: 145ms" href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v1.6.1/Hoerraum-1.6.1.apk">
             <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v11m0 0 4-4m-4 4L6 10M4 17h12" /></svg>
             <span>APK herunterladen</span>
             <span class="button-meta">1.6.1 · 54,5 MB</span>
           </a>
         </div>
 
-        <div class="shell playtest-wrap" id="ausprobieren">
+        <div class="shell playtest-wrap hero-anim" style="--delay: 215ms" id="ausprobieren">
           <div class="playtest" data-playtest data-theme="light" aria-label="Interaktive Hörraum-Vorschau">
             <div class="playtest-bar">
               <p class="playtest-hint"><span class="hint-long">Interaktive Vorschau: Folge antippen, nach rechts wischen oder im Transkript springen.</span><span class="hint-short">Vorschau: Tippen oder wischen</span></p>
@@ -90,6 +92,7 @@
                 <div class="undo-toast" id="undo-toast" role="status" aria-live="polite" hidden>
                   <span id="undo-message">Als gehört markiert</span>
                   <button type="button" id="undo-btn">Rückgängig</button>
+                  <span class="toast-timer" id="toast-timer" aria-hidden="true"></span>
                 </div>
               </div>
 
@@ -109,7 +112,10 @@
                 <div class="wave-block">
                   <div class="wave-stage" id="wave-stage" role="slider" tabindex="0" aria-label="Wiedergabeposition" aria-valuemin="0" aria-valuemax="60" aria-valuenow="14">
                     <canvas id="wave-canvas" width="520" height="84" aria-hidden="true"></canvas>
-                    <div class="marker-layer" id="marker-layer" aria-hidden="true"></div>
+                    <div class="marker-layer" id="marker-layer"></div>
+                    <div class="wave-hover" id="wave-hover" aria-hidden="true">
+                      <span class="wave-hover-tip" id="wave-hover-tip">00:00</span>
+                    </div>
                   </div>
                   <div class="time-row">
                     <span id="time-elapsed">00:14</span>
@@ -237,12 +243,16 @@
 
             <div class="flow-bridge" aria-hidden="true">
               <svg class="flow-arrow-h" viewBox="0 0 120 88">
-                <path d="M4 22 C48 22, 66 44, 112 44" />
-                <path d="M4 66 C48 66, 66 44, 112 44" />
-                <path d="M104 38 113 44 104 50" />
+                <path class="flow-track" d="M4 22 C48 22, 66 44, 112 44" />
+                <path class="flow-track" d="M4 66 C48 66, 66 44, 112 44" />
+                <path class="flow-pulse" d="M4 22 C48 22, 66 44, 112 44" />
+                <path class="flow-pulse flow-pulse-b" d="M4 66 C48 66, 66 44, 112 44" />
+                <path class="flow-head" d="M104 38 113 44 104 50" />
               </svg>
-              <svg class="flow-arrow-v" viewBox="0 0 40 44">
-                <path d="M20 2v36m0 0-6-6m6 6 6-6" />
+              <svg class="flow-arrow-v" viewBox="0 0 40 48">
+                <path class="flow-track" d="M20 2v40" />
+                <path class="flow-pulse" d="M20 2v40" />
+                <path class="flow-head" d="M14 36 20 42 26 36" />
               </svg>
               <span>Direktverbindung</span>
             </div>
