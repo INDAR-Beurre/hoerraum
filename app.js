@@ -3,7 +3,6 @@ const images = Array.from(document.querySelectorAll(".screen-image"));
 const panel = document.querySelector("#screen-panel");
 const current = document.querySelector("[data-current]");
 const viewer = document.querySelector(".screen-viewer");
-const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let selected = 0;
 
 function selectScreen(index, focus = false) {
@@ -17,7 +16,7 @@ function selectScreen(index, focus = false) {
   });
   images.forEach(image => image.classList.toggle("is-active", image.dataset.image === tab.dataset.screen));
   panel.setAttribute("aria-labelledby", tab.id);
-  current.textContent = String(selected + 1).padStart(2, "0");
+  current.textContent = String(selected + 1);
   if (focus) tab.focus();
 }
 
@@ -35,9 +34,11 @@ tabs.forEach((tab, index) => {
     }
   });
 });
+
 document.querySelectorAll("[data-direction]").forEach(button => {
   button.addEventListener("click", () => selectScreen(selected + Number(button.dataset.direction), true));
 });
+
 let startX = null;
 const canSwipe = matchMedia("(pointer: coarse)").matches;
 viewer.addEventListener("pointerdown", event => {
@@ -66,21 +67,7 @@ if (copyButton && copyStatus) {
       document.execCommand("copy");
     }
     copyButton.textContent = "Kopiert";
-    copyStatus.textContent = "Die Prüfsumme liegt in der Zwischenablage.";
+    copyStatus.textContent = "Prüfsumme kopiert.";
     setTimeout(() => { copyButton.textContent = "Kopieren"; copyStatus.textContent = ""; }, 2400);
-  });
-}
-
-if ("IntersectionObserver" in window && !motion.matches) {
-  const observer = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (!entry.isIntersecting) return;
-      entry.target.classList.add("is-visible");
-      observer.unobserve(entry.target);
-    });
-  }, { threshold: .12 });
-  document.querySelectorAll(".reveal").forEach(element => {
-    element.classList.add("reveal-ready");
-    observer.observe(element);
   });
 }

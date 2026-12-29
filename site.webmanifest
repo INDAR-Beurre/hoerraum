@@ -1,7 +1,7 @@
 {
   "name": "Hörraum",
   "short_name": "Hörraum",
-  "description": "Mehr Raum fürs Zuhören. Der ruhige Android-Player für Podcasts der F.A.Z.",
+  "description": "Android-App für F.A.Z.-Podcasts, FAZ+ und eigene RSS-Feeds.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#faf7fd",
