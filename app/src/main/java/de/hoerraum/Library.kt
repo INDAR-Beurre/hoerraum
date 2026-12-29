@@ -15,6 +15,7 @@ import androidx.media3.common.*
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import de.hoerraum.ai.deleteTranscript
+import de.hoerraum.glass.GlassLook
 import java.util.UUID
 import java.util.concurrent.Executor
 import kotlinx.coroutines.*
@@ -46,6 +47,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     private val downloads = Downloads(app)
     private val offlineChanges = Mutex()
     private var loaded = false
+    /** The saved playlist has been looked at. Before that, no current episode means nothing yet. */
+    var restored by mutableStateOf(false)
+        private set
     private var controller: MediaController? = null
     private val connection = MediaController.Builder(app,
         SessionToken(app, ComponentName(app, PlaybackService::class.java))).buildAsync()
@@ -85,7 +89,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     var night by mutableIntStateOf(prefs.getInt("night", 0))
         private set
-    var opacity by mutableFloatStateOf(prefs.getFloat("glass", 0.62f))
+    var glass by mutableStateOf(GlassLook().let { GlassLook.of(prefs.getBoolean("glass.liquid", it.liquid),
+        prefs.getFloat("glass.tint", prefs.getFloat("glass", it.tint)), prefs.getFloat("glass.bend", it.bend),
+        prefs.getFloat("glass.blur", it.blur), prefs.getFloat("glass.fringe", it.fringe)) })
         private set
     var speed by mutableFloatStateOf(prefs.getFloat("speed", 1f))
         private set
@@ -111,6 +117,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     private val episodeIndex by derivedStateOf { episodes.associateBy { it.id } }
     val current get() = find(currentId)
+    private val covers by derivedStateOf { shows.associate { it.name to it.art } }
+    fun showArt(name: String) = covers[name].orEmpty()
     var queue by mutableStateOf<List<String>>(store.ids("upnext"))
         private set
     var playing by mutableStateOf(false)
@@ -147,6 +155,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         }, Executor { viewModelScope.launch { it.run() } })
         viewModelScope.launch {
             CatalogRefresh.attach(this@Library)
+            // The largest file by far, and the first thing on screen: read it beside everything else.
+            val stored = async(Dispatchers.IO) { store.read() to store.files() }
             val directory = withContext(Dispatchers.IO) { restoreShows(prefs.getString("shows", null)) }
             directoryShows = directory
             subscriptions = restoreSubscriptions(prefs.getString("rss", null), directory)
@@ -155,7 +165,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                     store.cachedListing(show)?.let { show.name to it }
                 }.toMap()
             }
-            val (cache, localFiles) = withContext(Dispatchers.IO) { store.read() to store.files() }
+            val (cache, localFiles) = stored.await()
             downloadProgress = downloads.pendingIds().associateWith { WAITING }
             offline = localFiles
             episodes = (episodes + cache).distinctBy { it.id }
@@ -186,19 +196,21 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         val player = controller ?: return
         if (player.mediaItemCount == 0) {
             val playlist = store.ids("playlist").mapNotNull(::find).filter { it.audio.isNotBlank() }
-            val first = playlist.firstOrNull() ?: return
-            player.setMediaItems(playlist.map(::item), 0, progress(first.id))
+            val first = playlist.firstOrNull()
+            if (first != null) player.setMediaItems(playlist.map(::item), 0, progress(first.id))
         }
-        reflect(player)
+        if (player.mediaItemCount > 0) reflect(player)
+        restored = true
     }
 
     fun notice(message: String) = Toast.makeText(app, message, Toast.LENGTH_SHORT).show()
     fun find(id: String?) = id?.let { episodeIndex[it] }
     fun progress(id: String) = prefs.getLong("time.$id", 0L)
     fun done(id: String) = prefs.getBoolean("done.$id", false)
-    fun isHeard(id: String): Boolean {
+    fun isHeard(id: String, page: String = ""): Boolean {
         heardVersion
-        return resolveHeard(id, done(id), heard, unheard, olderIds, autoHeard)
+        val started = progress(id) > STARTED_MS || page.isNotEmpty() && plusPosition(page) > STARTED_MS
+        return resolveHeard(id, done(id), heard, unheard, olderIds, autoHeard, started)
     }
     fun byId(ids: Collection<String>) = ids.mapNotNull(::find)
     suspend fun captions(ep: Episode) = withContext(Dispatchers.IO) { store.captions(ep) }
@@ -542,9 +554,19 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         prefs.edit().putInt("night", choice).apply()
     }
 
-    fun glass(value: Float) {
-        opacity = value
-        prefs.edit().putFloat("glass", value).apply()
+    /** [keep] is false while a slider is still moving, so a drag is written once. */
+    fun changeGlass(value: GlassLook, keep: Boolean = true) {
+        glass = value
+        if (keep) prefs.edit().putBoolean("glass.liquid", value.liquid).putFloat("glass.tint", value.tint)
+            .putFloat("glass.bend", value.bend).putFloat("glass.blur", value.blur).putFloat("glass.fringe", value.fringe).apply()
+    }
+
+    var accent by mutableStateOf(prefs.getString("accent", null).orEmpty())
+        private set
+
+    fun chooseAccent(id: String) {
+        accent = id
+        prefs.edit().putString("accent", id).apply()
     }
 
     private fun item(ep: Episode): MediaItem {
@@ -579,14 +601,21 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         notice(playbackError!!)
     }
 
-    fun play(ep: Episode, offset: Long? = null) {
-        if (ep.audio.isBlank()) return
-        val player = controller ?: return notice("Der Player startet noch. Bitte gleich erneut versuchen.")
+    /** False when nothing could be started, so no player opens for it. */
+    fun play(ep: Episode, offset: Long? = null): Boolean {
+        if (ep.audio.isBlank()) return false
+        val player = controller ?: run {
+            notice("Der Player startet noch. Bitte gleich erneut versuchen.")
+            return false
+        }
         playbackError = null
         if (ep.id != currentId || player.playbackState == Player.STATE_IDLE || player.playerError != null) {
             val start = offset ?: if (ep.id == currentId) position else progress(ep.id)
-            val next = if (queue.isEmpty() && ep.id != currentId && autoQueue)
-                suggestedNext(ep, episodes, ::isHeard) else byId(queue - ep.id)
+            // Another episode brings its own suggestions. What the listener queued stays.
+            val own = if (ep.id == currentId || ep.id in suggested) queue - ep.id else queue.filter { it != ep.id && it !in suggested }
+            val next = if (own.isEmpty() && ep.id != currentId && autoQueue)
+                suggestedNext(ep, episodes, ::isHeard).also { found -> suggested = found.mapTo(hashSetOf()) { it.id } }
+                else byId(own).also { suggested = suggested intersect own.toSet() }
             val group = listOf(ep) + next
             player.setMediaItems(group.map(::item), 0, start)
         } else if (offset != null || player.playbackState == Player.STATE_ENDED) {
@@ -595,6 +624,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         player.prepare()
         player.play()
         reflect(player)
+        return true
     }
 
     fun toggle(ep: Episode) {
@@ -629,9 +659,10 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun enqueue(ep: Episode) {
         if (currentId == ep.id || ep.audio.isEmpty()) return
         if (ep.id in queue) { removeQueue(ep.id); return }
-        queue = queue + ep.id
+        val at = ownPlace(queue, suggested)
+        queue = queue.toMutableList().apply { add(at, ep.id) }
         store.save("upnext", queue)
-        if (currentId != null) controller?.addMediaItem(item(ep))
+        controller?.takeIf { currentId != null }?.let { it.addMediaItem(it.currentMediaItemIndex + 1 + at, item(ep)) }
     }
 
     fun removeQueue(id: String) {
@@ -642,16 +673,36 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         controller?.takeIf { currentId != null }?.let { it.removeMediaItem(it.currentMediaItemIndex + index + 1) }
     }
 
-    fun moveUp(id: String) {
+    /** Puts [id] in front of [before], or at the end. Named by neighbour, because a list on screen can leave out unknown ids. */
+    fun moveQueue(id: String, before: String?) {
         val at = queue.indexOf(id)
-        if (at < 1) return
-        queue = queue.toMutableList().apply { add(at - 1, removeAt(at)) }
+        if (at < 0 || id == before) return
+        val rest = queue - id
+        val target = before?.let(rest::indexOf)?.takeIf { it >= 0 } ?: rest.size
+        suggested = suggested - id
+        if (at == target) return
+        queue = rest.toMutableList().apply { add(target, id) }
         store.save("upnext", queue)
         controller?.takeIf { currentId != null }?.let {
-            val index = it.currentMediaItemIndex + 1 + at
-            it.moveMediaItem(index, index - 1)
+            val first = it.currentMediaItemIndex + 1
+            it.moveMediaItem(first + at, first + target)
         }
     }
+
+    fun clearQueue() {
+        if (queue.isEmpty()) return
+        val count = queue.size
+        queue = emptyList()
+        store.save("upnext", queue)
+        controller?.takeIf { currentId != null }?.let {
+            val first = it.currentMediaItemIndex + 1
+            it.removeMediaItems(first, minOf(first + count, it.mediaItemCount))
+        }
+    }
+
+    /** Queued by the app to keep playing, not by the listener. Only the ids still in the queue matter. */
+    private var suggested: Set<String> = store.ids("suggested").toSet()
+        set(value) { if (field != value) { field = value; store.save("suggested", value) } }
 
     private suspend fun observeDownloads() {
         var finished: Set<UUID>? = null

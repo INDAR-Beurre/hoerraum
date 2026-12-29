@@ -33,6 +33,13 @@ class PublisherKeepAliveService : Service() {
                 override fun onPause() { owner?.request(false) }
                 override fun onPlay() { owner?.request(true) }
                 override fun onSeekTo(pos: Long) { owner?.seek(pos) }
+                override fun onRewind() { owner?.skip(-10_000) }
+                override fun onFastForward() { owner?.skip(30_000) }
+                override fun onSkipToPrevious() { owner?.skip(-10_000) }
+                override fun onSkipToNext() { owner?.skip(30_000) }
+                override fun onCustomAction(action: String, extras: android.os.Bundle?) {
+                    if (action == BACK) owner?.skip(-10_000) else if (action == FORWARD) owner?.skip(30_000)
+                }
                 override fun onStop() { owner?.request(false) }
             })
         }
@@ -44,7 +51,7 @@ class PublisherKeepAliveService : Service() {
         val current = owner
         val ep = current?.episode
         val notification = Notification.Builder(this, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(ep?.title ?: "FAZ+")
             .setContentText(ep?.show ?: "Hörraum")
             .setContentIntent(media.controller.sessionActivity)
@@ -72,6 +79,12 @@ class PublisherKeepAliveService : Service() {
         val seek = if (session.durationMs > 0) PlaybackState.ACTION_SEEK_TO else 0L
         media.setPlaybackState(PlaybackState.Builder()
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or seek)
+            .apply {
+                if (session.durationMs > 0) {
+                    addCustomAction(BACK, "10 Sekunden zurück", androidx.media3.session.R.drawable.media3_icon_skip_back_10)
+                    addCustomAction(FORWARD, "30 Sekunden vor", androidx.media3.session.R.drawable.media3_icon_skip_forward_30)
+                }
+            }
             .setState(if (active) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                 if (session.durationMs > 0) session.positionMs else PlaybackState.PLAYBACK_POSITION_UNKNOWN,
                 if (active) session.rate else 0f)
@@ -89,6 +102,8 @@ class PublisherKeepAliveService : Service() {
     }
 
     companion object {
+        private const val BACK = "back"
+        private const val FORWARD = "forward"
         private const val CHANNEL = "faz_plus_playback"
         private const val ID = 4101
         // All access runs on the main thread. The session holds no View or Activity.

@@ -1,13 +1,22 @@
 package de.hoerraum
 
-import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.unit.Dp
+import de.hoerraum.glass.GlassSource
+import de.hoerraum.glass.LocalGlassSource
+import de.hoerraum.glass.glassSource
+import de.hoerraum.ui.GlassTransport
+import de.hoerraum.ui.TransportHeight
+import de.hoerraum.ui.GlassSlider
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.gestures.Orientation
-import androidx.compose.foundation.gestures.draggable
-import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -16,211 +25,199 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.GlassIconButton
 import de.hoerraum.glass.LiquidSheet
+import de.hoerraum.glass.SheetSize
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import de.hoerraum.ui.rememberAcknowledgement
 import android.os.SystemClock
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import de.hoerraum.ui.SmoothShape
 
-// Only the cover moves. The title and transport controls keep their touch targets.
+/**
+ * The cover with the transport over its lower edge, the one place in the player where the glass has
+ * something to bend. The cover and the page colours behind it are what the glass looks through.
+ */
 @Composable
-internal fun PlayerCover(art: String, show: String, side: Int, playing: Boolean) {
-    val scale = animateFloatAsState(if (playing) 1f else .91f,
+internal fun CoverStage(art: String, show: String, side: Int, playing: Boolean, stage: PlayerStage, wash: CoverWash,
+    transport: @Composable () -> Unit) {
+    val scale = animateFloatAsState(if (playing) 1f else .93f,
         spring(dampingRatio = .79f, stiffness = 360f), label = "cover")
-    androidx.compose.animation.Crossfade(art to show, label = "Cover") { (url, name) ->
-        Artwork(url, name, side, 26, Modifier.graphicsLayer {
-            scaleX = scale.value
-            scaleY = scaleX
-            shadowElevation = ((scale.value - .91f) * 130f).coerceAtLeast(0f).dp.toPx()
-            shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
-        })
-    }
-}
-
-@Composable
-internal fun PlayerSurface(minimize: () -> Unit, content: @Composable (Modifier) -> Unit) {
-    val density = LocalDensity.current
-    var distance by remember { mutableFloatStateOf(0f) }
-    val drag = rememberDraggableState { distance = (distance + it).coerceAtLeast(0f) }
-    val returning = remember { Animatable(0f) }
-    val offset = Modifier.graphicsLayer {
-        val pull = distance + returning.value
-        translationY = pull / (1f + pull / 180.dp.toPx())
-        val progress = (pull / 160.dp.toPx()).coerceIn(0f, 1f)
-        scaleX = 1f - .065f * progress
-        scaleY = scaleX
-        if (progress > .001f) {
-            shape = androidx.compose.foundation.shape.RoundedCornerShape((progress * 32).dp)
-            clip = true
-        } else clip = false
-    }
-    // Drag from the header only, leaving vertical scrolling and slider gestures independent.
-    val handle = Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { velocity ->
-        val release = distance
-        if (release > with(density) { 84.dp.toPx() } || velocity > 1200 * density.density) {
-            minimize()
-        } else {
-            returning.snapTo(release)
-            distance = 0f
-            returning.animateTo(0f, spring(dampingRatio = .9f, stiffness = 520f))
+    val source = remember { GlassSource() }
+    val ground = ink.background
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxWidth().padding(bottom = TransportHeight / 2).onGloballyPositioned { place[0] = it }
+            // While the player opens or folds, the travelling copy stands in for this one.
+            .glassSource(source, { stage.covering }) {
+                val page = stage.pageSize ?: return@glassSource drawRect(ground)
+                val at = place[0]?.let(stage::onPage) ?: Offset.Zero
+                translate(-at.x, -at.y) { drawWash(wash, ground, Size(page.width.toFloat(), page.height.toFloat())) }
+            }.padding(horizontal = 4.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
+            Box(Modifier.graphicsLayer {
+                scaleX = scale.value
+                scaleY = scaleX
+            }.onSizeChanged { stage.coverMeasured(it.width) }.onGloballyPositioned(stage::coverAt)) {
+                androidx.compose.animation.Crossfade(art to show, label = "Cover") { (url, name) ->
+                    Artwork(url, name, side, CoverRadius, Modifier.graphicsLayer {
+                        shadowElevation = coverShadow(scale.value).toPx()
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(CoverRadius.dp)
+                    })
+                }
+            }
         }
-    })
-    Box(Modifier.fillMaxSize().then(offset)) { content(handle) }
-}
-
-@Composable
-internal fun TransportToggle(playing: Boolean, click: () -> Unit) {
-    val pulse = remember { Animatable(1f) }
-    var previous by remember { mutableStateOf(playing) }
-    LaunchedEffect(playing) {
-        if (previous != playing) {
-            previous = playing
-            pulse.snapTo(.86f)
-            pulse.animateTo(1f, spring(dampingRatio = .57f, stiffness = 590f))
+        CompositionLocalProvider(LocalGlassSource provides source) {
+            Box(Modifier.align(Alignment.BottomCenter)) { transport() }
         }
     }
-    GlassIconButton(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-        if (playing) "Pausieren" else "Abspielen", Modifier.graphicsLayer {
-            scaleX = pulse.value
-            scaleY = scaleX
-        }, size = 86.dp, iconSize = 48.dp, tint = ink.primary.copy(.9f), iconColor = ink.onPrimary,
-        onClick = click)
 }
 
 @Composable
-internal fun PublisherControls(lib: Library, session: PublisherSession, handle: Modifier) {
+internal fun PublisherControls(lib: Library, session: PublisherSession, stage: PlayerStage, handle: Modifier, wash: CoverWash) {
     val episode = session.episode ?: return
     val saved = episode.page in lib.links
     val response = rememberAcknowledgement(saved)
     val feed = remember(episode, lib.episodes) { matchingFeedEpisode(episode, lib.episodes) }
     val transcript = remember(episode, lib.episodes) { matchingTranscript(episode, lib.episodes) }
-    var reading by remember(episode) { mutableStateOf(false) }
-    var notes by remember(episode) { mutableStateOf(false) }
-    Surface(Modifier.fillMaxSize(), color = ink.background) {
+    Box(Modifier.fillMaxSize().then(if (session.sheet != null) Modifier.clearAndSetSemantics { } else Modifier)) {
         Column(Modifier.systemBarsPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(handle.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren") { session.showControls = false }
-                Text(episode.show.ifBlank { "FAZ+" }, Modifier.weight(1f).padding(horizontal = 10.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis, style = type.titleSmall)
+            PlayerBar(handle, { session.showControls = false }) {
                 GlassIconButton(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                     if (saved) "Von Merkliste entfernen" else "FAZ+ merken",
-                    Modifier.graphicsLayer { scaleX = response; scaleY = response },
-                    selected = saved) { lib.toggleLink(episode) }
+                    Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX },
+                    size = 40.dp, width = 56.dp, selected = saved) { lib.toggleLink(episode) }
             }
-            PublisherBody(session, episode, transcript != null, { reading = true }) {
-                if (feed != null) {
-                    DownloadButton(lib, feed, publicEdition = true)
-                    if (feed.showNotes.isNotBlank()) TextButton(onClick = { notes = true }) { Text("Shownotes") }
-                }
-            }
+            PublisherBody(lib, session, episode, stage, wash, feed, transcript != null)
         }
     }
-    LiquidSheet(notes, { notes = false }, "Shownotes · RSS", expanded = true) {
-        if (feed != null) ShowNotes(lib, feed, if (session.durationMs > 0) session::seek else null)
-    }
-    LiquidSheet(reading, { reading = false }, "Transkript", expanded = true) {
-        if (transcript != null) PublisherTranscript(lib, transcript, session.positionMs, session::seek, session)
-        else Note(Icons.Rounded.Subtitles, "Kein Transkript für diese Folge")
-    }
-}
-
-@Composable
-private fun PublisherBody(session: PublisherSession, episode: PublisherEpisode,
-    hasTranscript: Boolean, read: () -> Unit, extras: @Composable () -> Unit) {
-    BoxWithConstraints(Modifier.widthIn(max = 520.dp).fillMaxSize()) {
-        val side = minOf(maxWidth * .74f, maxHeight * .37f, 340.dp).value.toInt().coerceAtLeast(120)
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
-            .padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceEvenly) {
-            PlayerCover(episode.art, episode.show, side, session.playing)
-            Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                Text("FAZ+", color = ink.primary, style = type.labelLarge)
-                Text(episode.title, style = type.titleLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
-            }
-            if (session.durationMs > 0) PublisherTimeline(session)
-            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically) {
-                if (session.durationMs > 0) de.hoerraum.ui.SeekResponseButton(Icons.Rounded.Replay10,
-                    "10 Sekunden zurück", -42f) { session.skip(-10_000) }
-                TransportToggle(session.playing) { session.request(!session.playing) }
-                if (session.durationMs > 0) de.hoerraum.ui.SeekResponseButton(Icons.Rounded.Forward30,
-                    "30 Sekunden vor", 42f) { session.skip(30_000) }
-            }
-            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { session.showTools = !session.showTools }) {
-                    Text(rateLabel(session.rate), style = type.titleMedium)
-                }
-                if (hasTranscript) TextButton(onClick = read) {
-                    Icon(Icons.Rounded.Subtitles, null, Modifier.size(20.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Transkript")
-                }
-                PlayerMenu(session)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) { extras() }
-            androidx.compose.animation.AnimatedVisibility(session.showTools,
-                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
-                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()) {
-                Column(Modifier.fillMaxWidth()) {
-                    val rates = listOf(.75f, 1f, 1.25f, 1.5f, 2f)
-                    Options(rates.map(::rateLabel), rates.indexOf(session.rate).coerceAtLeast(0)) { index ->
-                        session.requestRate(rates[index])
-                    }
-                    if (!session.rateAvailable) Text("Diese FAZ-Seite erlaubt keine Geschwindigkeitsänderung.",
-                        style = type.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
-                }
+    var last by remember { mutableStateOf(PublisherSheet.Speed) }
+    session.sheet?.let { open -> SideEffect { last = open } }
+    val sheet = session.sheet ?: last
+    val close = { session.sheet = null }
+    LiquidSheet(session.sheet != null, close, sheet.title,
+        if (sheet == PublisherSheet.Speed || sheet == PublisherSheet.Timer) SheetSize.Fit else SheetSize.Large) {
+        when (sheet) {
+            PublisherSheet.Notes -> if (feed != null) ShowNotes(lib, feed, if (session.durationMs > 0) session::seek else null)
+            PublisherSheet.Transcript -> if (transcript != null) PublisherTranscript(lib, transcript, session.positionMs, session::seek, session)
+            PublisherSheet.Speed -> PublisherSpeed(session)
+            PublisherSheet.Timer -> TimerChoices(session.sleepUntil, null, { session.sleepUntil += it * 60_000L }) { minutes ->
+                session.sleepUntil = if (minutes == 0) 0L else SystemClock.elapsedRealtime() + minutes * 60_000L
+                close()
             }
         }
     }
 }
 
 @Composable
-private fun PlayerMenu(session: PublisherSession) {
-    var expanded by remember { mutableStateOf(false) }
-    val timer = session.sleepUntil > 0
-    Box {
-        Action(if (timer) Icons.Rounded.Bedtime else Icons.Rounded.MoreHoriz, "Weitere Optionen",
-            if (timer) ink.primary else ink.onSurface) { expanded = true }
-        DropdownMenu(expanded, { expanded = false }) {
-            if (session.durationMs > 0) DropdownMenuItem(
-                text = { Text("Von vorn beginnen") },
-                leadingIcon = { Icon(Icons.Rounded.Refresh, null) },
-                onClick = { session.seek(0); expanded = false })
-            if (timer) DropdownMenuItem(
-                text = { Text("Timer ausschalten") },
-                leadingIcon = { Icon(Icons.Rounded.Close, null) },
-                onClick = { session.sleepUntil = 0; expanded = false })
-            for (minutes in listOf(15, 30, 60)) {
-                DropdownMenuItem(text = { Text("In $minutes Min. pausieren") },
-                    leadingIcon = { Icon(Icons.Rounded.Bedtime, null) },
-                    onClick = {
-                        session.sleepUntil = SystemClock.elapsedRealtime() + minutes * 60_000L
-                        expanded = false
-                    })
+private fun PublisherBody(lib: Library, session: PublisherSession, episode: PublisherEpisode, stage: PlayerStage, wash: CoverWash,
+    feed: Episode?, hasTranscript: Boolean) {
+    PlayerLayout(Modifier, { side ->
+        CoverStage(episode.art, episode.show, side, session.playing, stage, wash) {
+            GlassTransport(session.playing, session.preparing, session.durationMs > 0, { session.request(!session.playing) },
+                { session.skip(-10_000) }, { session.skip(30_000) })
+        }
+    }) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+            Text(episode.title, style = type.titleLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
+            Text(fields("FAZ+", episode.show), Modifier.padding(top = 4.dp), color = ink.primary, style = type.titleSmall)
+        }
+        if (session.durationMs > 0) PublisherTimeline(session)
+        Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            ToolRow {
+                Tool({ session.sheet = PublisherSheet.Speed }, "Geschwindigkeit " + rateLabel(session.rate), active = session.rate != 1f) {
+                    Text(rateLabel(session.rate), style = type.titleMedium, maxLines = 1, softWrap = false)
+                }
+                if (session.durationMs > 0) Tool({ session.seek(0) }, "Von vorn beginnen") { Icon(Icons.Rounded.Refresh, null) }
+                TimerTool(session.sleepUntil) { session.sheet = PublisherSheet.Timer }
+                if (feed != null) DownloadButton(lib, feed, publicEdition = true)
+            }
+            val notes = feed != null && feed.showNotes.isNotBlank()
+            if (notes || hasTranscript) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (notes) PageButton("Shownotes", Icons.Rounded.Info, Modifier.weight(1f)) { session.sheet = PublisherSheet.Notes }
+                if (hasTranscript) PageButton("Transkript", Icons.Rounded.Subtitles, Modifier.weight(1f)) { session.sheet = PublisherSheet.Transcript }
             }
         }
     }
 }
 
+internal enum class PublisherSheet(val title: String) { Notes("Shownotes"), Transcript("Transkript"), Speed("Geschwindigkeit"), Timer("Schlaftimer") }
+
+/** The small controls of both players, on one quiet strip. */
 @Composable
-private fun PublisherTimeline(session: PublisherSession) {
-    var drag by remember { mutableStateOf<Float?>(null) }
-    val duration = session.durationMs.coerceAtLeast(1)
-    val ratio = drag ?: (session.positionMs.toFloat() / duration).coerceIn(0f, 1f)
-    val position = drag?.let { (it * duration).toLong() } ?: session.positionMs
-    Column {
-        de.hoerraum.ui.GlassSlider(ratio, { drag = it }, "Abspielposition", onFinished = {
-            drag?.let { session.seek((it * duration).toLong()) }
+internal fun ToolRow(content: @Composable RowScope.() -> Unit) =
+    Row(Modifier.fillMaxWidth().clip(SmoothShape(22.dp)).background(ink.onSurface.copy(alpha = .05f))
+        .padding(horizontal = 6.dp, vertical = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, content = content)
+
+@Composable
+private fun PublisherTimeline(session: PublisherSession) =
+    SeekRow({ session.positionMs }, session.durationMs, session) { session.seek(it) }
+
+/** The glass slider with the time gone and the time left. The handle follows the finger until it is let go. */
+@Composable
+internal fun SeekRow(position: () -> Long, durationMs: Long, key: Any, seek: (Long) -> Unit) {
+    var drag by remember(key) { mutableStateOf<Float?>(null) }
+    // Read here, so a tick of the clock redraws this row and not the whole page.
+    val positionMs = position()
+    val total = durationMs.coerceAtLeast(1)
+    val ratio = drag ?: (positionMs.toFloat() / total).coerceIn(0f, 1f)
+    val at = drag?.let { (it * total).toLong() } ?: positionMs
+    val latest by rememberUpdatedState(seek)
+    val length by rememberUpdatedState(total)
+    Column(Modifier.fillMaxWidth()) {
+        GlassSlider(ratio, { drag = it }, "Abspielposition", onFinished = {
+            drag?.let { latest((it * length).toLong()) }
             drag = null
         })
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(clock(position), style = type.labelMedium, color = ink.onSurfaceVariant)
-            Text("−" + clock(duration - position), style = type.labelMedium, color = ink.onSurfaceVariant)
+            val figures = type.labelMedium.copy(fontFeatureSettings = "tnum")
+            Text(clock(at), style = figures, color = ink.onSurfaceVariant)
+            Text("−" + clock(total - at), style = figures, color = ink.onSurfaceVariant)
         }
+    }
+}
+
+/** The cover above everything else, or beside it on a phone held sideways. */
+@Composable
+internal fun PlayerLayout(modifier: Modifier, cover: @Composable (Int) -> Unit, rest: @Composable ColumnScope.() -> Unit) {
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val height = maxHeight
+        if (maxWidth >= 620.dp && height < 430.dp) {
+            Row(Modifier.widthIn(max = 920.dp).fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                // As wide as the transport with a key pressed, so nothing reaches over the edge.
+                Box(Modifier.width(288.dp).padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
+                    cover((height - TransportHeight / 2 - 44.dp).value.toInt().coerceIn(120, 300))
+                }
+                Spacer(Modifier.width(20.dp))
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).heightIn(min = height).padding(bottom = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, content = rest)
+            }
+        } else {
+            val side = coverSide(minOf(maxWidth, 520.dp), height)
+            Column(Modifier.widthIn(max = 520.dp).fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = height)
+                .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 14.dp),
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
+                cover(side)
+                rest()
+            }
+        }
+    }
+}
+
+internal fun coverSide(width: Dp, height: Dp) =
+    minOf(width - 48.dp, height * .47f, 420.dp).value.toInt().coerceAtLeast(150)
+
+/** Two wide glass keys and a grip between them. The whole bar pulls the player down. */
+@Composable
+internal fun PlayerBar(handle: Modifier, minimize: () -> Unit, trailing: @Composable () -> Unit) {
+    Box(handle.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren", size = 40.dp, width = 56.dp, onClick = minimize)
+        Box(Modifier.align(Alignment.Center).size(36.dp, 4.dp)
+            .background(ink.onSurface.copy(alpha = .22f), CircleShape))
+        Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }

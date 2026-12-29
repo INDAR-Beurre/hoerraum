@@ -14,7 +14,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -84,7 +87,12 @@ fun SwipeRow(
         }
     }
 
-    Box(modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).pointerInput(key, enabled) {
+    // Which side is open. The distance itself is only read while drawing.
+    val side by remember(key) { derivedStateOf { if (offset > 0f) 1 else if (offset < 0f) -1 else 0 } }
+    Box(modifier.fillMaxWidth().graphicsLayer {
+        clip = side != 0
+        shape = RowShape
+    }.pointerInput(key, enabled) {
         if (!enabled) return@pointerInput
         detectHorizontalDragGestures(
             onDragStart = {
@@ -109,43 +117,46 @@ fun SwipeRow(
             }
         )
     }) {
-        val visual = if (offset > 0f) startVisual else endVisual
-        if (offset != 0f && visual != null) {
-            val reverse = offset < 0f
-            val reveal = abs(offset)
-            val pop = animateFloatAsState(if (passed) 1f else 0f, spring(.52f, 530f), label = "Wischschwelle")
-            // Draw the reveal at the row's actual height, without remeasuring text on each drag.
-            Canvas(Modifier.matchParentSize()) {
-                val left = if (reverse) size.width - reveal else 0f
-                drawRoundRect(visual.background, androidx.compose.ui.geometry.Offset(left, 0f),
-                    androidx.compose.ui.geometry.Size(reveal, size.height),
-                    androidx.compose.ui.geometry.CornerRadius(12.dp.toPx()), alpha = .72f + .28f * pop.value.coerceIn(0f, 1f))
-            }
-            Row(Modifier.align(if (reverse) Alignment.CenterEnd else Alignment.CenterStart)
-                .width(132.dp).padding(horizontal = 10.dp).graphicsLayer {
-                    val sign = if (reverse) -1 else 1
-                    translationX = sign * (reveal - maximum) * .32f
-                    alpha = ((reveal / threshold - .25f) * 2f).coerceIn(0f, 1f)
-                }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
-                val icon: @Composable () -> Unit = {
-                    Icon(visual.icon, null, tint = visual.foreground, modifier = Modifier.size(22.dp).graphicsLayer {
-                        scaleX = .76f + .36f * pop.value
-                        scaleY = scaleX
-                        rotationZ = (if (reverse) 1f else -1f) * 26f * (1f - pop.value)
-                    })
-                }
-                if (!reverse) icon()
-                Text(visual.label, color = visual.foreground, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f, fill = false).padding(horizontal = 6.dp)
-                        .graphicsLayer { alpha = ((reveal - threshold) / (maximum - threshold)).coerceIn(0f, 1f) })
-                if (reverse) icon()
-            }
-        }
+        val visual = if (side > 0) startVisual else endVisual
+        if (side != 0 && visual != null) SwipeReveal(visual, side < 0, { abs(offset) }, passed, threshold, maximum)
         Box(Modifier.graphicsLayer {
             translationX = offset
             scaleX = 1f - .022f * abs(offset) / maximum
             scaleY = 1f - .05f * abs(offset) / maximum
         }) { content() }
+    }
+}
+
+private val RowShape = RoundedCornerShape(12.dp)
+
+@Composable
+private fun BoxScope.SwipeReveal(visual: SwipeVisual, reverse: Boolean, distance: () -> Float,
+    passed: Boolean, threshold: Float, maximum: Float) {
+    val pop = animateFloatAsState(if (passed) 1f else 0f, spring(.52f, 530f), label = "Wischschwelle")
+    // Draw the reveal at the row's actual height, without remeasuring text on each drag.
+    Canvas(Modifier.matchParentSize()) {
+        val reveal = distance()
+        drawRoundRect(visual.background, Offset(if (reverse) size.width - reveal else 0f, 0f),
+            Size(reveal, size.height), CornerRadius(12.dp.toPx()), alpha = .72f + .28f * pop.value.coerceIn(0f, 1f))
+    }
+    Row(Modifier.align(if (reverse) Alignment.CenterEnd else Alignment.CenterStart)
+        .width(132.dp).padding(horizontal = 10.dp).graphicsLayer {
+            val reveal = distance()
+            translationX = (if (reverse) -1 else 1) * (reveal - maximum) * .32f
+            alpha = ((reveal / threshold - .25f) * 2f).coerceIn(0f, 1f)
+        }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        val icon: @Composable () -> Unit = {
+            Icon(visual.icon, null, tint = visual.foreground, modifier = Modifier.size(22.dp).graphicsLayer {
+                scaleX = .76f + .36f * pop.value
+                scaleY = scaleX
+                rotationZ = (if (reverse) 1f else -1f) * 26f * (1f - pop.value)
+            })
+        }
+        if (!reverse) icon()
+        Text(visual.label, color = visual.foreground, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f, fill = false).padding(horizontal = 6.dp)
+                .graphicsLayer { alpha = ((distance() - threshold) / (maximum - threshold)).coerceIn(0f, 1f) })
+        if (reverse) icon()
     }
 }

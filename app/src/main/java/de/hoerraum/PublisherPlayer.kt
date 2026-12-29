@@ -18,6 +18,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -77,7 +78,7 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
         rateAvailable = accepted
         rateRequest = null
     }
-    var showTools by mutableStateOf(false)
+    internal var sheet by mutableStateOf<PublisherSheet?>(null)
     var sleepUntil by mutableLongStateOf(0L)
     fun seek(ms: Long) {
         if (!playable || !started || durationMs <= 0) return
@@ -114,6 +115,7 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
         } else expand()
     }
     fun expand() {
+        sheet = null
         showControls = false
         preparing = false
         minimized = false
@@ -159,9 +161,9 @@ private fun publisherState(page: String, command: String, seek: Long? = null, sp
 """.trimIndent()
 
 @Composable
-fun PublisherMiniPlayer(session: PublisherSession, close: () -> Unit) {
+internal fun PublisherMiniPlayer(session: PublisherSession, dock: Modifier, close: () -> Unit) {
     val ep = session.episode ?: return
-    Row(Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp)
+    Row(Modifier.miniPlayer().then(dock).liquidTug(maxX = 10.dp, maxY = 6.dp)
         .liquidGlass(32.dp, glassTint()).clip(RoundedCornerShape(32.dp))
         .clickable(enabled = !session.preparing) { session.showControls = true }
         .padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
@@ -391,7 +393,8 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                 }
             } else key(retry) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    AndroidView(modifier = Modifier.fillMaxSize(), factory = { activity ->
+                    // Until its first frame a WebView fills whatever it may draw on, which without a clip is the window.
+                    AndroidView(modifier = Modifier.fillMaxSize().clipToBounds(), factory = { activity ->
                         WebView.setWebContentsDebuggingEnabled(false)
                         WebView(activity).apply {
                             settings.apply {

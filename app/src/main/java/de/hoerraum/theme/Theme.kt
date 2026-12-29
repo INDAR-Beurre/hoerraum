@@ -19,6 +19,13 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.getValue
+import com.materialkolor.PaletteStyle
+import com.materialkolor.rememberDynamicColorScheme
 import de.hoerraum.R
 import android.os.Build
 
@@ -86,8 +93,13 @@ private val Jakarta = FontFamily(
 )
 
 private val Type = Typography().let { base ->
-    fun TextStyle.jakarta(weight: FontWeight? = null) =
-        copy(fontFamily = Jakarta, fontWeight = weight ?: fontWeight)
+    // Jakarta is drawn wider than Roboto, so Material's added spacing would pull words apart.
+    fun TextStyle.jakarta(weight: FontWeight? = null) = copy(fontFamily = Jakarta, fontWeight = weight ?: fontWeight,
+        letterSpacing = when {
+            fontSize.value >= 28f -> (-.022).em
+            fontSize.value >= 20f -> (-.012).em
+            else -> 0.em
+        })
     Typography(
         displayLarge = base.displayLarge.jakarta(FontWeight.Bold),
         displayMedium = base.displayMedium.jakarta(FontWeight.Bold),
@@ -107,23 +119,51 @@ private val Type = Typography().let { base ->
     )
 }
 
-/** [dynamic] takes the colours from the wallpaper (Material You, Android 12+). */
+/** The accents to choose from. An empty id is Hörraum's own violet; "wallpaper" follows Android 12+. */
+internal const val Wallpaper = "wallpaper"
+internal val accents: List<Pair<String, Color>> = listOf(
+    "" to Color(0xFF6B35D8),
+    Wallpaper to Color.Unspecified,
+    "blue" to Color(0xFF3F6FD8),
+    "teal" to Color(0xFF009688),
+    "green" to Color(0xFF4CAF50),
+    "amber" to Color(0xFFFFC107),
+    "coral" to Color(0xFFFF7043),
+    "pink" to Color(0xFFE91E63),
+).filter { it.first != Wallpaper || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
+
 @Composable
-fun MaterialGlassTheme(dark: Boolean, dynamic: Boolean = false, content: @Composable () -> Unit) {
+fun HoerraumTheme(dark: Boolean, accent: String = "", content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val colors = if (dynamic && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        if (dark) dynamicDarkColorScheme(context)
-        // White cards on a tinted page, as in the fixed scheme.
-        else dynamicLightColorScheme(context).let {
-            it.copy(background = it.surfaceContainer, surfaceContainer = it.surfaceContainerLowest)
-        }
-    } else {
-        if (dark) Dark else Light
+    val seed = accents.firstOrNull { it.first == accent }?.second ?: Color.Unspecified
+    val target = when {
+        accent == Wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
+            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        accent.isNotEmpty() && seed != Color.Unspecified ->
+            rememberDynamicColorScheme(seedColor = seed, isDark = dark, style = PaletteStyle.TonalSpot)
+        else -> if (dark) Dark else Light
     }
     MaterialExpressiveTheme(
-        colorScheme = colors,
+        colorScheme = target.animated(),
         motionScheme = MotionScheme.expressive(),
         typography = Type,
         content = content
+    )
+}
+
+/** Fades every colour the app uses, so switching light, dark or accent never flashes. */
+@Composable
+private fun ColorScheme.animated(): ColorScheme {
+    @Composable
+    fun Color.fade(): Color { val now by animateColorAsState(this, tween(320), label = "Farbe"); return now }
+    return copy(
+        primary = primary.fade(), onPrimary = onPrimary.fade(),
+        primaryContainer = primaryContainer.fade(), onPrimaryContainer = onPrimaryContainer.fade(),
+        secondaryContainer = secondaryContainer.fade(), onSecondaryContainer = onSecondaryContainer.fade(),
+        background = background.fade(), onBackground = onBackground.fade(),
+        surface = surface.fade(), onSurface = onSurface.fade(), onSurfaceVariant = onSurfaceVariant.fade(),
+        surfaceContainerLowest = surfaceContainerLowest.fade(), surfaceContainerLow = surfaceContainerLow.fade(),
+        surfaceContainer = surfaceContainer.fade(), surfaceContainerHigh = surfaceContainerHigh.fade(),
+        surfaceContainerHighest = surfaceContainerHighest.fade(), outlineVariant = outlineVariant.fade()
     )
 }

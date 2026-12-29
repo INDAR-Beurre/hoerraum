@@ -2,7 +2,20 @@ package de.hoerraum
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
+import de.hoerraum.ui.SmoothShape
+import de.hoerraum.ui.tactile
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -15,139 +28,138 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.hoerraum.glass.*
-import de.hoerraum.ui.GlassSlider
+import de.hoerraum.ui.GlassTransport
 import android.os.SystemClock
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import kotlinx.coroutines.delay
 
 @Composable
-fun PlayerPage(lib: Library, nav: Pages, ep: Episode, handle: Modifier) {
-    val bg = ink.background
-    val current = ep.id in lib.saved
-    val readerOpen = nav.panel == Panel.Transcript
-    Box(Modifier.fillMaxSize().background(bg)) {
-        BoxWithConstraints(Modifier.fillMaxSize()
-            .systemBarsPadding()) {
-            val side = minOf(maxWidth * .72f, maxHeight * .355f, 340.dp).value.toInt().coerceAtLeast(155)
-            val height = maxHeight
-            Column(Modifier.align(Alignment.TopCenter).widthIn(max = 520.dp).fillMaxSize()
-                .verticalScroll(rememberScrollState()).heightIn(min = height)
-                .padding(start = 24.dp, end = 24.dp, top = 72.dp, bottom = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceEvenly) {
-                PlayerCover(ep.art, ep.show, side, lib.playing)
-                Spacer(Modifier.height(18.dp))
+internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStage, handle: Modifier, wash: CoverWash) {
+    val saved = ep.id in lib.saved
+    val art = ep.artwork(lib)
+    Column(Modifier.fillMaxSize().systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        PlayerBar(handle, { nav.player = false }) {
+            GlassIconButton(Icons.Rounded.MoreHoriz, "Episodendetails", size = 40.dp, width = 56.dp) { nav.info(ep) }
+        }
+        PlayerLayout(Modifier.weight(1f), { side ->
+            CoverStage(art, ep.show, side, lib.playing, stage, wash) {
+                GlassTransport(lib.playing, lib.buffering, true, { lib.toggle(ep) },
+                    { lib.seek(lib.position - 10_000) }, { lib.seek(lib.position + 30_000) })
+            }
+        }) {
+            Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(ep.title, Modifier.clickable { nav.info(ep) }, style = type.titleLarge, maxLines = 3,
-                            lineHeight = 27.sp, letterSpacing = (-.5).sp, overflow = TextOverflow.Ellipsis)
+                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
+                        Text(ep.title, Modifier.clickable(remember { MutableInteractionSource() }, null) { nav.info(ep) },
+                            style = type.titleLarge, maxLines = 3, lineHeight = 27.sp, overflow = TextOverflow.Ellipsis)
+                        Text(ep.show, Modifier.padding(top = 4.dp)
+                            .clickable(remember { MutableInteractionSource() }, null, enabled = !ep.local, role = Role.Button) {
+                                nav.player = false
+                                nav.show = ep.show
+                            }, style = type.titleSmall, color = ink.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     DownloadButton(lib, ep)
-                    Action(if (current) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        if (current) "Von Merkliste entfernen" else "Folge merken", ink.primary) { lib.save(ep) }
+                    Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        if (saved) "Von Merkliste entfernen" else "Folge merken",
+                        if (saved) ink.primary else ink.onSurfaceVariant) { lib.save(ep) }
                 }
                 lib.playbackError?.let {
                     Text(it, color = ink.error, style = type.bodyMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
-                Timeline(lib, ep)
-                Box(Modifier.fillMaxWidth()) {
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly,
-                        verticalAlignment = Alignment.CenterVertically) {
-                        de.hoerraum.ui.SeekResponseButton(Icons.Rounded.Replay10, "10 Sekunden zurück", -42f) {
-                            lib.seek(lib.position - 10_000)
-                        }
-                        Box(contentAlignment = Alignment.Center) {
-                            TransportToggle(lib.playing) { lib.toggle(ep) }
-                            if (lib.buffering) CircularProgressIndicator(Modifier.size(94.dp), strokeWidth = 2.dp)
-                        }
-                        de.hoerraum.ui.SeekResponseButton(Icons.Rounded.Forward30, "30 Sekunden vor", 42f) {
-                            lib.seek(lib.position + 30_000)
-                        }
+            }
+            if (lib.duration > 0) SeekRow({ lib.position }, lib.duration, ep.id, lib::seek)
+            else LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 20.dp))
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ToolRow {
+                    val changed = lib.speed != 1f
+                    Tool(onClick = { nav.panel = Panel.Speed }, label = "Geschwindigkeit " + rateLabel(lib.speed), active = changed) {
+                        Text(rateLabel(lib.speed), style = type.titleMedium, maxLines = 1, softWrap = false)
                     }
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { nav.panel = Panel.Speed }) { Text(rateLabel(lib.speed), style = type.titleMedium) }
                     VoiceBoostButton(lib)
-                    Action(Icons.Rounded.BookmarkAdd, "Zeitmarke speichern", ink.primary) { lib.bookmark() }
+                    Tool({ lib.bookmark() }, "Zeitmarke speichern") { Icon(Icons.Rounded.Flag, null) }
                     SleepButton(nav)
-                    Action(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange", ink.primary) { nav.panel = Panel.Queue }
+                    Tool({ nav.panel = Panel.Queue }, "Warteschlange") { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) }
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                    if (ep.showNotes.isNotBlank()) {
-                        TextButton(onClick = { nav.detail = ep.id; nav.panel = Panel.Notes }) { Text("Shownotes") }
+                val notes = ep.showNotes.isNotBlank()
+                val text = ep.transcript.isNotEmpty() || ep.local
+                if (notes || text) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (notes) PageButton("Shownotes", Icons.Rounded.Info, Modifier.weight(1f)) {
+                        nav.detail = ep.id; nav.panel = Panel.Notes
                     }
-                    if (ep.transcript.isNotEmpty() || ep.local) {
-                        TextButton(onClick = { nav.detail = ep.id; nav.panel = Panel.Transcript }) {
-                            Icon(Icons.Rounded.Subtitles, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (ep.local) "KI-Transkript" else "Transkript")
-                        }
-                    } else if (ep.showNotes.isBlank()) {
-                        OutlinedButton(onClick = { nav.info(ep) }, modifier = Modifier.fillMaxWidth()) { Text("Zur Folge") }
+                    if (text) PageButton(if (ep.local) "KI-Transkript" else "Transkript", Icons.Rounded.Subtitles, Modifier.weight(1f)) {
+                        nav.detail = ep.id; nav.panel = Panel.Transcript
                     }
                 }
             }
         }
-        if (!readerOpen) ScrollFade(bg, Modifier.fillMaxWidth().statusBarsPadding().height(64.dp))
-        Row(handle.statusBarsPadding().fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren") { nav.player = false }
-            Text(ep.show, Modifier.weight(1f).padding(horizontal = 10.dp), maxLines = 1,
-                overflow = TextOverflow.Ellipsis, textAlign = androidx.compose.ui.text.style.TextAlign.Center, style = type.titleSmall)
-            GlassIconButton(Icons.Rounded.MoreHoriz, "Episodendetails") { nav.info(ep) }
-        }
+    }
+}
+
+/** One of the small controls under the transport: quiet until it changes something. */
+@Composable
+internal fun Tool(onClick: () -> Unit, label: String, active: Boolean = false, content: @Composable () -> Unit) {
+    val ground by androidx.compose.animation.animateColorAsState(
+        if (active) ink.primaryContainer else ink.primaryContainer.copy(alpha = 0f), label = "Werkzeug")
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val give = animateFloatAsState(if (pressed) .88f else 1f, spring(.6f, 560f), label = "Werkzeug")
+    val view = LocalView.current
+    Box(Modifier.heightIn(min = 48.dp).widthIn(min = 56.dp)
+        .clickable(source, null, onClickLabel = label, role = Role.Button) { view.tactile(); onClick() }
+        .semantics { contentDescription = label }
+        .graphicsLayer { scaleX = give.value; scaleY = scaleX }
+        .drawBehind {
+            val pill = Size(size.width - 4.dp.toPx(), 38.dp.toPx())
+            drawRoundRect(ground, Offset((size.width - pill.width) / 2, (size.height - pill.height) / 2), pill,
+                CornerRadius(19.dp.toPx()))
+        }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+        CompositionLocalProvider(LocalContentColor provides if (active) ink.onPrimaryContainer else ink.onSurface, content = content)
     }
 }
 
 @Composable
-private fun Timeline(lib: Library, ep: Episode) {
-    var drag by remember(ep.id) { mutableStateOf<Float?>(null) }
-    val max = lib.duration.coerceAtLeast(1L)
-    val ratio = drag ?: (lib.position.toFloat() / max).coerceIn(0f,1f)
-    val ms = if (drag == null) lib.position else (ratio * max).toLong()
-    Column {
-        if (lib.duration > 0) GlassSlider(ratio, { drag = it }, "Abspielposition", onFinished = {
-            drag?.let { lib.seek((it * max).toLong()) }
-            drag = null
-        }) else LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 20.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(clock(ms), style = type.labelMedium.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant)
-            Text(if (lib.duration > 0) "−" + clock(max - ms) else "–:–",
-                style = type.labelMedium.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant)
-        }
+internal fun PageButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, click: () -> Unit) {
+    Row(modifier.clip(SmoothShape(18.dp)).background(ink.onSurface.copy(alpha = .05f)).clickable(role = Role.Button, onClick = click)
+        .heightIn(min = 48.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically) {
+        // Very large text needs the room more than the icon does.
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.25f)
+            Icon(icon, null, Modifier.padding(end = 8.dp).size(19.dp), tint = ink.onSurfaceVariant)
+        Text(text, style = type.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 private fun SleepButton(nav: Pages) {
     val deadline by SleepTimer.deadline.collectAsState()
+    TimerTool(deadline) { nav.panel = Panel.Timer }
+}
+
+/** Shows what is left once a timer runs. */
+@Composable
+internal fun TimerTool(deadline: Long, open: () -> Unit) {
     var time by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     LaunchedEffect(deadline) {
         while (deadline > 0 && deadline > SystemClock.elapsedRealtime()) { time = SystemClock.elapsedRealtime(); delay(1000) }
     }
-    when {
-        deadline > 0 -> TextButton(onClick = { nav.panel = Panel.Timer }) { Text(clock(deadline - time)) }
-        deadline < 0 -> TextButton(onClick = { nav.panel = Panel.Timer }) { Text("Ende") }
-        else -> Action(Icons.Rounded.Bedtime, "Schlaftimer", ink.primary) { nav.panel = Panel.Timer }
+    Tool(open, "Schlaftimer", active = deadline != 0L) {
+        when {
+            deadline > 0 -> Text(clock(deadline - time), style = type.labelLarge.copy(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
+            deadline < 0 -> Text("Ende", style = type.labelLarge, maxLines = 1, softWrap = false)
+            else -> Icon(Icons.Rounded.Bedtime, null)
+        }
     }
 }
 
-fun rateLabel(speed: Float) = speed.toString().removeSuffix(".0").replace('.', ',') + "×"
+/** Two decimals at most: 1×, 1,2×, 1,25×. */
+fun rateLabel(speed: Float) = (Math.round(speed * 100) / 100.0).toString().removeSuffix(".0").replace('.', ',') + "×"
 
 @Composable
 private fun VoiceBoostButton(lib: Library) {
     val active = lib.voiceBoost
-    val background by androidx.compose.animation.animateColorAsState(
-        if (active) ink.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-        label = "Voice Boost")
     val scale = de.hoerraum.ui.rememberAcknowledgement(active)
-    Box(Modifier.size(48.dp).toggleable(value = active, role = Role.Switch,
-        onValueChange = { lib.toggleVoiceBoost() }), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(40.dp).background(background, androidx.compose.foundation.shape.CircleShape),
-            contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.GraphicEq, "Voice Boost", Modifier.size((24 * scale).dp),
-                tint = if (active) ink.onPrimaryContainer else ink.primary)
-        }
+    Tool({ lib.toggleVoiceBoost() }, if (active) "Voice Boost ausschalten" else "Voice Boost einschalten", active) {
+        Icon(Icons.Rounded.GraphicEq, null, Modifier.graphicsLayer { scaleX = scale.value; scaleY = scaleX })
     }
 }

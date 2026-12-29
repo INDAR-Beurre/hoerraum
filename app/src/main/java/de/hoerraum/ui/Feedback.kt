@@ -24,9 +24,12 @@ internal fun View.tactile(kind: Int = HapticFeedbackConstants.CONTEXT_CLICK) {
     performHapticFeedback(kind)
 }
 
-/** A spring acknowledgement for toggles: saving something should visibly stay put. */
+/**
+ * A spring acknowledgement for toggles: saving something should visibly stay put.
+ * Read the state in a graphicsLayer, so the bounce never recomposes the control.
+ */
 @Composable
-internal fun rememberAcknowledgement(value: Boolean): Float {
+internal fun rememberAcknowledgement(value: Boolean): State<Float> {
     val at = remember { Animatable(1f) }
     var old by remember { mutableStateOf(value) }
     LaunchedEffect(value) {
@@ -36,7 +39,7 @@ internal fun rememberAcknowledgement(value: Boolean): Float {
             at.animateTo(1f, spring(dampingRatio = .56f, stiffness = 500f))
         }
     }
-    return at.value
+    return at.asState()
 }
 
 /** The icon turns toward the seek direction, then springs back. Repeated taps restart cleanly. */

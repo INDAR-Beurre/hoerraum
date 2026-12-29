@@ -32,6 +32,9 @@ object Motion {
     /** And back into its card: no bounce, the card must not wobble when it lands. */
     fun shrink(): FiniteAnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 420f, visibilityThreshold = Settled)
 
+    /** Mini player to full player and back. The edges are clamped, so it must not overshoot. */
+    fun player(): FiniteAnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 330f, visibilityThreshold = Settled)
+
     /** Sheets: settles fast with a hair of overshoot. */
     fun sheet(): FiniteAnimationSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 300f, visibilityThreshold = Fine)
 }

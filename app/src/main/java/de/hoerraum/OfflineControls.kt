@@ -28,9 +28,9 @@ internal fun downloadLabel(progress: Int) = when (progress) {
 private enum class Transfer { Ready, Active, Saved, Failed }
 
 @Composable
-internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = false) {
+internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = false, quiet: Boolean = false) {
     if (!ep.downloadable) return
-    val progress = lib.downloadProgress[ep.id]
+    val progress by remember(lib, ep.id) { derivedStateOf { lib.downloadProgress[ep.id] } }
     val state = when {
         ep.id in lib.offline -> Transfer.Saved
         progress != null -> Transfer.Active
@@ -45,7 +45,8 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
         Transfer.Failed -> "Download erneut versuchen"
         Transfer.Ready -> if (publicEdition) "Öffentliche Fassung herunterladen" else "Herunterladen"
     }
-    IconButton(onClick = {
+    val glyph = if (quiet) 20.dp else 24.dp
+    IconButton(modifier = if (quiet) Modifier.width(40.dp) else Modifier, onClick = {
         when {
             state == Transfer.Saved -> remove = true
             publicEdition && state != Transfer.Active -> confirm = true
@@ -63,9 +64,9 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
                         trackColor = ink.surfaceVariant, strokeWidth = 2.dp)
                     Icon(Icons.Rounded.Close, label, Modifier.size(16.dp), ink.primary)
                 }
-                Transfer.Saved -> Icon(Icons.Rounded.DownloadDone, label, tint = ink.primary)
-                Transfer.Failed -> Icon(Icons.Rounded.Refresh, label, tint = ink.error)
-                Transfer.Ready -> Icon(Icons.Rounded.Download, label, tint = ink.onSurfaceVariant)
+                Transfer.Saved -> Icon(Icons.Rounded.DownloadDone, label, Modifier.size(glyph), tint = ink.primary)
+                Transfer.Failed -> Icon(Icons.Rounded.Refresh, label, Modifier.size(glyph), tint = ink.error)
+                Transfer.Ready -> Icon(Icons.Rounded.Download, label, Modifier.size(glyph), tint = ink.onSurfaceVariant)
             }
         }
     }
@@ -92,7 +93,8 @@ internal fun RemoveDownloadDialog(lib: Library, ep: Episode, dismiss: () -> Unit
 internal fun ShowDownloads(lib: Library, episodes: List<Episode>, today: Boolean = false) {
     val available = remember(episodes) { episodes.filter { it.downloadable }.distinctBy { it.id } }
     if (available.isEmpty()) return
-    val activeIds by remember(lib) { derivedStateOf { lib.downloadProgress.keys } }
+    // Equal sets are one value, so progress inside a download does not reach this row.
+    val activeIds by remember(lib) { derivedStateOf { lib.downloadProgress.keys.toSet() } }
     val pending = remember(available, lib.offline, activeIds) { pendingEpisodes(available, lib.offline, activeIds) }
     val active = remember(available, activeIds, lib.offline) { available.map { it.id }.filter { it in activeIds && it !in lib.offline } }
     val saved = available.size - pending.size - active.size
@@ -100,7 +102,7 @@ internal fun ShowDownloads(lib: Library, episodes: List<Episode>, today: Boolean
     val padding = if (today) Modifier.padding(start = Margin, end = 8.dp, top = 10.dp) else Modifier.gutter()
     Row(Modifier.fillMaxWidth().then(padding).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         if (today) Text("Neue Folgen", Modifier.weight(1f), style = type.titleMedium,
-            fontSize = 18.sp, letterSpacing = (-.4).sp)
+            fontSize = 19.sp, letterSpacing = (-.4).sp)
         else Text("$saved von ${available.size} offline", Modifier.weight(1f), style = type.bodySmall,
             color = ink.onSurfaceVariant)
         if (pending.isNotEmpty()) TextButton(onClick = { confirm = pending }) {

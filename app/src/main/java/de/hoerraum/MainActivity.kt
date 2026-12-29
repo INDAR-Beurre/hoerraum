@@ -5,11 +5,13 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import androidx.activity.SystemBarStyle
@@ -20,8 +22,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
-import de.hoerraum.glass.LocalGlassOpacity
-import de.hoerraum.theme.MaterialGlassTheme
+import de.hoerraum.glass.LocalGlassLook
+import de.hoerraum.theme.HoerraumTheme
 
 class MainActivity : ComponentActivity() {
     private val library by viewModels<Library>()
@@ -40,7 +42,7 @@ class MainActivity : ComponentActivity() {
                 launch {
                     while (true) {
                         library.refreshIfStale()
-                        kotlinx.coroutines.delay(CATALOG_TTL)
+                        delay(CATALOG_TTL)
                     }
                 }
                 snapshotFlow { library.playing && !library.buffering }.collectLatest { active ->
@@ -58,9 +60,15 @@ class MainActivity : ComponentActivity() {
                 val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
                     else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(bars, bars)
+                // Shows for a moment when the window turns or resizes, which no longer starts the activity anew.
+                window.setBackgroundDrawable(ColorDrawable(if (dark) 0xFF141218.toInt() else 0xFFFDF7FF.toInt()))
             }
-            MaterialGlassTheme(dark) {
-                CompositionLocalProvider(LocalGlassOpacity provides library.opacity) {
+            HoerraumTheme(dark, library.accent) {
+                // Building the glass shader would hold up the very first frame, so the bars start out painted.
+                var settled by remember { mutableStateOf(false) }
+                LaunchedEffect(Unit) { delay(450); settled = true }
+                CompositionLocalProvider(LocalGlassLook provides
+                    if (settled) library.glass else library.glass.copy(liquid = false)) {
                     Surface(color = MaterialTheme.colorScheme.background) { Hoerraum(library) }
                 }
             }

@@ -6,6 +6,8 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import android.view.KeyEvent
+import androidx.core.content.IntentCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -18,6 +20,8 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.CommandButton
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -87,7 +91,8 @@ class PlaybackService : MediaSessionService(), Player.Listener {
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
             .setHandleAudioBecomingNoisy(true)
-            .setWakeMode(C.WAKE_MODE_LOCAL)
+            // Keeps Wi-Fi up as well: a stream must not stall because the screen went dark.
+            .setWakeMode(C.WAKE_MODE_NETWORK)
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(30_000)
             .build().apply {
@@ -99,8 +104,28 @@ class PlaybackService : MediaSessionService(), Player.Listener {
             .setSessionActivity(PendingIntent.getActivity(this, 0,
                 Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT))
+            // Speech is rewound and skipped, not changed track by track.
+            .setMediaButtonPreferences(listOf(
+                CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10).setDisplayName("10 Sekunden zurück")
+                    .setPlayerCommand(Player.COMMAND_SEEK_BACK).setSlots(CommandButton.SLOT_BACK).build(),
+                CommandButton.Builder(CommandButton.ICON_SKIP_FORWARD_30).setDisplayName("30 Sekunden vor")
+                    .setPlayerCommand(Player.COMMAND_SEEK_FORWARD).setSlots(CommandButton.SLOT_FORWARD).build()))
+            .setCallback(HeadsetKeys)
             .build()
+        setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notification) })
         live = this
+    }
+
+    /** The track keys on headphones and in cars skip within the episode, like the buttons on screen. */
+    private object HeadsetKeys : MediaSession.Callback {
+        override fun onMediaButtonEvent(session: MediaSession, controllerInfo: MediaSession.ControllerInfo, intent: Intent): Boolean {
+            val key = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_KEY_EVENT, KeyEvent::class.java) ?: return false
+            if (key.keyCode != KeyEvent.KEYCODE_MEDIA_NEXT && key.keyCode != KeyEvent.KEYCODE_MEDIA_PREVIOUS) return false
+            if (key.action == KeyEvent.ACTION_DOWN && key.repeatCount == 0) {
+                if (key.keyCode == KeyEvent.KEYCODE_MEDIA_NEXT) session.player.seekForward() else session.player.seekBack()
+            }
+            return true
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
@@ -165,8 +190,17 @@ class PlaybackService : MediaSessionService(), Player.Listener {
         private var live: PlaybackService? = null
         fun setVoiceBoost(value: Boolean) { live?.voiceBoost?.enabled = value }
         fun skipSilence(value: Boolean) { live?.player?.skipSilenceEnabled = value }
+        fun extendTimer(minutes: Int) {
+            val until = SleepTimer.deadline.value
+            if (until <= 0) return
+            SleepTimer.deadline.value = until + minutes * 60_000L
+            wake()
+        }
         fun timer(minutes: Int) {
             SleepTimer.set(minutes)
+            wake()
+        }
+        private fun wake() {
             live?.run {
                 handler.removeCallbacks(tick)
                 handler.post(tick)

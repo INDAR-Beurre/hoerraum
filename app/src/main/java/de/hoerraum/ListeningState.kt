@@ -24,4 +24,12 @@ internal fun resolveHeard(
     explicitUnheard: Set<String>,
     older: Set<String>,
     autoHeard: Boolean,
-): Boolean = done || id in explicitHeard || (autoHeard && id in older && id !in explicitUnheard)
+    started: Boolean = false,
+): Boolean = done || id in explicitHeard || (autoHeard && !started && id in older && id !in explicitUnheard)
+
+/** From here on an episode counts as begun, and age alone no longer marks it as heard. */
+internal const val STARTED_MS = 60_000L
+
+/** Where an episode the listener queued goes: behind their own, ahead of what the app only suggested. */
+internal fun ownPlace(queue: List<String>, suggested: Set<String>): Int =
+    queue.indexOfFirst { it in suggested }.let { if (it < 0) queue.size else it }

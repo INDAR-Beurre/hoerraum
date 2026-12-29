@@ -7,7 +7,6 @@ import de.hoerraum.glass.liquidTug
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalRippleConfiguration
@@ -28,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 enum class SoftButtonStyle {
@@ -44,15 +44,12 @@ enum class SoftButtonStyle {
     Outline
 }
 
-/** The rim of a filled button: a light line, as glass catches it. */
+/** Filled buttons stand on their colour alone. Only the quiet ones need a line. */
 @Composable
-private fun rimOf(style: SoftButtonStyle): BorderStroke = when (style) {
-    SoftButtonStyle.Primary -> BorderStroke(1.dp, Color.White.copy(alpha = 0.35f))
-    SoftButtonStyle.Tonal -> BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f))
+private fun rimOf(style: SoftButtonStyle): BorderStroke? = when (style) {
+    SoftButtonStyle.Primary, SoftButtonStyle.Tonal -> null
     else -> softBorder()
 }
-
-private fun BorderStroke.colour(): Color = (brush as? SolidColor)?.value ?: Color.Transparent
 
 /**
  * No ripple: the change of shape and the give already answer a press. A ripple also sticks on a button
@@ -101,6 +98,7 @@ fun SoftIconButton(
     description: String,
     modifier: Modifier = Modifier,
     style: SoftButtonStyle = SoftButtonStyle.Neutral,
+    size: Dp = 48.dp,
     onClick: () -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -115,7 +113,7 @@ fun SoftIconButton(
         onClick = onClick,
         shapes = IconButtonDefaults.shapes(),
         modifier = modifier
-            .liquidTug(maxX = 8.dp, maxY = 8.dp, grab = true).size(48.dp),
+            .liquidTug(maxX = 8.dp, maxY = 8.dp, grab = true).size(size),
         colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = container, contentColor = ink),
         border = rim
     ) { Icon(icon, description, Modifier.size(22.dp)) } }

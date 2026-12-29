@@ -46,4 +46,18 @@ class ListeningStateTest {
         assertFalse(resolveHeard("older", false, emptySet(), emptySet(), older, false))
         assertTrue(resolveHeard("older", true, emptySet(), setOf("older"), older, true))
     }
+
+    @Test fun halfHeardEpisodesStayOpenWhenTheyGetOld() {
+        val older = setOf("older")
+        assertFalse(resolveHeard("older", false, emptySet(), emptySet(), older, true, started = true))
+        assertTrue(resolveHeard("older", false, setOf("older"), emptySet(), older, true, started = true))
+        assertTrue(resolveHeard("older", true, emptySet(), emptySet(), older, true, started = true))
+    }
+
+    @Test fun ownEpisodesGoBeforeSuggestions() {
+        assertEquals(0, ownPlace(emptyList(), emptySet()))
+        assertEquals(2, ownPlace(listOf("a", "b"), emptySet()))
+        assertEquals(1, ownPlace(listOf("a", "s1", "s2"), setOf("s1", "s2")))
+        assertEquals(2, ownPlace(listOf("a", "b"), setOf("gone")))
+    }
 }

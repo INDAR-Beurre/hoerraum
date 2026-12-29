@@ -22,6 +22,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -63,9 +66,22 @@ data class SmoothShape(private val radius: Dp, private val bottom: Dp = radius) 
     }
 }
 
+/**
+ * A line along the inside of a clipped [shape], over its content. A regular border draws a free shape
+ * into a picture of its own first; here the clip cuts off the outer half.
+ */
+fun Modifier.rim(width: Dp, color: Color, shape: Shape): Modifier = drawWithCache {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val stroke = Stroke(width.toPx() * 2f)
+    onDrawWithContent { drawContent(); drawOutline(outline, color, style = stroke) }
+}
+
 /** The one line that draws every solid surface apart from the page. */
 @Composable
-fun softBorder(): BorderStroke = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+fun softBorder(): BorderStroke = BorderStroke(1.dp, softLine())
+
+@Composable
+private fun softLine() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
 
 /** Corners of a row in a grouped block: round outside, nearly square where two rows meet. */
 fun listShape(first: Boolean, last: Boolean): Shape = SmoothShape(if (first) 22.dp else 6.dp, if (last) 22.dp else 6.dp)
@@ -79,16 +95,16 @@ fun SoftCard(
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val body: @Composable () -> Unit = { Column(content = content) }
+    val line = softLine()
+    val body: @Composable () -> Unit = { Column(Modifier.rim(1.dp, line, shape), content = content) }
     if (onClick == null) {
-        Surface(modifier = modifier, shape = shape, color = color, border = softBorder(), content = body)
+        Surface(modifier = modifier, shape = shape, color = color, content = body)
     } else {
         Surface(
             onClick = onClick,
             modifier = modifier.liquidTouch(shape, pull = false),
             shape = shape,
             color = color,
-            border = softBorder(),
             content = body
         )
     }

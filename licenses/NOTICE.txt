@@ -8,6 +8,15 @@ https://github.com/nazrielnr/material-glass
 Version 1491ce5b4df338b39be09bce50bb558bb712b948, Apache License 2.0
 Modified package names and theme, selected components from the Android kit.
 
+MaterialGlass
+https://github.com/Rahkeen/MaterialGlass
+Version b7e7b6789a5365057dfdd83413ad056561f81bfe, MIT License
+Copyright (c) 2026 Rikin Marfatia. Refraction shader, glass sizing, press springs
+and the media controls' form, adapted. Full text in MaterialGlass-MIT.txt.
+
+MaterialKolor
+https://github.com/jordond/MaterialKolor, MIT License, Copyright Jordon de Hoog
+
 Material Icons
 Copyright 2025 The Android Open Source Project
 Apache License 2.0

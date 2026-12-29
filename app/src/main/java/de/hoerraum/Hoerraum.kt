@@ -1,14 +1,20 @@
 package de.hoerraum
 
 import androidx.compose.animation.*
-import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.animation.core.spring
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.flow.first
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import kotlin.math.abs
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,10 +35,12 @@ import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlin.math.roundToInt
 
-enum class Panel { None, Details, Notes, Transcript, Timer, Speed, Settings, Swipe, Queue, Licenses }
+enum class Panel { None, Details, Notes, Transcript, Timer, Speed, Settings, Swipe, Queue, Licenses, Glass }
 
 @Stable
 class Pages {
@@ -63,7 +71,23 @@ class Pages {
 
     var show by mutableStateOf("")
     var player by mutableStateOf(false)
-    var panel by mutableStateOf(Panel.None)
+    private var shown by mutableStateOf(Panel.None)
+    /** Where back leads from a page that was opened inside another one. */
+    var parent by mutableStateOf(Panel.None)
+        private set
+    /** Counts what is opened from outside, so a panel only keeps its place while it is part of the way back. */
+    var visit = 0
+        private set
+    var panel: Panel
+        get() = shown
+        set(value) {
+            if (value != Panel.None && value != shown) visit++
+            shown = value
+            parent = Panel.None
+        }
+
+    fun deeper(to: Panel) { val from = shown; shown = to; parent = from }
+    fun up() { shown = parent; parent = Panel.None }
     var detail by mutableStateOf("")
     var goTo by mutableIntStateOf(-1)
 
@@ -75,18 +99,20 @@ class Pages {
     fun listen(library: Library, ep: Episode, offset: Long? = null) {
         if (ep.audio.isBlank()) { info(ep); return }
         publisher = null
-        if (offset != null || ep.id != library.currentId || !library.playing) library.play(ep, offset)
+        if ((offset != null || ep.id != library.currentId || !library.playing) && !library.play(ep, offset)) return
         panel = Panel.None
         player = true
     }
 
     companion object {
         val saver = listSaver<Pages, Any>(
-            save = { listOf(it.show, it.player, it.panel.name, it.detail) },
+            save = { listOf(it.show, it.player, it.panel.name, it.detail, it.parent.name) },
             restore = { Pages().apply {
                 show = it[0] as String
                 player = it[1] as Boolean
-                panel = Panel.entries.firstOrNull { entry -> entry.name == it[2] } ?: Panel.None
+                fun named(name: Any) = Panel.entries.firstOrNull { entry -> entry.name == name } ?: Panel.None
+                panel = named(it[2])
+                parent = named(it[4])
                 detail = it[3] as String
             } }
         )
@@ -147,109 +173,146 @@ fun Hoerraum(library: Library) {
         }
     }
     val plusFull = session?.showControls == true
-    val full = nav.player && library.current != null
-    val playerVisible = remember { MutableTransitionState(full) }
-    playerVisible.targetState = full
-    val browsing = rememberSaveableStateHolder()
-    BackHandler(enabled = plusFull || full || nav.show.isNotEmpty() || pager.currentPage != 0) {
-        when {
-            plusFull -> session?.showControls = false
-            full -> nav.player = false
-            nav.show.isNotEmpty() -> nav.show = ""
-            else -> select(0)
+    val current = library.current
+    val full = nav.player && current != null
+    val stage = remember { PlayerStage(full) }
+    val plusStage = remember(session) { PlayerStage(plusFull) }
+    LaunchedEffect(current == null, library.restored) {
+        if (current != null) return@LaunchedEffect
+        stage.close()
+        if (library.restored) nav.player = false
+    }
+    LaunchedEffect(full, plusFull) { if (full || plusFull) focus.clearFocus() }
+    val covered = remember(plusStage) { derivedStateOf { stage.covering || plusStage.covering } }
+    // The other tabs are composed one by one while nothing moves, so changing tabs never has to build one.
+    var ready by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(Unit) {
+        while (ready < places.lastIndex) {
+            kotlinx.coroutines.delay(if (ready == 0) 900 else 350)
+            snapshotFlow { pager.isScrollInProgress }.first { !it }
+            ready++
         }
     }
-    BoxWithConstraints(Modifier.fillMaxSize().graphicsLayer {
+    // Back out of the player is handled by its own stage, with a preview while the finger is down.
+    BackHandler(enabled = nav.show.isNotEmpty() || pager.currentPage != 0) {
+        if (nav.show.isNotEmpty()) nav.show = "" else select(0)
+    }
+    var bars by remember { mutableIntStateOf(0) }
+    // A sheet is the only thing on screen for a screen reader while it is open.
+    val modal = nav.panel != Panel.None
+    BoxWithConstraints(Modifier.fillMaxSize().then(if (modal) Modifier.clearAndSetSemantics { } else Modifier).graphicsLayer {
         translationY = (1f - entrance.value) * 16.dp.toPx()
         scaleX = .985f + .015f * entrance.value
         scaleY = scaleX
-    }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-        val wide = maxWidth >= 600.dp && maxHeight >= 430.dp
-        // Give the controls their own measured space, even with a larger system font.
-        val pad = PaddingValues(top = 4.dp, bottom = 56.dp)
-        // Keep the list under the entering player until it covers the screen.
-        if (!full || !playerVisible.isIdle) browsing.SaveableStateProvider("browse") {
-            Column(Modifier.fillMaxSize().systemBarsPadding()
-                .padding(start = if (wide) 94.dp else 0.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                        HorizontalPager(pager, Modifier.widthIn(max = 700.dp).fillMaxSize().graphicsLayer {
-                            translationX = jump.value * 32.dp.toPx()
-                            alpha = 1f - .28f * abs(jump.value)
-                        }) { page ->
-                            Box(Modifier.fillMaxSize().graphicsLayer {
-                                val away = abs(pager.getOffsetDistanceInPages(page)).coerceAtMost(1f)
-                                scaleX = 1f - .035f * away
-                                scaleY = scaleX
-                                alpha = 1f - .24f * away
-                            }) {
-                                when (page) {
-                                    0 -> Today(library, nav, pad)
-                                    1 -> SearchPage(library, nav, pad)
-                                    2 -> PlusPage(library, nav, pad)
-                                    else -> LibraryPage(library, nav, pad, pager.currentPage == page)
-                                }
-                            }
-                        }
-                        AnimatedContent(nav.show, modifier = Modifier.fillMaxSize(), transitionSpec = {
-                            val back = targetState.isEmpty() || targetState == "*"
-                            val direction = if (back) -1 else 1
-                            (slideInHorizontally(tween(320, easing = LinearOutSlowInEasing)) { direction * it / 3 } +
-                                fadeIn(tween(200))) togetherWith (slideOutHorizontally(tween(235)) { -direction * it / 4 } +
-                                fadeOut(tween(180)))
-                        }, label = "Sendung") { name ->
-                            if (name.isEmpty()) return@AnimatedContent
-                            Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.TopCenter) {
-                                ShowsPage(library, nav, pad, name)
-                            }
+    }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+        .onGloballyPositioned { stage.rootAt(it); plusStage.rootAt(it) }) {
+        // A phone on its side has no height to give to two bars.
+        val wide = maxWidth >= 600.dp || maxWidth >= 480.dp && maxHeight < 430.dp
+        val rail = if (maxHeight >= 430.dp) RailStyle.Labelled else RailStyle.Icons
+        val railSpace = if (wide) rail.width + 18.dp else 0.dp
+        val density = LocalDensity.current
+        val source = remember { GlassSource() }
+        // Behind the tab bar only plain ground is left while a mini player stands above it. Looking at that
+        // instead of the page saves bending the whole list a second time on every scrolled frame.
+        val floor = remember { GlassSource(flat = true) }
+        // The lists run on under the floating bars, so they end with as much room as the bars take.
+        val pad = PaddingValues(top = 4.dp, bottom = with(density) { bars.toDp() } + 18.dp)
+        // The lists stay composed under the player, so folding it back only has to move it.
+        val mini = session?.compact == true || current != null
+        Box(Modifier.fillMaxSize().whileTrue { !covered.value }) {
+            if (mini) Spacer(Modifier.fillMaxSize().glassSource(floor, { false }) { drawRect(bg) })
+            Box(Modifier.fillMaxSize().glassSource(source) { drawRect(bg) }) {
+                Box(Modifier.fillMaxSize().statusBarsPadding().padding(start = railSpace),
+                    contentAlignment = Alignment.TopCenter) {
+                    HorizontalPager(pager, beyondViewportPageCount = ready, modifier = Modifier.widthIn(max = 700.dp).fillMaxSize().graphicsLayer {
+                        translationX = jump.value * 32.dp.toPx()
+                        alpha = 1f - .28f * abs(jump.value)
+                        // Fades each part on its own, not a picture of the whole screen.
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }) { page ->
+                        Box(Modifier.fillMaxSize().graphicsLayer {
+                            val away = abs(pager.getOffsetDistanceInPages(page)).coerceAtMost(1f)
+                            scaleX = 1f - .035f * away
+                            scaleY = scaleX
+                            alpha = 1f - .24f * away
+                            compositingStrategy = CompositingStrategy.ModulateAlpha
+                        }) {
+                            val inView = remember(page) { { pager.settledPage == page && !covered.value } }
+                            CompositionLocalProvider(LocalPageActive provides inView) { when (page) {
+                                0 -> Today(library, nav, pad)
+                                1 -> SearchPage(library, nav, pad)
+                                2 -> PlusPage(library, nav, pad)
+                                else -> LibraryPage(library, nav, pad) { pager.currentPage == page }
+                            } }
                         }
                     }
-                    ScrollFade(bg, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(44.dp), fromTop = false)
                 }
-                if (session != null && session.compact) {
-                    Spacer(Modifier.height(8.dp))
-                    PublisherMiniPlayer(session) { nav.publisher = null }
-                } else library.current?.let {
-                    Spacer(Modifier.height(8.dp))
-                    AnimatedContent(it, transitionSpec = {
-                        (slideInVertically { height -> height / 2 } + fadeIn(tween(180))) togetherWith
-                            (slideOutVertically { height -> -height / 2 } + fadeOut(tween(120)))
-                    }, contentKey = { ep -> ep.id }, label = "Mini-Player") { current ->
-                        MiniPlayer(library, nav, current)
+                AnimatedContent(nav.show, modifier = Modifier.fillMaxSize(), transitionSpec = {
+                    val back = targetState.isEmpty() || targetState == "*"
+                    val direction = if (back) -1 else 1
+                    (slideInHorizontally(spring(1f, 380f)) { direction * it / 3 } +
+                        fadeIn(tween(200))) togetherWith (slideOutHorizontally(spring(1f, 420f)) { -direction * it / 4 } +
+                        fadeOut(tween(180)))
+                }, label = "Sendung") { name ->
+                    if (name.isEmpty()) return@AnimatedContent
+                    Box(Modifier.fillMaxSize().background(bg).statusBarsPadding().padding(start = railSpace),
+                        contentAlignment = Alignment.TopCenter) {
+                        CompositionLocalProvider(LocalPageActive provides { !covered.value }) { ShowsPage(library, nav, pad, name) }
                     }
-                    if (wide) Spacer(Modifier.height(10.dp))
                 }
-                if (!wide) {
-                    Spacer(Modifier.height(9.dp))
-                    LiquidTabBar(places, pager.targetPage, select,
-                        Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp),
-                        position = if (swiped) ({ pager.currentPage + pager.currentPageOffsetFraction }) else null,
-                        onDrag = { at -> pager.scrollToPage(at.roundToInt(), at - at.roundToInt()) })
-                    Spacer(Modifier.height(10.dp))
+                // Just enough to keep the bars apart from the text that passes under them.
+                ScrollFade(bg, Modifier.fillMaxWidth().statusBarsPadding().height(10.dp))
+                // With a mini player the list ends behind it, so no half line is left over between the two bars.
+                val under = with(density) { bars.toDp() } - MiniHeight
+                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+                    ScrollFade(bg.copy(alpha = if (mini) .97f else .88f), Modifier.fillMaxWidth()
+                        .height(if (mini) MiniHeight else (under + MiniHeight) * .8f), fromTop = false)
+                    if (mini) Box(Modifier.fillMaxWidth().height(under.coerceAtLeast(0.dp)).background(bg.copy(alpha = .97f)))
                 }
             }
-            if (wide) {
-                LiquidRail(places, pager.targetPage, select,
-                    Modifier.align(Alignment.CenterStart).padding(start = 12.dp), RailStyle.Labelled)
+            CompositionLocalProvider(LocalGlassSource provides source) {
+                Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { bars = it.height }.navigationBarsPadding()
+                    .padding(start = railSpace, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (session != null && session.compact) {
+                        PublisherMiniPlayer(session, Modifier.playerDock(plusStage, !session.preparing) {
+                            session.showControls = true
+                        }) { nav.publisher = null }
+                    } else current?.let {
+                        MiniPlayer(library, nav, it, Modifier.miniPlayer().playerDock(stage) { nav.player = true })
+                    }
+                    if (!wide) {
+                        Spacer(Modifier.height(8.dp))
+                        CompositionLocalProvider(LocalGlassSource provides if (mini) floor else source) {
+                            LiquidTabBar(places, pager.targetPage, select,
+                                Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp),
+                                position = if (swiped) ({ pager.currentPage + pager.currentPageOffsetFraction }) else null,
+                                onDrag = { at -> pager.scrollToPage(at.roundToInt(), at - at.roundToInt()) })
+                        }
+                    }
+                }
+                if (wide) {
+                    LiquidRail(places, pager.targetPage, select,
+                        Modifier.align(Alignment.CenterStart).padding(start = 12.dp), rail)
+                }
             }
         }
-        val enterPlayer = slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it } +
-            scaleIn(tween(300, easing = LinearOutSlowInEasing), initialScale = .94f)
-        val exitPlayer = slideOutVertically(tween(255)) { it } + scaleOut(tween(235), targetScale = .93f)
-        AnimatedVisibility(playerVisible, enter = enterPlayer, exit = exitPlayer) {
-            library.current?.let { ep ->
-                PlayerSurface({ nav.player = false }) { handle -> PlayerPage(library, nav, ep, handle) }
-            }
+        if (current != null) PlayerHost(stage, full, current.artwork(library), current.show, { nav.player = it }) { handle, wash ->
+            PlayerPage(library, nav, current, stage, handle, wash)
         }
-        if (session != null) AnimatedVisibility(plusFull, enter = enterPlayer, exit = exitPlayer) {
-            PlayerSurface({ session.showControls = false }) { handle -> PublisherControls(library, session, handle) }
+        val plusEpisode = session?.episode
+        if (session != null && plusEpisode != null) key(session) {
+            PlayerHost(plusStage, plusFull, plusEpisode.art, plusEpisode.show, { session.showControls = it }) { handle, wash ->
+                PublisherControls(library, session, plusStage, handle, wash)
+            }
         }
     }
     session?.let { key(it) { PublisherPlayer(library, nav, it) } }
     Panels(library, nav)
-    Box(Modifier.fillMaxSize().systemBarsPadding().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
-        ListeningFeedback(library)
-    }
+    // Over the bars, where nothing is covered but the end of the list. Over a sheet it moves to the top.
+    val above = nav.panel == Panel.None
+    Box(Modifier.fillMaxSize().then(if (above) Modifier.padding(bottom = with(LocalDensity.current) { bars.toDp() } + 10.dp)
+        else Modifier.systemBarsPadding().padding(top = 8.dp)),
+        contentAlignment = if (above) Alignment.BottomCenter else Alignment.TopCenter) { ListeningFeedback(library) }
     val access = library.access
     if (access in listOf(Access.Free, Access.SignedOut, Access.Unavailable) && session == null) {
         fun dismissCheck() {
@@ -288,23 +351,45 @@ fun Hoerraum(library: Library) {
     }
 }
 
+private val MiniHeight = 64.dp
+
+/** Both mini players share one place and one size, which is where the full player folds into. */
+internal fun Modifier.miniPlayer() = padding(horizontal = 16.dp).widthIn(max = 548.dp).fillMaxWidth()
+
 @Composable
-private fun MiniPlayer(lib: Library, nav: Pages, ep: Episode) {
+private fun MiniPlayer(lib: Library, nav: Pages, episode: Episode, modifier: Modifier) {
     val shape = RoundedCornerShape(32.dp)
-    Row(Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp)
-        .liquidTug(maxX = 10.dp, maxY = 6.dp)
+    val line = ink.primary
+    // The glass stays where it is. Only what is written on it changes with the episode.
+    Row(modifier.liquidTug(maxX = 10.dp, maxY = 6.dp)
         .liquidGlass(32.dp, glassTint()).clip(shape).clickable { nav.player = true }
-        .padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
+        .drawBehind {
+            // Progress runs along the bottom edge, between the round ends, and only this line is redrawn.
+            val total = lib.duration
+            if (total <= 0) return@drawBehind
+            val from = 32.dp.toPx()
+            val y = size.height - 2.dp.toPx()
+            val width = size.width - 2 * from
+            drawLine(line.copy(.18f), Offset(from, y), Offset(from + width, y), 2.dp.toPx(), StrokeCap.Round)
+            drawLine(line, Offset(from, y), Offset(from + width * (lib.position.toFloat() / total).coerceIn(0f, 1f), y),
+                2.dp.toPx(), StrokeCap.Round)
+        }
+        .padding(start = 11.dp, end = 6.dp).heightIn(min = MiniHeight),
         verticalAlignment = Alignment.CenterVertically) {
-        Artwork(ep.art, ep.show, 42, 15)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(ep.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.titleSmall)
-            if (lib.duration > 0) LinearProgressIndicator(
-                progress = { (lib.position.toFloat() / lib.duration.coerceAtLeast(1)).coerceIn(0f,1f) },
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(2.dp), gapSize = 0.dp, drawStopIndicator = {})
+        AnimatedContent(episode, Modifier.weight(1f), transitionSpec = {
+            (slideInVertically { height -> height / 2 } + fadeIn(tween(180))) togetherWith
+                (slideOutVertically { height -> -height / 2 } + fadeOut(tween(120)))
+        }, contentKey = { ep -> ep.id }, label = "Mini-Player") { ep ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Artwork(ep.artwork(lib), ep.show, 42, 15)
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
+                    Text(ep.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.titleSmall)
+                    Text(ep.show, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.bodySmall, color = ink.onSurfaceVariant)
+                }
+            }
         }
         Action(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            if (lib.playing) "Pausieren" else "Abspielen") { lib.toggle(ep) }
+            if (lib.playing) "Pausieren" else "Abspielen") { lib.toggle(episode) }
         Action(Icons.Rounded.Forward30, "30 Sekunden vor") { lib.seek(lib.position + 30_000) }
     }
 }

@@ -77,20 +77,39 @@ fun published(ms: Long): String {
     }
 }
 
+/** The show's cover stands in for an episode without its own. */
+internal fun Episode.artwork(lib: Library): String = art.ifBlank { lib.showArt(show) }
+
 fun fields(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString("  ·  ")
+
+/** False for a page that is composed but not in front: nothing on it needs to move. */
+internal val LocalPageActive = compositionLocalOf<() -> Boolean> { { true } }
 
 @Composable
 fun Wave(color: Color, modifier: Modifier, playing: Boolean = false) {
-    val phase = if (playing) rememberInfiniteTransition(label = "Wiedergabe").animateFloat(
-        0f, 6.2831855f, infiniteRepeatable(tween(1260, easing = LinearEasing)), label = "Welle") else null
+    val inView = LocalPageActive.current
+    val moving by remember(playing, inView) { derivedStateOf { playing && inView() } }
+    val phase = remember { mutableFloatStateOf(-1f) }
+    // A dozen steps a second are enough for six short bars. At full rate the glass over the list would be
+    // refracted anew for every frame of an hour-long episode.
+    LaunchedEffect(moving) {
+        if (!moving) { phase.floatValue = -1f; return@LaunchedEffect }
+        var at = 0f
+        while (true) {
+            phase.floatValue = at
+            kotlinx.coroutines.delay(80)
+            at = (at + .4f) % 6.2831855f
+        }
+    }
     val bars = remember { floatArrayOf(.24f, .62f, 1f, .48f, .78f, .32f) }
     Canvas(modifier) {
         val unit = size.width / 6f
         bars.forEachIndexed { index, height ->
             val x = (index + .5f) * unit
-            val amplitude = if (phase == null) height else
-                .57f + .28f * kotlin.math.sin(phase.value * 2f + index * 1.33f) +
-                    .14f * kotlin.math.cos(phase.value * 3f - index * .8f)
+            val now = phase.floatValue
+            val amplitude = if (now < 0f) height else
+                .57f + .28f * kotlin.math.sin(now * 2f + index * 1.33f) +
+                    .14f * kotlin.math.cos(now * 3f - index * .8f)
             val h = amplitude * (size.height - unit) / 2f
             drawLine(color, Offset(x, center.y - h), Offset(x, center.y + h), unit * .66f, StrokeCap.Round)
         }
@@ -99,9 +118,10 @@ fun Wave(color: Color, modifier: Modifier, playing: Boolean = false) {
 
 @Composable
 fun Artwork(url: String, description: String, side: Int, radius: Int = 16, modifier: Modifier = Modifier) {
-    val shape = SmoothShape(radius.dp)
+    // At thumbnail size nobody sees the finer curve, but a list pays for clipping it on every frame.
+    val shape = if (side <= 64) androidx.compose.foundation.shape.RoundedCornerShape(radius.dp) else SmoothShape(radius.dp)
     Box(modifier.size(side.dp).clip(shape).background(ink.primaryContainer)
-        .border(1.dp, ink.onSurface.copy(alpha = .085f), shape), contentAlignment = Alignment.Center) {
+        .rim(1.dp, ink.onSurface.copy(alpha = .085f), shape), contentAlignment = Alignment.Center) {
         Wave(ink.primary, Modifier.fillMaxSize(.46f))
         if (url.isNotBlank()) AsyncImage(url, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
     }
@@ -115,7 +135,7 @@ fun Action(icon: ImageVector, label: String, color: Color = ink.onSurface, click
     val pressed by source.collectIsPressedAsState()
     val settle = animateFloatAsState(if (pressed) .86f else 1f,
         spring(dampingRatio = .58f, stiffness = 540f), label = "action press")
-    Box(Modifier.size(48.dp).graphicsLayer { scaleX = settle.value * confirmation; scaleY = scaleX }
+    Box(Modifier.size(48.dp).graphicsLayer { scaleX = settle.value * confirmation.value; scaleY = scaleX }
         .clickable(source, null, role = Role.Button) {
             haptic.performHapticFeedback(HapticFeedbackType.ContextClick); click()
         }, contentAlignment = Alignment.Center) { Icon(icon, label, tint = color) }
@@ -125,7 +145,7 @@ fun Action(icon: ImageVector, label: String, color: Color = ink.onSurface, click
 fun Section(label: String, more: String? = null, click: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = Margin, end = if (more == null) Margin else 8.dp, top = 10.dp)
         .heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), style = type.titleMedium, fontSize = 18.sp, letterSpacing = (-.4).sp)
+        Text(label, Modifier.weight(1f), style = type.titleMedium, fontSize = 19.sp, letterSpacing = (-.4).sp)
         if (more != null) TextButton(onClick = click) {
             Text(more, style = type.labelLarge)
             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp))
@@ -162,69 +182,76 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
     val current = ep.id == lib.currentId
     val response = rememberAcknowledgement(active)
     Box(contentAlignment = Alignment.Center) {
-        Box(Modifier.graphicsLayer { scaleX = response; scaleY = response }) {
+        Box(Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX }) {
             SoftIconButton(if (ep.audio.isEmpty()) Icons.Rounded.Headphones else if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                 if (ep.audio.isEmpty()) "In Hörraum öffnen" else if (active) "Pausieren" else "Abspielen",
-                style = if (current) SoftButtonStyle.Primary else SoftButtonStyle.Tonal, onClick = onClick)
+                style = if (current) SoftButtonStyle.Primary else SoftButtonStyle.Tonal, size = 42.dp, onClick = onClick)
         }
         if (active && lib.buffering) CircularProgressIndicator(Modifier.size(42.dp), strokeWidth = 2.dp)
     }
 }
 
-@Composable
-fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
+/** Everything a row shows about its episode. A row is recomposed only when one of these changes. */
+private data class RowStatus(val current: Boolean, val playing: Boolean, val saved: Boolean, val queued: Boolean,
+    val heard: Boolean, val label: String)
+
+private fun rowStatus(lib: Library, ep: Episode): RowStatus {
     val current = ep.id == lib.currentId
-    val heard = lib.isHeard(ep.id)
-    val remaining by remember(current, ep.id, ep.duration) {
-        derivedStateOf {
-            val ms = if (current) lib.position else lib.progress(ep.id)
-            if (ms in 1001L until ep.duration) "Noch " + lengthLabel(ep.duration - ms) else null
-        }
+    val playing = current && lib.playing
+    val transfer = lib.downloadProgress[ep.id]
+    val failed = ep.id in lib.failedDownloads
+    val left = ep.duration - if (current) lib.position else lib.progress(ep.id)
+    val label = when {
+        transfer != null -> downloadLabel(transfer)
+        failed -> "Download fehlgeschlagen"
+        ep.preview -> "Vorschau"
+        left in 1 until ep.duration - 1000 -> "Noch " + lengthLabel(left)
+        else -> lengthLabel(ep.duration)
     }
-    val start = episodeSwipeVisual(lib, lib.swipeStart, ep.id, ep.id in lib.saved, ep.id in lib.queue)
-    val end = episodeSwipeVisual(lib, lib.swipeEnd, ep.id, ep.id in lib.saved, ep.id in lib.queue)
-    SwipeRow(ep.id, lib.swipeEnabled && (start != null || end != null), start, end,
+    val heard = lib.isHeard(ep.id) && transfer == null && !failed && !ep.preview && !playing
+    return RowStatus(current, playing, ep.id in lib.saved, ep.id in lib.queue, heard, label)
+}
+
+@Composable
+fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null) {
+    val status by remember(lib, ep) { derivedStateOf { rowStatus(lib, ep) } }
+    val start = episodeSwipeVisual(lib, lib.swipeStart, ep.id, status.saved, status.queued)
+    val end = episodeSwipeVisual(lib, lib.swipeEnd, ep.id, status.saved, status.queued)
+    SwipeRow(ep.id, lib.swipeEnabled && trailing == null && (start != null || end != null), start, end,
         onStart = { performEpisodeSwipe(lib, lib.swipeStart, ep) },
-        onEnd = { performEpisodeSwipe(lib, lib.swipeEnd, ep) }) {
+        onEnd = { performEpisodeSwipe(lib, lib.swipeEnd, ep) }, modifier) {
         Row(Modifier.fillMaxWidth().combinedClickable(
             onClick = { if (ep.audio.isNotBlank()) nav.listen(lib, ep) else nav.openFaz(ep.page) },
             onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
-            .padding(start = Margin, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            .padding(start = Margin, end = 14.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             if (showArt) {
-                Artwork(ep.art.ifBlank { lib.shows.firstOrNull { it.name == ep.show }?.art.orEmpty() }, ep.show, 54, 7)
+                Artwork(ep.artwork(lib), ep.show, 56, 12)
                 Spacer(Modifier.width(13.dp))
             }
-            Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(ep.title, style = type.titleSmall, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp)
+            Column(Modifier.weight(1f).padding(end = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(ep.title, style = type.titleSmall, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp,
+                    color = if (status.current) ink.primary else ink.onSurface)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (current && lib.playing) Wave(ink.primary, Modifier.size(14.dp), playing = true)
-                    if (ep.id in lib.saved) Icon(Icons.Rounded.Bookmark, "Gemerkt", Modifier.size(14.dp), ink.primary)
-                    val transfer = lib.downloadProgress[ep.id]
-                    val label = when {
-                        transfer != null -> downloadLabel(transfer)
-                        ep.id in lib.failedDownloads -> "Download fehlgeschlagen"
-                        ep.preview -> "Vorschau"
-                        remaining != null -> remaining.orEmpty()
-                        else -> lengthLabel(ep.duration)
-                    }
-                    AnimatedContent(heard, transitionSpec = {
+                    if (status.playing) Wave(ink.primary, Modifier.size(14.dp), playing = true)
+                    if (status.saved) Icon(Icons.Rounded.Bookmark, "Gemerkt", Modifier.size(14.dp), ink.primary)
+                    AnimatedContent(status.heard, transitionSpec = {
                         (fadeIn(tween(140)) + slideInVertically { it / 2 }) togetherWith
                             (fadeOut(tween(100)) + slideOutVertically { -it / 2 })
-                    }, label = "Folgenstatus", modifier = Modifier.weight(1f, fill = false)) { marked ->
-                        Text(fields(published(ep.date), if (marked && transfer == null && !ep.preview &&
-                            ep.id !in lib.failedDownloads && !(current && lib.playing)) "Gehört" else label),
+                    }, label = "Folgenstatus", modifier = Modifier.weight(1f, fill = false)) { heard ->
+                        Text(fields(published(ep.date), if (heard) "Gehört" else status.label),
                             style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, "Transkript", Modifier.size(16.dp), ink.onSurfaceVariant)
+                    if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, "Transkript", Modifier.size(15.dp),
+                        ink.onSurfaceVariant.copy(alpha = .75f))
                 }
             }
-            if (trailing == null) DownloadButton(lib, ep)
-            if (trailing != null) trailing() else PlayIcon(lib, ep) {
-                if (ep.audio.isNotBlank()) lib.toggle(ep) else nav.openFaz(ep.page)
+            if (trailing != null) trailing() else {
+                DownloadButton(lib, ep, quiet = true)
+                PlayIcon(lib, ep) { if (ep.audio.isNotBlank()) lib.toggle(ep) else nav.openFaz(ep.page) }
             }
         }
     }
-    HorizontalDivider(Modifier.padding(start = if (showArt) 87.dp else Margin, end = Margin), thickness = .6.dp, color = ink.outlineVariant.copy(.55f))
 }
 
 @Composable
@@ -257,7 +284,11 @@ internal fun performEpisodeSwipe(lib: Library, action: SwipeAction, ep: Episode)
             lib.notice(if (wasSaved) "Aus Merkliste entfernt" else "Gemerkt")
         }
         SwipeAction.ToggleQueue -> if (ep.id == lib.currentId) lib.notice("Läuft gerade")
-            else lib.enqueue(ep)
+            else {
+                val queued = ep.id in lib.queue
+                lib.enqueue(ep)
+                lib.notice(if (queued) "Aus Warteschlange entfernt" else "In der Warteschlange")
+            }
         SwipeAction.None -> Unit
     }
 }
@@ -302,13 +333,13 @@ fun SearchField(query: String, hint: String, update: (String) -> Unit) {
 }
 
 @Composable
-fun Options(names: List<String>, selected: Int, click: (Int) -> Unit) {
+fun Options(names: List<String>, selected: Int, inset: androidx.compose.ui.unit.Dp = Margin, click: (Int) -> Unit) {
     val density = androidx.compose.ui.platform.LocalDensity.current
     if (names.size <= 4 && density.fontScale <= 1.1f && androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 360) {
-        GlassSegmented(names, selected, click, Modifier.gutter().padding(vertical = 6.dp))
+        GlassSegmented(names, selected, click, Modifier.padding(horizontal = inset, vertical = 6.dp))
         return
     }
-    FlowRow(Modifier.fillMaxWidth().gutter(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    FlowRow(Modifier.fillMaxWidth().padding(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         names.forEachIndexed { index, label ->
             val on = selected == index
             Surface(selected = on, onClick = { click(index) }, shape = RoundedCornerShape(8.dp),

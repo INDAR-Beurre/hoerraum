@@ -62,7 +62,7 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = pad) {
         item {
             SearchField(query, "Folgen oder Sendungen") { query = it; list.requestScrollToItem(0) }
-            Options(listOf("Alle", "Mit Text", "≤ 15 Min.", "Offline"), mode) { mode = it; list.requestScrollToItem(0) }
+            Options(listOf("Alle", "Transkript", "≤ 15 Min.", "Offline"), mode) { mode = it; list.requestScrollToItem(0) }
         }
         if (browsing) {
             items(rows, key = { it.first().name }) { row ->
@@ -130,13 +130,13 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
             }
             if (lib.links.isNotEmpty()) {
                 item { Section("Gemerkt") }
-                items(lib.links, key = { it }) { url -> PublisherEpisodeRow(lib, nav, lib.linkEpisode(url)) }
+                items(lib.links, key = { it }) { url -> PublisherEpisodeRow(lib, nav, lib.linkEpisode(url), plus = false) }
             }
             for (show in shows) {
                 val episodes = catalog[show.name].orEmpty()
                 if (episodes.isEmpty()) continue
                 item(key = show.name) { Section(show.name, "Alle") { nav.show = show.name } }
-                items(episodes.take(3), key = { show.name + it.id }) { MovingRow { PublisherEpisodeRow(lib, nav, it) } }
+                items(episodes.take(3), key = { show.name + it.id }) { MovingRow { PublisherEpisodeRow(lib, nav, it, plus = false, show = false) } }
             }
             if (lib.publisherLoading.isEmpty() && catalog.values.all { it.isEmpty() }) {
                 item {
@@ -153,9 +153,10 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
 }
 
 @Composable
-fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
+fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: () -> Boolean) {
     var mode by rememberSaveable { mutableIntStateOf(-1) }
-    BackHandler(enabled = active && mode >= 0 && !nav.player && nav.show.isEmpty()) { mode = -1 }
+    BackHandler(enabled = active() && mode >= 0 && !(nav.player && lib.current != null) && nav.show.isEmpty() &&
+        nav.publisher?.showControls != true) { mode = -1 }
     val list = rememberLazyListState()
     var addingFeed by rememberSaveable { mutableStateOf(false) }
     if (addingFeed) RssDialog(lib, { addingFeed = false }) { show ->
@@ -180,7 +181,7 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
         if (mode < 0) {
             item { TitleRow("Mediathek", nav) }
             val icons = listOf(Icons.Rounded.BookmarkBorder, Icons.Rounded.Download, Icons.Rounded.History,
-                Icons.Rounded.BookmarkAdd, Icons.Rounded.Podcasts, Icons.Rounded.AudioFile)
+                Icons.Rounded.Flag, Icons.Rounded.Podcasts, Icons.Rounded.AudioFile)
             item {
                 GroupedList(Modifier.gutter()) {
                     choices.forEachIndexed { index, name ->
@@ -191,10 +192,15 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
                 }
             }
             item {
-                Spacer(Modifier.height(18.dp))
-                OptionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange") { nav.panel = Panel.Queue }
-                OptionRow(Icons.Rounded.Add, "RSS-Feed hinzufügen", ink.primary) { addingFeed = true }
-                OptionRow(Icons.Rounded.Add, "Audio importieren", ink.primary, selectFile)
+                Spacer(Modifier.height(12.dp))
+                GroupedList(Modifier.gutter()) {
+                    ListRow("Warteschlange", true, false, onClick = { nav.panel = Panel.Queue },
+                        leading = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = ink.primary) })
+                    ListRow("RSS-Feed hinzufügen", false, false, onClick = { addingFeed = true },
+                        leading = { Icon(Icons.Rounded.Add, null, tint = ink.primary) })
+                    ListRow("Audio importieren", false, true, onClick = selectFile,
+                        leading = { Icon(Icons.Rounded.Add, null, tint = ink.primary) })
+                }
             }
             return@LazyColumn
         }
@@ -203,7 +209,7 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
         when (mode) {
             3 -> {
                 if (lib.marks.isEmpty()) item {
-                    Note(Icons.Rounded.BookmarkBorder, "Noch keine Zeitmarken")
+                    Note(Icons.Rounded.Flag, "Noch keine Zeitmarken")
                 }
                 items(lib.marks) { mark -> MarkRow(lib, nav, mark) }
             }

@@ -53,6 +53,14 @@ private fun inkOf(selected: Boolean): Color = with(MaterialTheme.colorScheme) {
     }
 }
 
+/** Large text grows the names under the icons only as far as four of them fit side by side. */
+@Composable
+private fun barLabel(): androidx.compose.ui.text.TextStyle {
+    val style = MaterialTheme.typography.labelSmall
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    return if (scale <= 1.2f) style else style.copy(fontSize = style.fontSize * (1.2f / scale), lineHeight = style.lineHeight * (1.2f / scale))
+}
+
 /** The floating tab bar, with names under the icons or icons alone. */
 @Composable
 fun LiquidTabBar(
@@ -77,7 +85,8 @@ fun LiquidTabBar(
                 Modifier.size(if (labels) 24.dp else 26.dp),
                 tint = inkOf(on)
             )
-            if (labels) Text(item.label, style = MaterialTheme.typography.labelSmall, color = inkOf(on), maxLines = 1)
+            if (labels) Text(item.label, style = barLabel(), color = inkOf(on), maxLines = 1, softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
@@ -101,7 +110,8 @@ fun LiquidRail(
         val item = items[i]
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Icon(if (on) item.filled else item.icon, if (labels) null else item.label, Modifier.size(24.dp), tint = inkOf(on))
-            if (labels) Text(item.label, style = MaterialTheme.typography.labelSmall, color = inkOf(on), maxLines = 1)
+            if (labels) Text(item.label, style = barLabel(), color = inkOf(on), maxLines = 1, softWrap = false,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }

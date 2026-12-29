@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectable
+import android.content.Intent
 import android.net.Uri
 import de.hoerraum.ai.Transcription
 import de.hoerraum.ui.*
@@ -28,6 +31,7 @@ fun Panels(lib: Library, nav: Pages) {
     val context = LocalContext.current
     val episode = lib.find(nav.detail)
     val dismiss = { nav.panel = Panel.None }
+    val places = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     var last by remember { mutableStateOf(Panel.None) }
     if (nav.panel != Panel.None) SideEffect { last = nav.panel }
     val modal = if (nav.panel == Panel.None) last else nav.panel
@@ -36,17 +40,23 @@ fun Panels(lib: Library, nav: Pages) {
         Panel.Transcript -> "Transkript"
         Panel.Notes -> "Shownotes"
         Panel.Timer -> "Schlaftimer"
-        Panel.Speed -> "Wiedergabe"
+        Panel.Speed -> "Geschwindigkeit"
         Panel.Settings -> "Einstellungen"
         Panel.Swipe -> "Wischgesten"
         Panel.Queue -> "Warteschlange"
+        Panel.Glass -> "Glas"
         Panel.Licenses -> "Lizenzen"
         Panel.None -> ""
     }
     LiquidSheet(nav.panel != Panel.None, dismiss, title,
-        expanded = modal == Panel.Notes || modal == Panel.Transcript || modal == Panel.Licenses || modal == Panel.Swipe) {
-        androidx.compose.animation.Crossfade(modal, label = "Panel") { current ->
-            when (current) {
+        when (modal) {
+            Panel.Notes, Panel.Transcript, Panel.Licenses, Panel.Settings -> SheetSize.Large
+            Panel.Timer, Panel.Speed, Panel.Glass, Panel.Swipe, Panel.Details -> SheetSize.Fit
+            else -> SheetSize.Medium
+        }, onBack = if (nav.parent == Panel.None) null else nav::up) {
+        androidx.compose.animation.Crossfade(modal, animationSpec = androidx.compose.animation.core.tween(180), label = "Panel") { current ->
+            // Settings are where they were left after a look at one of their pages.
+            places.SaveableStateProvider("${nav.visit} $current") { when (current) {
                 Panel.Details -> episode?.let { Details(lib, nav, it) }
                 Panel.Notes -> episode?.let { ep ->
                     ShowNotes(lib, ep, if (ep.audio.isBlank()) null else { time -> nav.listen(lib, ep, time) })
@@ -61,53 +71,13 @@ fun Panels(lib: Library, nav: Pages) {
                     else PublisherTranscript(lib, ep, time, seek)
                 }
                 Panel.Queue -> QueuePanel(lib, nav)
-                Panel.Timer -> Sheet {
-                    val deadline by SleepTimer.deadline.collectAsState()
-                    listOf(10, 15, 30, 45, 60, -1, 0).forEach { minutes ->
-                        val title = when (minutes) {
-                            -1 -> "Am Ende der Folge"
-                            0 -> "Timer ausschalten"
-                            else -> "$minutes Minuten"
-                        }
-                        if (minutes != 0 || deadline != 0L) OptionRow(Icons.Rounded.Bedtime, title) {
-                            PlaybackService.timer(minutes)
-                            dismiss()
-                        }
-                    }
-                }
-                Panel.Speed -> Sheet {
-                    Text("Geschwindigkeit", Modifier.gutter(), style = type.titleMedium)
-                    val speeds = listOf(.5f, .75f, 1f, 1.1f, 1.2f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
-                    Options(speeds.map { rateLabel(it) }, speeds.indexOf(lib.speed).coerceAtLeast(0)) { lib.setRate(speeds[it]) }
-                    ToggleRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
-                    ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
-                }
-                Panel.Settings -> Sheet {
-                    Options(listOf("System", "Hell", "Dunkel"), lib.night, lib::appearance)
-                    Text("Glasstärke", Modifier.gutter().padding(top = 14.dp), style = type.titleMedium)
-                    GlassSlider(lib.opacity, lib::glass, "Glasstärke", Modifier.gutter(), range = .35f..1f)
-                    ToggleRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
-                    ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
-                    ToggleRow("Automatisch weiterspielen", lib.autoQueue) { lib.toggleAutoQueue() }
-                    ToggleRow("„Alle herunterladen“ auf Heute anzeigen", lib.todayDownloads, lib::toggleTodayDownloads)
-                    ToggleRow("Gehörte auf Heute ausblenden", lib.hideHeard) { lib.toggleHideHeard() }
-                    ToggleRow("Nur die zwei neuesten Folgen offen lassen", lib.autoHeard) { lib.toggleAutoHeard() }
-                    OptionRow(Icons.Rounded.Tune, "Wischgesten · rechts ${lib.swipeStart.label}, links ${lib.swipeEnd.label}") {
-                        nav.panel = Panel.Swipe
-                    }
-                    OptionRow(Icons.Rounded.Refresh, if (lib.syncing) "Aktualisierung läuft …" else "Folgen aktualisieren") {
-                        lib.refresh()
-                        dismiss()
-                    }
-                    OptionRow(Icons.Rounded.Headphones, "FAZ+ öffnen") { nav.openFaz(FAZ_PODCASTS) }
-                    HorizontalDivider(Modifier.gutter().padding(vertical = 12.dp))
-                    TextButton(onClick = { nav.panel = Panel.Licenses }, Modifier.padding(start = 8.dp)) {
-                        Text("Hörraum ${BuildConfig.VERSION_NAME} · Lizenzen")
-                    }
-                }
+                Panel.Timer -> TimerPanel(dismiss)
+                Panel.Speed -> SpeedPanel(lib)
+                Panel.Settings -> SettingsPanel(lib, nav, dismiss)
+                Panel.Glass -> GlassPanel(lib)
                 Panel.Swipe -> SwipeSettings(lib)
-                Panel.Licenses -> Sheet {
-                    for (license in listOf("NOTICE.txt", "Material-Glass.txt", "PlusJakartaSans-OFL.txt")) {
+                Panel.Licenses -> PanelColumn {
+                    for (license in listOf("NOTICE.txt", "Material-Glass.txt", "MaterialGlass-MIT.txt", "PlusJakartaSans-OFL.txt")) {
                         val contents = remember(license) {
                             context.assets.open(license).bufferedReader().use { it.readText() }
                         }
@@ -115,46 +85,34 @@ fun Panels(lib: Library, nav: Pages) {
                     }
                 }
                 Panel.None -> Unit
-            }
+            } }
         }
-    }
-}
-
-@Composable
-private fun Sheet(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp)) {
-        content()
     }
 }
 
 @Composable
 private fun SwipeSettings(lib: Library) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp)) {
-        ToggleRow("Wischgesten verwenden", lib.swipeEnabled) { lib.toggleSwipe() }
-        SwipeChoices("Nach rechts", lib.swipeStart, lib::configureSwipeStart)
-        SwipeChoices("Nach links", lib.swipeEnd, lib::configureSwipeEnd)
-        Text("Die Aktion wird nach dem Wischen ausgeführt und die Folge federt an ihren Platz zurück. In den Folgendetails stehen dieselben Befehle auch als Schaltflächen bereit.",
-            Modifier.gutter().padding(top = 10.dp), style = type.bodySmall, color = ink.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun SwipeChoices(title: String, selected: SwipeAction, choose: (SwipeAction) -> Unit) {
-    Text(title, Modifier.gutter().padding(top = 18.dp, bottom = 4.dp), style = type.titleMedium)
-    SwipeAction.entries.forEach { action ->
-        Row(Modifier.fillMaxWidth().clickable { choose(action) }.gutter().heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            RadioButton(selected = selected == action, onClick = null)
-            Text(action.label, Modifier.padding(start = 10.dp), style = type.titleSmall)
+    PanelColumn {
+        Group("") { SwitchRow("Wischgesten", lib.swipeEnabled, lib::toggleSwipe) }
+        if (lib.swipeEnabled) {
+            SwipeChoices("Nach rechts", lib.swipeStart, lib::configureSwipeStart)
+            SwipeChoices("Nach links", lib.swipeEnd, lib::configureSwipeEnd)
         }
     }
 }
 
 @Composable
-private fun ToggleRow(text: String, checked: Boolean, change: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable { change() }.gutter().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f), style = type.titleSmall)
-        GlassSwitch(checked, { change() }, text)
+private fun SwipeChoices(title: String, selected: SwipeAction, choose: (SwipeAction) -> Unit) {
+    Group(title) {
+        Card {
+            SwipeAction.entries.forEach { action ->
+                Row(Modifier.fillMaxWidth().selectable(selected == action, role = Role.RadioButton) { choose(action) }
+                    .padding(horizontal = 16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(action.label, Modifier.weight(1f), style = type.titleSmall)
+                    if (selected == action) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = ink.primary)
+                }
+            }
+        }
     }
 }
 
@@ -177,6 +135,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
     val downloaded = ep.id in lib.offline
     val progress = lib.downloadProgress[ep.id]
     var deleting by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 18.dp)) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -202,9 +161,9 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             if (heard) "Als ungehört markieren" else "Als gehört markieren") {
             if (heard) lib.markUnheard(ep.id) else lib.markHeard(ep.id)
         }
-        if (ep.showNotes.isNotBlank()) OptionRow(Icons.Rounded.Info, "Shownotes") { nav.panel = Panel.Notes }
+        if (ep.showNotes.isNotBlank()) OptionRow(Icons.Rounded.Info, "Shownotes") { nav.deeper(Panel.Notes) }
         if (ep.local || ep.transcript.isNotEmpty()) OptionRow(Icons.Rounded.Subtitles,
-            if (ep.local) "KI-Transkript" else "Transkript") { nav.panel = Panel.Transcript }
+            if (ep.local) "KI-Transkript" else "Transkript") { nav.deeper(Panel.Transcript) }
         if (!isCurrent && ep.audio.isNotEmpty()) {
             OptionRow(if (queued) Icons.Rounded.PlaylistRemove else Icons.AutoMirrored.Rounded.PlaylistAdd,
                 if (queued) "Aus Warteschlange entfernen" else "Zur Warteschlange") { lib.enqueue(ep) }
@@ -224,6 +183,13 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
         if (ep.local) {
             OptionRow(Icons.Rounded.DeleteOutline, "Aus Mediathek entfernen", ink.error) { deleting = true }
         } else if (ep.page.isNotEmpty()) {
+            // Only the public page. A feed or audio address can carry a personal token.
+            val link = publisherLink(ep.page)
+            if (link != null) OptionRow(Icons.Rounded.Share, "Teilen") {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, ep.title).putExtra(Intent.EXTRA_TEXT, ep.title + "\n" + link)
+                context.startActivity(Intent.createChooser(send, null))
+            }
             OptionRow(Icons.Rounded.Headphones, "Sendung auf FAZ.NET") { nav.openFaz(ep.page) }
         }
         val marks = lib.marks.filter { it.id == ep.id }
@@ -242,32 +208,4 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             nav.panel = Panel.None; if (isCurrent) nav.player = false; lib.forget(ep)
         }) { Text("Entfernen", color = ink.error) } },
         dismissButton = { TextButton(onClick = { deleting = false }) { Text("Abbrechen") } })
-}
-
-@Composable
-private fun QueuePanel(lib: Library, nav: Pages) {
-    val group = lib.byId(lib.queue)
-    LazyColumn(Modifier.fillMaxWidth(), contentPadding = PaddingValues(bottom = 28.dp)) {
-        lib.current?.let { ep ->
-            item { EpisodeRow(lib, nav, ep) }
-        }
-        if (group.isEmpty()) item {
-            Note(Icons.AutoMirrored.Rounded.QueueMusic, "Keine weiteren Folgen")
-        } else {
-            item {
-                SoftButton(onClick = { nav.listen(lib, group.first()) }, modifier = Modifier.fillMaxWidth().gutter().padding(vertical = 8.dp)) {
-                    Icon(Icons.Rounded.SkipNext, null)
-                    Text(if (lib.current == null) "Warteschlange starten" else "Nächste Folge")
-                }
-            }
-            itemsIndexed(group, key = { _, e -> e.id }) { index, ep ->
-                MovingRow {
-                    EpisodeRow(lib, nav, ep) {
-                        if (index > 0) Action(Icons.Rounded.KeyboardArrowUp, "Nach oben") { lib.moveUp(ep.id) }
-                        Action(Icons.Rounded.Close, "Aus Warteschlange entfernen") { lib.removeQueue(ep.id) }
-                    }
-                }
-            }
-        }
-    }
 }

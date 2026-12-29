@@ -3,6 +3,7 @@ package de.hoerraum.ui
 
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.draw.drawBehind
+import de.hoerraum.glass.isLightSurface
 import de.hoerraum.glass.stretchOf
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -114,11 +115,13 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
     val dragged by source.collectIsDraggedAsState()
     // Where the finger has carried the thumb, 0 to 1; null when it is not being dragged.
     var finger by remember { mutableStateOf<Float?>(null) }
-    val at by animateFloatAsState(
+    val at = animateFloatAsState(
         finger ?: if (checked) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 420f), 0.001f, label = "at"
     )
     val lift = rememberLift(pressed || dragged)
-    val thumb = if (checked) scheme.onPrimary else Color.White
+    // On dark, a white thumb would make what is off the brightest thing in the list.
+    val dim = !checked && !isLightSurface()
+    val thumb = if (checked) scheme.onPrimary else if (dim) scheme.onSurfaceVariant else Color.White
     val travel = with(LocalDensity.current) { 24.dp.toPx() }
     Box(
         modifier
@@ -152,13 +155,13 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
         }
         LiquidLens(lift) { size ->
             val (w, h) = drop()
-            val x = 20.dp.toPx() + travel * at
+            val x = 20.dp.toPx() + travel * at.value
             LensShape(Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h)))
         }
         // Over the lens, which does not record it: under, it would stay hidden until the lens had gone.
         Box(
             Modifier
-                .offset(x = 2.dp + 24.dp * at)
+                .offset { IntOffset((2.dp + 24.dp * at.value).roundToPx(), 0) }
                 .size(36.dp, 26.dp)
                 .graphicsLayer {
                     val d = drop()
@@ -167,7 +170,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
                 }
                 .fadingShadow(2.dp) { thumbAlpha(lift()) }
                 .background(thumb, CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.8f), CircleShape)
+                .border(1.dp, Color.White.copy(alpha = if (dim) 0.2f else 0.8f), CircleShape)
         )
     }
 }

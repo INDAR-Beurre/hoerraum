@@ -2,6 +2,7 @@ package de.hoerraum
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,15 +38,29 @@ internal fun readableCaptions(cues: List<Caption>): List<Caption> {
 private val punctuation = Regex("""[^\p{L}\p{N}]+""")
 private fun titleKey(value: String) = value.lowercase().replace(punctuation, " ").trim()
 
+private class Edition(val episode: Episode) {
+    val link = publisherLink(episode.page)
+    val title by lazy(LazyThreadSafetyMode.PUBLICATION) { titleKey(episode.title) }
+    val ownArticle by lazy(LazyThreadSafetyMode.PUBLICATION) { isPodcastArticle(link.orEmpty()) }
+}
+
+private class Editions(val feed: List<Episode>) {
+    val shows = feed.filter { it.page.isNotEmpty() && !it.local && !it.preview }.groupBy { it.show }
+        .mapValues { (_, episodes) -> lazy(LazyThreadSafetyMode.PUBLICATION) { episodes.map(::Edition) } }
+}
+
+// Every FAZ+ row asks while the list scrolls, always about the same immutable catalogue.
+@Volatile private var editions = Editions(emptyList())
+
 internal fun matchingFeedEpisode(episode: PublisherEpisode, feed: List<Episode>): Episode? {
     if (!isPodcastArticle(episode.page)) return null
-    val candidates = feed.filter { it.page.isNotEmpty() && !it.local && !it.preview && it.show == episode.show }
-    val linked = candidates.filter { publisherLink(it.page) == episode.page }
+    val known = editions.takeIf { it.feed === feed } ?: Editions(feed).also { editions = it }
+    val candidates = known.shows[episode.show]?.value ?: return null
+    val linked = candidates.filter { it.link == episode.page }
+    if (linked.isNotEmpty()) return linked.singleOrNull()?.episode
     val key = titleKey(episode.title)
-    val match = if (linked.isNotEmpty()) linked.singleOrNull() else candidates.singleOrNull {
-        key.length >= 12 && titleKey(it.title) == key && !isPodcastArticle(publisherLink(it.page).orEmpty())
-    }
-    return match
+    if (key.length < 12) return null
+    return candidates.singleOrNull { it.title == key && !it.ownArticle }?.episode
 }
 
 internal fun matchingTranscript(episode: PublisherEpisode, feed: List<Episode>) =
@@ -59,7 +74,6 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
     var query by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
     val list = rememberLazyListState()
-    val scope = rememberCoroutineScope()
     LaunchedEffect(ep.id, attempt) {
         captions = null
         captions = try { lib.captions(ep) }
@@ -72,6 +86,15 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
     LaunchedEffect(rows) {
         if (rows.isNotEmpty()) list.scrollToItem(if (query.isBlank()) current else 0)
     }
+    // The text follows the voice until it is scrolled by hand. The locate button takes it up again.
+    var follow by remember(ep.id) { mutableStateOf(true) }
+    val dragged by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) follow = false }
+    LaunchedEffect(current, follow) {
+        if (follow && query.isBlank() && rows.isNotEmpty() && !list.isScrollInProgress) {
+            list.animateScrollToItem(current, -list.layoutInfo.viewportSize.height / 4)
+        }
+    }
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically) {
             Text(ep.show, Modifier.weight(1f), style = type.titleMedium, maxLines = 1)
@@ -80,8 +103,8 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
                 if (session.playing) "Pausieren" else "Abspielen") { session.request(!session.playing) }
             Action(Icons.Rounded.MyLocation, "Zur aktuellen Stelle") {
                 focus.clearFocus()
-                if (query.isNotBlank()) query = ""
-                else if (rows.isNotEmpty()) scope.launch { list.animateScrollToItem(current) }
+                query = ""
+                follow = true
             }
         }
         when {

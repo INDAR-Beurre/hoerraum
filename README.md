@@ -1,8 +1,8 @@
 # Hörraum
 
-A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
+A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, an adjustable liquid glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.7.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.7.1) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.9 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.9) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
@@ -14,6 +14,12 @@ A German-language Android podcast player with your own RSS subscriptions, a cura
 
 Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellungen → Folgen aktualisieren** runs the same refresh. Hörraum keeps cached episodes available if a source is offline.
 
+## Glass
+
+The player controls, tab bar and mini player are liquid glass: they bend and blur what lies behind them, and the skip buttons melt out of the play button when playback pauses. **Einstellungen → Glas** adjusts opacity, refraction, blur and colour fringe with a live preview, or switches the effect off. Refraction needs Android 13. Earlier versions show a painted surface.
+
+The mini player grows into the full player under your finger and can be caught at any point. On wide or low screens the tab bar becomes a side rail, and the player puts the cover beside the controls. Eight accent colours follow the system, light or dark appearance.
+
 ## Add a podcast by RSS
 
 Open **Mediathek → RSS-Feed hinzufügen**, paste a public or personal HTTPS podcast feed and tap **Abonnieren**. The same action is available under **Abos**. Hörraum opens the show and checks it alongside the catalogue when you refresh. Hörraum takes the first 30 distinct playable entries and sorts them by date. Saved and downloaded episodes stay available when you remove the subscription via **Abonniert**.
@@ -24,7 +30,7 @@ Use the podcast’s RSS URL with HTTPS audio enclosures. A [personal Podigee fee
 
 Tap the download arrow in the episode list or player. **Alle herunterladen** on a show page queues the episodes currently listed with an RSS audio file, including any labelled previews. Already downloaded or queued episodes are skipped. A batch can use mobile data. Android runs up to two transfers at a time and waits for connectivity. Use **Mediathek → Downloads** to check progress, cancel a transfer, retry a failed request or remove a local file. Finished audio and available timed captions stay in app storage.
 
-On **Heute**, **Alle herunterladen** includes the featured episode and every playable episode currently shown below it, including entries outside the viewport. It respects the heard filter and skips local imports, previews, downloaded files and active transfers. The button is enabled by default and can be hidden with **Einstellungen → „Alle herunterladen“ auf Heute anzeigen**. Hiding it does not cancel a running batch. The confirmation states how many episodes will be loaded and warns about mobile data and storage.
+On **Heute**, **Alle herunterladen** includes the featured episode and every playable episode currently shown below it, including entries outside the viewport. It respects the heard filter and skips local imports, previews, downloaded files and active transfers. The button is enabled by default and can be hidden with **Einstellungen → Download-Knopf auf Heute**. Hiding it does not cancel a running batch. The confirmation states how many episodes will be loaded and warns about mobile data and storage.
 
 Removing a download deletes its audio, saved timed captions and all temporary or interrupted transfer files for that episode. It also evicts an episode-specific cover from the image cache. Shared show artwork, feed and shownotes metadata, listening history, bookmarks and progress remain. If the episode is playing, Hörraum pauses, releases the local file and keeps the playback position without starting a mobile stream.
 
@@ -42,7 +48,7 @@ Voice Boost reduces low rumble, emphasizes speech frequencies, evens out voice l
 
 Swipe an episode right to mark it heard and left to mark it unheard. Tap **Rückgängig** to restore its previous status, including automatic marks. Open **Einstellungen → Wischgesten** to assign either direction independently, including bookmark, queue or no action, or to turn gestures off. Episode details keep every action available as a button. **Gehörte auf Heute ausblenden** hides completed episodes from the public home feed.
 
-By default, **Einstellungen → Nur die zwei neuesten Folgen offen lassen** marks older episodes as heard. The rule follows each podcast as episodes arrive. Public feeds and the separate FAZ+ listings each keep their two newest entries open. Trailers, imported audio and unrelated saved links are excluded. Swiping an older episode back to unheard overrides the rule. Turning it off removes automatic marks while preserving playback history and manual choices.
+By default, **Einstellungen → Ältere automatisch als gehört** marks older episodes as heard, except those you have already started. The rule follows each podcast as episodes arrive. Public feeds and the separate FAZ+ listings each keep their two newest entries open. Trailers, imported audio and unrelated saved links are excluded. Swiping an older episode back to unheard overrides the rule. Turning it off removes automatic marks while preserving playback history and manual choices.
 
 After the first launch, Android WorkManager checks the catalogue, public FAZ+ listings and personal RSS feeds even with the app closed. The first check is scheduled after one hour, then every four hours with a connection. Android can delay the job to save power. After a system force-stop, open Hörraum again to resume. The worker fetches metadata only and never opens the signed-in browser. Normal foreground and pull-to-refresh checks remain available.
 
@@ -50,7 +56,7 @@ After the first launch, Android WorkManager checks the catalogue, public FAZ+ li
 
 Sign in through the account icon on **FAZ+**, then tap **Angemeldet**. Hörraum checks whether the integrated browser can open a podcast page that requires a subscription. If FAZ shows a signed-in account without access, Hörraum displays **Kein FAZ+ Abonnement**. A missing sign-in or an inconclusive check gets a separate message. A check mark indicates FAZ+ access for that session. The check cannot identify your billing plan. The integrated browser keeps the session on your device for as long as FAZ allows. Tap a listed episode to play it. Tap the mini-player for playback controls, swipe down from the header to minimize it, or bookmark the episode under **Mediathek → Gemerkt**.
 
-In the full FAZ+ player, tap the speed to choose 0.75× through 2× where the publisher supports it. Open **Weitere Optionen** to restart a seekable episode or set a 15, 30 or 60 minute sleep timer. **Transkript** appears when a matching full episode has public timed captions. Search the text or tap a line to seek. Timing may vary between edits.
+In the full FAZ+ player, tap the speed to choose 0.75× through 2× where the publisher supports it, or the moon to set a sleep timer. **Transkript** appears when a matching full episode has public timed captions. Search the text or tap a line to seek. Timing may vary between edits.
 
 The app checks for stale feeds while open and remembers listening positions locally when the publisher provides a seekable timeline. FAZ handles authentication, consent and subscriber audio. If the session expires or the publisher requires a new decision, its page appears inside Hörraum. Closing the player or terminating the app stops web playback.
 
@@ -79,7 +85,7 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 | CatalogRefresh.kt | Periodic background refresh and cache handoff |
 | MainActivity.kt, Hoerraum.kt, PlayerMotion.kt, Subscription.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
 | Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |
-| PlayerPage.kt, Panels.kt and Captions.kt | Player, queue, settings and transcript |
-| glass/, ui/ and motion/ | Material Glass controls, surfaces and motion |
+| PlayerPage.kt, PlayerStage.kt, QueuePanel.kt, SettingsPanel.kt, Panels.kt and Captions.kt | Player, queue, settings and transcript |
+| glass/, ui/ and motion/ | Glass shader, controls, surfaces and motion |
 
 See [component notices](licenses/NOTICE.txt) and [Frankfurt illustration details](docs/illustration.md). The [verification log](docs/verification.md) lists the checks performed for the releases.

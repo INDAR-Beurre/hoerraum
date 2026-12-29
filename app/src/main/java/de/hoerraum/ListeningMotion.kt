@@ -36,7 +36,7 @@ internal fun ListeningFeedback(lib: Library, modifier: Modifier = Modifier) {
     AnimatedContent(change, modifier = modifier, contentAlignment = Alignment.Center,
         transitionSpec = {
             (slideInVertically(spring(.82f, 460f)) { it / 2 } + scaleIn(initialScale = .87f) + fadeIn(tween(125)))
-                .togetherWith(slideOutVertically(tween(145)) { -it / 3 } + fadeOut(tween(120)))
+                .togetherWith(slideOutVertically(tween(145)) { it / 3 } + fadeOut(tween(120)))
                 .using(null)
         }, label = "Hörstatus") { event ->
         if (event == null) return@AnimatedContent

@@ -47,6 +47,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -80,33 +81,27 @@ internal fun stretchOf(at: Animatable<Float, *>): Float {
 /** False for the copy of a switcher's items drawn on its solid pill; true for the copy on bare glass. */
 val LocalLensHeld = compositionLocalOf { false }
 
-/** 0 is ultra clear, 1 is fully tinted, 0.5 the default. Provide it from the app's settings. */
-val LocalGlassOpacity = compositionLocalOf { 0.5f }
-
-/** A glass body's colour at the user's chosen opacity; [base] is its alpha at the default. */
-@Composable
-fun glassFill(color: Color, base: Float): Color {
-    val o = LocalGlassOpacity.current.coerceIn(0f, 1f)
-    val alpha = if (o < 0.5f) base * (0.2f + 1.6f * o) else base + (0.94f - base) * (o - 0.5f) * 2f
-    return color.copy(alpha = alpha)
-}
-
 /**
- * The tint of clear glass: the Material surface colour. With little frost under it, the tint alone
- * has to keep icons and labels legible over dark or busy content, so light glass is nearly white.
+ * The body of floating glass: Material's container colour, as strong as the person set it. Painted
+ * glass has to hide what scrolls under it by itself, so it stays nearly solid.
  */
 @Composable
 fun glassTint(): Color = with(MaterialTheme.colorScheme) {
-    if (isLightSurface()) glassFill(surfaceContainerLowest, 0.74f) else glassFill(surfaceContainerHigh, 0.56f)
+    // Inside a page there is nothing to look through: a plain surface, not a coloured one.
+    if (LocalGlassSource.current == null) return if (isLightSurface()) surfaceContainerLowest else surfaceContainerHigh
+    val look = LocalGlassLook.current
+    val color = if (isLightSurface()) lerp(surfaceContainerLowest, primaryContainer, .55f) else lerp(surfaceContainerHigh, primaryContainer, .45f)
+    color.copy(alpha = if (look.refracts) .16f + .80f * look.tint else .9f + .1f * look.tint)
 }
 
-/** A round glass button for a floating bar: back, close, theme, more. */
+/** A round or wide glass button. Pressed, it squishes into a rounded rectangle and swells a little. */
 @Composable
 fun GlassIconButton(
     icon: ImageVector,
     description: String,
     modifier: Modifier = Modifier,
     size: Dp = 48.dp,
+    width: Dp = size,
     iconSize: Dp = 24.dp,
     tint: Color = glassTint(),
     iconColor: Color = MaterialTheme.colorScheme.onSurface,
@@ -114,20 +109,21 @@ fun GlassIconButton(
     onClick: () -> Unit
 ) {
     val source = remember { MutableInteractionSource() }
-    val corner = pressCorner(source, size / 2)
-    val pressed by source.collectIsPressedAsState()
-    val settle = animateFloatAsState(if (pressed) .9f else 1f,
-        spring(dampingRatio = .56f, stiffness = 560f), label = "glass button")
+    val press = rememberGlassPress(source)
     Box(
         modifier
-            .size(size)
-            .graphicsLayer { scaleX = settle.value; scaleY = settle.value }
-            .liquidTouch(RoundedCornerShape(corner))
-            .liquidGlass(corner, tint)
-            .clip(RoundedCornerShape(corner))
+            .size(width, maxOf(size, 48.dp))
+            .glassPanes {
+                val body = Size(this.size.width, size.toPx()) * press.scale
+                val corner = androidx.compose.ui.util.lerp(size.toPx() / 2f, pressedCorner(size).toPx(), press.squished)
+                listOf(Pane(Rect(Offset(center.x - body.width / 2f, center.y - body.height / 2f), body), corner, tint))
+            }
             .clickable(source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { Icon(icon, description, Modifier.size(iconSize), tint = if (selected) MaterialTheme.colorScheme.primary else iconColor) }
+    ) {
+        Icon(icon, description, Modifier.size(iconSize).graphicsLayer { scaleX = press.scale; scaleY = scaleX },
+            tint = if (selected) MaterialTheme.colorScheme.primary else iconColor)
+    }
 }
 
 /** A glass capsule button. [tint] colours the body for the one primary action on screen. */
