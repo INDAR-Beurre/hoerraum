@@ -16,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 internal fun downloadLabel(progress: Int) = when (progress) {
     WAITING -> "Wartet auf Download"
@@ -79,35 +80,55 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
 @Composable
 internal fun RemoveDownloadDialog(lib: Library, ep: Episode, dismiss: () -> Unit) {
     AlertDialog(onDismissRequest = dismiss, title = { Text("Download entfernen?") },
-        text = { Text("Danach brauchst du zum Hören wieder eine Internetverbindung.") },
+        text = {
+            val pause = if (lib.currentId == ep.id && lib.playing) "Die Wiedergabe pausiert. " else ""
+            Text(pause + "Audio und gespeicherte Untertitel werden gelöscht. Dein Hörstand bleibt erhalten.")
+        },
         confirmButton = { TextButton(onClick = { dismiss(); lib.deleteDownload(ep) }) { Text("Entfernen", color = ink.error) } },
         dismissButton = { TextButton(onClick = dismiss) { Text("Abbrechen") } })
 }
 
 @Composable
-internal fun ShowDownloads(lib: Library, episodes: List<Episode>) {
-    val available = remember(episodes) { episodes.filter { it.downloadable } }
+internal fun ShowDownloads(lib: Library, episodes: List<Episode>, today: Boolean = false) {
+    val available = remember(episodes) { episodes.filter { it.downloadable }.distinctBy { it.id } }
     if (available.isEmpty()) return
-    val pending = pendingEpisodes(available, lib.offline, lib.downloadProgress.keys)
-    val active = available.filter { it.id in lib.downloadProgress }
-    val saved = available.count { it.id in lib.offline }
+    val activeIds by remember(lib) { derivedStateOf { lib.downloadProgress.keys } }
+    val pending = remember(available, lib.offline, activeIds) { pendingEpisodes(available, lib.offline, activeIds) }
+    val active = remember(available, activeIds, lib.offline) { available.map { it.id }.filter { it in activeIds && it !in lib.offline } }
+    val saved = available.size - pending.size - active.size
     var confirm by remember { mutableStateOf<List<Episode>?>(null) }
-    Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically) {
-        Text("$saved von ${available.size} offline", Modifier.weight(1f), style = type.bodySmall,
+    val padding = if (today) Modifier.padding(start = Margin, end = 8.dp, top = 10.dp) else Modifier.gutter()
+    Row(Modifier.fillMaxWidth().then(padding).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (today) Text("Neue Folgen", Modifier.weight(1f), style = type.titleMedium,
+            fontSize = 18.sp, letterSpacing = (-.4).sp)
+        else Text("$saved von ${available.size} offline", Modifier.weight(1f), style = type.bodySmall,
             color = ink.onSurfaceVariant)
-        if (active.isNotEmpty()) TextButton(onClick = { lib.cancelDownloads(active.map { it.id }) }) {
-            Text("Abbrechen (${active.size})")
-        } else if (pending.isNotEmpty()) TextButton(onClick = { confirm = pending }) {
+        if (pending.isNotEmpty()) TextButton(onClick = { confirm = pending }) {
             Icon(Icons.Rounded.Download, null, Modifier.size(18.dp))
             Spacer(Modifier.width(5.dp))
             Text("Alle herunterladen")
-        } else Icon(Icons.Rounded.DownloadDone, "Alle offline", Modifier.padding(vertical = 12.dp), ink.primary)
+        } else if (active.isNotEmpty()) CancelBatch(lib, active)
+        else Icon(Icons.Rounded.DownloadDone, "Alle offline", Modifier.padding(vertical = 12.dp), ink.primary)
+    }
+    if (pending.isNotEmpty() && active.isNotEmpty()) {
+        Row(Modifier.fillMaxWidth().gutter(), horizontalArrangement = Arrangement.End) { CancelBatch(lib, active) }
     }
     confirm?.let { batch ->
+        val scope = if (today) "die angezeigten Folgen auf „Heute“" else "die hier gelisteten RSS-Folgen"
         AlertDialog(onDismissRequest = { confirm = null }, title = {
             Text(if (batch.size == 1) "Eine Folge laden?" else "${batch.size} Folgen laden?")
-        }, text = { Text("Hörraum lädt die hier gelisteten RSS-Folgen auch über mobile Daten. Das kann viel Speicher belegen.") },
-            confirmButton = { TextButton(onClick = { confirm = null; lib.downloadAll(batch) }) { Text("Herunterladen") } },
+        }, text = { Text("Hörraum lädt $scope auch über mobile Daten. Das kann viel Speicher belegen.") },
+            confirmButton = { TextButton(onClick = {
+                confirm = null
+                // New arrivals during confirmation were never part of the agreed batch.
+                val confirmed = batch.mapTo(hashSetOf()) { it.id }
+                lib.downloadAll(pending.filter { it.id in confirmed })
+            }) { Text("Herunterladen") } },
             dismissButton = { TextButton(onClick = { confirm = null }) { Text("Abbrechen") } })
     }
+}
+
+@Composable
+private fun CancelBatch(lib: Library, ids: List<String>) {
+    TextButton(onClick = { lib.cancelDownloads(ids) }) { Text("Abbrechen (${ids.size})") }
 }

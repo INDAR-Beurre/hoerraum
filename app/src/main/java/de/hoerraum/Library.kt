@@ -44,6 +44,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     var manualRefresh by mutableStateOf(false)
         private set
     private val downloads = Downloads(app)
+    private val offlineChanges = Mutex()
     private var loaded = false
     private var controller: MediaController? = null
     private val connection = MediaController.Builder(app,
@@ -70,6 +71,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     var swipeEnabled by mutableStateOf(prefs.getBoolean("swipeEnabled", true))
         private set
     var hideHeard by mutableStateOf(prefs.getBoolean("hideHeard", false))
+        private set
+    var todayDownloads by mutableStateOf(prefs.getBoolean("todayDownloads", true))
         private set
     var following by mutableStateOf(store.ids("following"))
         private set
@@ -485,6 +488,11 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         prefs.edit().putBoolean("hideHeard", hideHeard).apply()
     }
 
+    fun toggleTodayDownloads() {
+        todayDownloads = !todayDownloads
+        prefs.edit().putBoolean("todayDownloads", todayDownloads).apply()
+    }
+
     fun follow(show: Show) {
         following = if (show.name in following) following - show.name else listOf(show.name) + following
         store.save("following", following)
@@ -650,10 +658,12 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         downloads.states.collect { state ->
             if (finished != state.finished) {
                 finished = state.finished
-                val files = withContext(Dispatchers.IO) { store.files() }
-                val added = files - offline
-                offline = files
-                added.mapNotNull(::find).forEach(::updateQueueLocation)
+                offlineChanges.withLock {
+                    val files = withContext(Dispatchers.IO) { store.files() }
+                    val added = files - offline
+                    offline = files
+                    added.mapNotNull(::find).forEach(::updateQueueLocation)
+                }
             }
             downloadProgress = state.active
             failedDownloads = state.failed - offline
@@ -669,7 +679,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         if (batch.isEmpty()) return
         viewModelScope.launch {
             // Wait for a newly subscribed or recently refreshed feed to reach the archive.
-            writes.withLock { batch.forEach(downloads::enqueue) }
+            writes.withLock { withContext(Dispatchers.IO) { batch.forEach(downloads::enqueue) } }
         }
     }
 
@@ -681,20 +691,49 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         val player = controller ?: return
         val index = queue.indexOf(ep.id)
         if (index >= 0 && currentId != null) player.replaceMediaItem(player.currentMediaItemIndex + 1 + index, item(ep))
-        // A stream open during a download must also switch to the local file before going offline.
-        if (currentId == ep.id && (!playing || ep.id in offline)) {
-            val resume = playing
-            if (ep.id in offline) playbackError = null
-            player.setMediaItems((listOf(ep) + byId(queue)).map(::item), 0, player.currentPosition.coerceAtLeast(0))
+        if (currentId == ep.id) {
+            val resume = playing && ep.id in offline
+            val positionMs = player.currentPosition.coerceAtLeast(0)
+            // Release the local file descriptor without starting a mobile stream on deletion.
+            if (ep.id !in offline) {
+                player.pause()
+                player.stop()
+            } else playbackError = null
+            player.setMediaItems((listOf(ep) + byId(queue)).map(::item), 0, positionMs)
             if (resume) { player.prepare(); player.play() }
         }
     }
 
     fun deleteDownload(ep: Episode) {
-        if (!store.file(ep.id).delete()) return notice("Download konnte nicht entfernt werden.")
-        store.captionsFile(ep.id).delete()
-        offline = offline - ep.id
-        updateQueueLocation(ep)
+        if (ep.local || ep.id !in offline) return
+        viewModelScope.launch {
+            offlineChanges.withLock {
+                if (ep.id !in offline) return@withLock
+                try {
+                    store.removeDownload(ep.id)
+                } catch (_: java.io.IOException) {
+                    notice("Download konnte nicht vollständig entfernt werden. Bitte erneut versuchen.")
+                    return@withLock
+                }
+                offline = offline - ep.id
+                updateQueueLocation(ep)
+            }
+            // Artwork often belongs to the entire podcast. Evict only episode-specific covers.
+            if (ep.art.isNotBlank() && shows.none { it.art == ep.art } &&
+                episodes.none { it.id != ep.id && it.art == ep.art } &&
+                publisherEpisodes.values.none { list -> list.any { it.art == ep.art } }) {
+                withContext(Dispatchers.IO) {
+                    val loader = coil3.SingletonImageLoader.get(app)
+                    loader.memoryCache?.let { cache ->
+                        cache.keys.filter { it.key == ep.art }.forEach { cache.remove(it) }
+                    }
+                    try { loader.diskCache?.remove(ep.art) }
+                    catch (_: java.io.IOException) {
+                        withContext(Dispatchers.Main) { notice("Cover konnte nicht aus dem Cache entfernt werden.") }
+                    }
+                }
+            }
+        }
     }
 
     fun addRecording(uri: Uri, onImported: (Episode) -> Unit) {

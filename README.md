@@ -2,11 +2,11 @@
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.7 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.7) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.7.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.7.1) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
-| [<img src="docs/screenshots/01-heute.png" alt="Hörraum 1.6.1 home with the latest episode" width="232">](docs/screenshots/01-heute.png) | [<img src="docs/screenshots/02-suche.png" alt="Podcast search and cover grid" width="232">](docs/screenshots/02-suche.png) | [<img src="docs/screenshots/07-player.png" alt="Player with speed, sleep timer and transcript controls" width="232">](docs/screenshots/07-player.png) |
+| [<img src="docs/screenshots/01-heute.png" alt="Hörraum home with the latest episode" width="232">](docs/screenshots/01-heute.png) | [<img src="docs/screenshots/02-suche.png" alt="Podcast search and cover grid" width="232">](docs/screenshots/02-suche.png) | [<img src="docs/screenshots/07-player.png" alt="Player with speed, sleep timer and transcript controls" width="232">](docs/screenshots/07-player.png) |
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
@@ -23,6 +23,10 @@ Use the podcast’s RSS URL with HTTPS audio enclosures. A [personal Podigee fee
 ## Downloads and show notes
 
 Tap the download arrow in the episode list or player. **Alle herunterladen** on a show page queues the episodes currently listed with an RSS audio file, including any labelled previews. Already downloaded or queued episodes are skipped. A batch can use mobile data. Android runs up to two transfers at a time and waits for connectivity. Use **Mediathek → Downloads** to check progress, cancel a transfer, retry a failed request or remove a local file. Finished audio and available timed captions stay in app storage.
+
+On **Heute**, **Alle herunterladen** includes the featured episode and every playable episode currently shown below it, including entries outside the viewport. It respects the heard filter and skips local imports, previews, downloaded files and active transfers. The button is enabled by default and can be hidden with **Einstellungen → „Alle herunterladen“ auf Heute anzeigen**. Hiding it does not cancel a running batch. The confirmation states how many episodes will be loaded and warns about mobile data and storage.
+
+Removing a download deletes its audio, saved timed captions and all temporary or interrupted transfer files for that episode. It also evicts an episode-specific cover from the image cache. Shared show artwork, feed and shownotes metadata, listening history, bookmarks and progress remain. If the episode is playing, Hörraum pauses, releases the local file and keeps the playback position without starting a mobile stream.
 
 An FAZ+ listing can offer a matching public RSS edition. Hörraum asks before downloading that edition because the edit can differ. The publisher player handles web-only subscriber audio online. To use a podcast subscription that includes a personal RSS link, add the link separately.
 

@@ -23,18 +23,21 @@ import androidx.compose.ui.graphics.graphicsLayer
 import de.hoerraum.glass.*
 import de.hoerraum.ui.*
 
+// Both the featured episode and the scrollable list come from this same selection.
+internal fun todayEpisodes(episodes: List<Episode>, following: List<String>): List<Episode> =
+    episodes.filter { !it.preview && it.downloadable && (following.isEmpty() || it.show in following) }
+        .distinctBy { it.id }
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
     val all = remember(lib.episodes, lib.following) {
-        lib.episodes.filter { !it.local && (lib.following.isEmpty() || it.show in lib.following) }
-            .distinctBy { it.id }
+        todayEpisodes(lib.episodes, lib.following)
     }
-    val feed = remember(all, lib.heardVersion, lib.hideHeard, lib.playing) {
+    val remaining = remember(all, lib.heardVersion, lib.hideHeard, lib.playing) {
         all.filter { !lib.hideHeard || !lib.isHeard(it.id) }
     }
-    val remaining = remember(feed) { feed.filter { !it.preview && it.audio.isNotEmpty() } }
-    val hiddenHeard = all.size - feed.size
+    val hiddenHeard = all.size - remaining.size
     val lead = remember(remaining, lib.currentId, lib.history, lib.playing, lib.heardVersion) {
         remaining.firstOrNull { it.id == lib.currentId && !lib.isHeard(it.id) }
             ?: lib.history.firstNotNullOfOrNull { id ->
@@ -67,7 +70,9 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                             Modifier.clip(SmoothShape(16.dp)).clickable { nav.show = show.name })
                     }
                 }
-                Section("Neue Folgen")
+                if (lib.todayDownloads && remaining.isNotEmpty()) {
+                    ShowDownloads(lib, remaining, today = true)
+                } else Section("Neue Folgen")
                 if (remaining.isEmpty()) {
                     if (lib.syncing) LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
                     else if (hiddenHeard > 0) Note(Icons.Rounded.CheckCircle, "Alle Folgen gehört",

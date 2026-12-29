@@ -63,10 +63,32 @@ class PodcastTest {
                 val duration = metadata.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
                 assertTrue(duration != null && duration.toLong() > 0)
             } finally { metadata.release() }
+            store.removeDownload(ep.id)
+            assertEquals("https", store.location(ep).scheme)
+            assertFalse(store.file(ep.id).exists())
+            assertFalse(store.captionsFile(ep.id).exists())
+            assertFalse(store.file(ep.id).parentFile!!.listFiles()!!.any { it.name.startsWith(ep.id) })
         } finally {
             store.file(ep.id).delete()
             store.captionsFile(ep.id).delete()
         }
+    }
+
+    @Test fun interruptedTransferLeavesNoAudioOrCaptionParts() = runBlocking {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("network") == "true")
+        val ep = readFeed(stations.first { it.name == "Frühdenker" })
+            .filter { it.downloadable && it.duration > 0 }.minBy { it.duration }.copy(id = "test-cancel")
+        val archive = Archive(context)
+        var started = false
+        val job = launch(Dispatchers.IO) {
+            archive.download(ep) {
+                started = true
+                throw CancellationException("cancel after the first progress update")
+            }
+        }
+        job.join()
+        assertTrue(started && job.isCancelled)
+        assertFalse(archive.file(ep.id).parentFile!!.listFiles()!!.any { it.name.startsWith(ep.id) })
     }
 
     @Test fun annotatedNotesLinkAndSeekOnlyWhenTapped() {
@@ -110,6 +132,10 @@ class PodcastTest {
             assertEquals(ep.notes, item.notes)
             assertEquals("file", reopened.location(item.copy(audio = "")).scheme)
             assertTrue(reopened.file(item.id).length() > 10_000)
+            reopened.removeDownload(item.id)
+            assertFalse(item.id in store.files())
+            assertFalse(store.captionsFile(item.id).exists())
+            assertEquals(ep.notes, store.read().first { it.id == item.id }.notes)
         } finally {
             downloads.cancel(ep.id)
             store.file(ep.id).delete()

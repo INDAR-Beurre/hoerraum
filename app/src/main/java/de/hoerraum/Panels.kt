@@ -89,6 +89,7 @@ fun Panels(lib: Library, nav: Pages) {
                     ToggleRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
                     ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
                     ToggleRow("Automatisch weiterspielen", lib.autoQueue) { lib.toggleAutoQueue() }
+                    ToggleRow("„Alle herunterladen“ auf Heute anzeigen", lib.todayDownloads, lib::toggleTodayDownloads)
                     ToggleRow("Gehörte auf Heute ausblenden", lib.hideHeard) { lib.toggleHideHeard() }
                     ToggleRow("Nur die zwei neuesten Folgen offen lassen", lib.autoHeard) { lib.toggleAutoHeard() }
                     OptionRow(Icons.Rounded.Tune, "Wischgesten · rechts ${lib.swipeStart.label}, links ${lib.swipeEnd.label}") {

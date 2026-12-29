@@ -10,6 +10,10 @@ import java.io.IOException
 import java.net.URI
 import java.net.URL
 import javax.net.ssl.HttpsURLConnection
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
@@ -29,6 +33,7 @@ internal fun openEnclosure(audio: String): HttpsURLConnection {
         val connection = URL(address).openConnection() as HttpsURLConnection
         var keep = false
         try {
+            connection.useCaches = false
             connection.connectTimeout = 12_000
             connection.readTimeout = 20_000
             connection.setRequestProperty("Accept-Encoding", "identity")
@@ -104,12 +109,19 @@ class Archive(private val context: Context) {
     // Always call before creating temp files, never while another worker is writing one.
     private fun cleanInterruptedWrites() = synchronized(libraryLock) {
         if (!cleaned) {
-            audioDir.listFiles().orEmpty().filter { it.extension == "part" }.forEach { it.delete() }
+            cleanOrphanedDownloads(audioDir)
             cleaned = true
         }
     }
     fun file(id: String) = File(audioDir, "$id.mp3")
     fun captionsFile(id: String) = File(audioDir, "$id.vtt")
+    // A slow, cancelled worker must finish cleanup before a retry can write the same paths.
+    private fun transferLock(id: String) = transferLocks[id.hashCode().mod(transferLocks.size)]
+
+    internal suspend fun removeDownload(id: String) = withContext(Dispatchers.IO) {
+        transferLock(id).withLock { removeDownloadFiles(audioDir, id) }
+    }
+
     fun location(ep: Episode) = file(ep.id).let { if (it.isFile) Uri.fromFile(it) else Uri.parse(ep.audio) }
     fun files(): Set<String> = audioDir.listFiles().orEmpty().filter { it.extension == "mp3" }
         .map { it.nameWithoutExtension }.toSet()
@@ -124,7 +136,7 @@ class Archive(private val context: Context) {
     }
 
     private fun cacheCaptions(ep: Episode) {
-        val temp = File.createTempFile(ep.id, ".vtt.part", audioDir)
+        val temp = File(audioDir, "${ep.id}.vtt.part")
         try {
             val text = readVtt(ep.transcript)
             if (parseCaptions(text).isNotEmpty()) {
@@ -164,6 +176,7 @@ class Archive(private val context: Context) {
     // AtomicFile does not coordinate readers in other Archive instances (downloads and sync).
     private companion object {
         val libraryLock = Any()
+        val transferLocks = Array(64) { Mutex() }
         var cleaned = false
     }
 
@@ -200,8 +213,9 @@ class Archive(private val context: Context) {
     }
 
     /** Download only an RSS enclosure. A partial response must never appear in the library. */
-    suspend fun download(ep: Episode, progress: suspend (Int) -> Unit) {
+    suspend fun download(ep: Episode, progress: suspend (Int) -> Unit) = transferLock(ep.id).withLock {
         cleanInterruptedWrites()
+        if (file(ep.id).isFile) return@withLock
         if (ep.page.isEmpty()) {
             podcastClient.newCall(podcastRequest(ep.audio)).execute().use { response ->
                 val body = response.body ?: throw IOException()
@@ -218,7 +232,7 @@ class Archive(private val context: Context) {
 
     private suspend fun saveAudio(ep: Episode, contentType: String?, total: Long, stream: java.io.InputStream,
                                   progress: suspend (Int) -> Unit) {
-        val part = File.createTempFile(ep.id, ".part", audioDir)
+        val part = File(audioDir, "${ep.id}.mp3.part")
         try {
             val mime = contentType.orEmpty().substringBefore(';').trim().lowercase()
             if (!isAudioResponse(mime)) {
@@ -229,6 +243,7 @@ class Archive(private val context: Context) {
             if (total < 0) progress(UNKNOWN_LENGTH)
             var count = 0L
             var previous = 0
+            var nextSpaceCheck = 1_048_576L
             stream.use { input ->
                 part.outputStream().use { out ->
                     val buffer = ByteArray(64 * 1024)
@@ -238,6 +253,11 @@ class Archive(private val context: Context) {
                         if (size == -1) break
                         count += size
                         if (count > limit) throw IOException("Datei zu groß")
+                        // A second transfer may be consuming the same free space.
+                        if (count >= nextSpaceCheck) {
+                            if (audioDir.usableSpace < 17_048_576L) throw IOException("Speicherplatz")
+                            nextSpaceCheck = count + 1_048_576L
+                        }
                         out.write(buffer, 0, size)
                         val percent = if (total > 0) (100 * count / total).toInt() else 0
                         if (percent > previous) {
