@@ -2622,11 +2622,17 @@ img {
 
   .gallery-tabs {
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .gallery-tabs::-webkit-scrollbar {
+    display: none;
   }
 
   .gallery-tabs button {
+    flex: 1 0 auto;
     min-height: 40px;
     padding: 8px 4px;
     font-size: 0.8125rem;

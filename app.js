@@ -938,8 +938,8 @@ const SCREENS = [
   {
     key: "heute",
     img: "assets/images/01-heute.webp",
-    alt: "Hörraum 1.6.1 auf Android 14: Ansicht Heute mit aktueller Folge, Sendungen und neuen Episoden",
-    desc: "Die aktuelle Folge steht ganz oben, darunter deine Sendungen und neue Episoden. Ältere Folgen markiert Hörraum auf Wunsch automatisch als gehört."
+    alt: "Hörraum 1.7.1 auf Android 14: Ansicht Heute mit aktueller Folge, Sendungen und neuen Episoden",
+    desc: "Die aktuelle Folge steht ganz oben, darunter deine Sendungen und neue Episoden. Mit „Alle herunterladen“ kommen alle sichtbaren Folgen auf einmal aufs Gerät."
   },
   {
     key: "suche",
@@ -951,7 +951,13 @@ const SCREENS = [
     key: "player",
     img: "assets/images/07-player.webp",
     alt: "Hörraum Player mit Cover, Tempo, Zeitmarken, Schlaftimer, Warteschlange und Transkript",
-    desc: "Tempo von 0,75× bis 2×, Schlaftimer, Zeitmarken, Warteschlange und das komplette Transkript liegen direkt unter dem Cover."
+    desc: "Voice Boost hebt Stimmen im Mix deutlicher hervor. Tempo, Schlaftimer, Zeitmarken, Warteschlange und das komplette Transkript liegen direkt unter dem Cover."
+  },
+  {
+    key: "shownotes",
+    img: "assets/images/08-shownotes.webp",
+    alt: "Shownotes in Hörraum mit formatiertem Text und antippbaren Zeitstempeln",
+    desc: "Formatierte Shownotes bleiben offline lesbar. Ein Tipp auf einen Zeitstempel springt direkt zur passenden Stelle der Folge."
   },
   {
     key: "mediathek",
