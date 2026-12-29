@@ -2,6 +2,8 @@ package de.hoerraum
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.*
@@ -40,6 +42,7 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode, handle: Modifier) {
                         Text(ep.title, Modifier.clickable { nav.info(ep) }, style = type.titleLarge, maxLines = 3,
                             lineHeight = 27.sp, letterSpacing = (-.5).sp, overflow = TextOverflow.Ellipsis)
                     }
+                    DownloadButton(lib, ep)
                     Action(if (current) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                         if (current) "Von Merkliste entfernen" else "Folge merken", ink.primary) { lib.save(ep) }
                 }
@@ -65,19 +68,24 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode, handle: Modifier) {
                 Spacer(Modifier.height(8.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = { nav.panel = Panel.Speed }) { Text(rateLabel(lib.speed), style = type.titleMedium) }
+                    VoiceBoostButton(lib)
                     Action(Icons.Rounded.BookmarkAdd, "Zeitmarke speichern", ink.primary) { lib.bookmark() }
                     SleepButton(nav)
                     Action(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange", ink.primary) { nav.panel = Panel.Queue }
                 }
-                if (ep.transcript.isNotEmpty() || ep.local) {
-                    TextButton(onClick = { nav.detail = ep.id; nav.panel = Panel.Transcript },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)) {
-                        Icon(Icons.Rounded.Subtitles, null)
-                        Spacer(Modifier.width(10.dp))
-                        Text(if (ep.local) "KI-Transkript" else "Transkript")
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                    if (ep.showNotes.isNotBlank()) {
+                        TextButton(onClick = { nav.detail = ep.id; nav.panel = Panel.Notes }) { Text("Shownotes") }
                     }
-                } else {
-                    OutlinedButton(onClick = { nav.info(ep) }, modifier = Modifier.fillMaxWidth()) { Text("Zur Folge") }
+                    if (ep.transcript.isNotEmpty() || ep.local) {
+                        TextButton(onClick = { nav.detail = ep.id; nav.panel = Panel.Transcript }) {
+                            Icon(Icons.Rounded.Subtitles, null)
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (ep.local) "KI-Transkript" else "Transkript")
+                        }
+                    } else if (ep.showNotes.isBlank()) {
+                        OutlinedButton(onClick = { nav.info(ep) }, modifier = Modifier.fillMaxWidth()) { Text("Zur Folge") }
+                    }
                 }
             }
         }
@@ -126,3 +134,20 @@ private fun SleepButton(nav: Pages) {
 }
 
 fun rateLabel(speed: Float) = speed.toString().removeSuffix(".0").replace('.', ',') + "×"
+
+@Composable
+private fun VoiceBoostButton(lib: Library) {
+    val active = lib.voiceBoost
+    val background by androidx.compose.animation.animateColorAsState(
+        if (active) ink.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
+        label = "Voice Boost")
+    val scale = de.hoerraum.ui.rememberAcknowledgement(active)
+    Box(Modifier.size(48.dp).toggleable(value = active, role = Role.Switch,
+        onValueChange = { lib.toggleVoiceBoost() }), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(40.dp).background(background, androidx.compose.foundation.shape.CircleShape),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.GraphicEq, "Voice Boost", Modifier.size((24 * scale).dp),
+                tint = if (active) ink.onPrimaryContainer else ink.primary)
+        }
+    }
+}

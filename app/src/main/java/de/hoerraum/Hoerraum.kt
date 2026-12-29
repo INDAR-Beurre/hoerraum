@@ -32,7 +32,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlin.math.roundToInt
 
-enum class Panel { None, Details, Transcript, Timer, Speed, Settings, Swipe, Queue, Licenses }
+enum class Panel { None, Details, Notes, Transcript, Timer, Speed, Settings, Swipe, Queue, Licenses }
 
 @Stable
 class Pages {
@@ -177,19 +177,28 @@ fun Hoerraum(library: Library) {
                             translationX = jump.value * 32.dp.toPx()
                             alpha = 1f - .28f * abs(jump.value)
                         }) { page ->
-                            when (page) {
-                                0 -> Today(library, nav, pad)
-                                1 -> SearchPage(library, nav, pad)
-                                2 -> PlusPage(library, nav, pad)
-                                else -> LibraryPage(library, nav, pad, pager.currentPage == page)
+                            Box(Modifier.fillMaxSize().graphicsLayer {
+                                val away = abs(pager.getOffsetDistanceInPages(page)).coerceAtMost(1f)
+                                scaleX = 1f - .035f * away
+                                scaleY = scaleX
+                                alpha = 1f - .24f * away
+                            }) {
+                                when (page) {
+                                    0 -> Today(library, nav, pad)
+                                    1 -> SearchPage(library, nav, pad)
+                                    2 -> PlusPage(library, nav, pad)
+                                    else -> LibraryPage(library, nav, pad, pager.currentPage == page)
+                                }
                             }
                         }
-                        androidx.compose.animation.AnimatedVisibility(nav.show.isNotEmpty(),
-                            enter = slideInHorizontally(tween(260)) { it / 3 } + fadeIn(tween(180)),
-                            exit = slideOutHorizontally(tween(200)) { it / 3 } + fadeOut(tween(165))) {
-                            var last by remember { mutableStateOf(nav.show) }
-                            if (nav.show.isNotEmpty()) SideEffect { last = nav.show }
-                            val name = nav.show.ifBlank { last }
+                        AnimatedContent(nav.show, modifier = Modifier.fillMaxSize(), transitionSpec = {
+                            val back = targetState.isEmpty() || targetState == "*"
+                            val direction = if (back) -1 else 1
+                            (slideInHorizontally(tween(320, easing = LinearOutSlowInEasing)) { direction * it / 3 } +
+                                fadeIn(tween(200))) togetherWith (slideOutHorizontally(tween(235)) { -direction * it / 4 } +
+                                fadeOut(tween(180)))
+                        }, label = "Sendung") { name ->
+                            if (name.isEmpty()) return@AnimatedContent
                             Box(Modifier.fillMaxSize().background(bg), contentAlignment = Alignment.TopCenter) {
                                 ShowsPage(library, nav, pad, name)
                             }
@@ -202,7 +211,12 @@ fun Hoerraum(library: Library) {
                     PublisherMiniPlayer(session) { nav.publisher = null }
                 } else library.current?.let {
                     Spacer(Modifier.height(8.dp))
-                    MiniPlayer(library, nav, it)
+                    AnimatedContent(it, transitionSpec = {
+                        (slideInVertically { height -> height / 2 } + fadeIn(tween(180))) togetherWith
+                            (slideOutVertically { height -> -height / 2 } + fadeOut(tween(120)))
+                    }, contentKey = { ep -> ep.id }, label = "Mini-Player") { current ->
+                        MiniPlayer(library, nav, current)
+                    }
                     if (wide) Spacer(Modifier.height(10.dp))
                 }
                 if (!wide) {
@@ -221,7 +235,7 @@ fun Hoerraum(library: Library) {
         }
         val enterPlayer = slideInVertically(tween(300, easing = LinearOutSlowInEasing)) { it } +
             scaleIn(tween(300, easing = LinearOutSlowInEasing), initialScale = .94f)
-        val exitPlayer = slideOutVertically(tween(220)) { it }
+        val exitPlayer = slideOutVertically(tween(255)) { it } + scaleOut(tween(235), targetScale = .93f)
         AnimatedVisibility(playerVisible, enter = enterPlayer, exit = exitPlayer) {
             library.current?.let { ep ->
                 PlayerSurface({ nav.player = false }) { handle -> PlayerPage(library, nav, ep, handle) }
@@ -233,6 +247,9 @@ fun Hoerraum(library: Library) {
     }
     session?.let { key(it) { PublisherPlayer(library, nav, it) } }
     Panels(library, nav)
+    Box(Modifier.fillMaxSize().systemBarsPadding().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
+        ListeningFeedback(library)
+    }
     val access = library.access
     if (access in listOf(Access.Free, Access.SignedOut, Access.Unavailable) && session == null) {
         fun dismissCheck() {

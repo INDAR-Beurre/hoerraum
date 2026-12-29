@@ -90,7 +90,7 @@ private data class CatalogBatch(
     val listings: Map<Show, Listing>,
     val feedsComplete: Boolean,
 ) {
-    fun persist(archive: Archive): Boolean {
+    suspend fun persist(archive: Archive): Boolean {
         val prefs = archive.prefs
         // A subscription may have changed during a brief visit to the app.
         if (subscriptions != restoreSubscriptions(prefs.getString("rss", null), shows)) return false
@@ -98,7 +98,7 @@ private data class CatalogBatch(
         val directory = mergeShows(current, shows)
         val old = archive.read()
         val merged = backgroundMergedEpisodes(old, feeds.flatten(), subscriptions.mapTo(hashSetOf()) { it.name },
-            backgroundPinnedIds(archive))
+            backgroundPinnedIds(archive) + archive.pendingDownloads())
         if (merged != old) archive.write(merged)
         val cached = listings.count { (show, listing) ->
             try {

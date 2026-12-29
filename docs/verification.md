@@ -170,3 +170,19 @@ For a closed-process check, a separate debug installation used a one-minute init
 The emulator showed two open entries followed by heard entries in the RSS and FAZ+ lists. Disabling the rule removed the inferred marks. A left swipe on an older FAZ+ entry kept it open across a relaunch. Light and dark colors were checked and the original system theme restored. Screenshots use the separate test installation without sign-in. The local audio import now explicitly releases its metadata reader for Android 8 and 9. Those OS versions were not exercised on hardware.
 
 SHA-256 9e9466c441dad10e6b6fe8ddb8addf8a6a40c6ba04a698ea7b064feeb8e9e6a8
+
+## Hörraum 1.7
+
+On 29 December 2026 the JVM suite passed 71 tests. New coverage includes tokenized feed and media URLs, rich RSS notes and fallbacks, timestamps, batch filtering, MIME types and matching an unambiguous public edition. The ten access checks and four playback script scenarios also passed.
+
+The Android 14 emulator ran eight instrumentation tests in an isolated debug installation, including a real episode and WebVTT download, a WorkManager transfer issued twice for one episode, a cache round trip and tests of the links and seek callbacks in the notes reader. The optional speech-model test was skipped. The download queue test writes a temporary catalogue and runs only in an isolated test application with the network flag enabled.
+
+A manual emulator test downloaded an episode, started the app again in airplane mode, opened **Mediathek → Downloads**, played from the local file and read formatted show notes. A batch of 30 episodes queued in airplane mode and was cancelled. A single queued episode downloaded after reconnecting and could be removed. Swiping to mark a row heard and pressing **Rückgängig** restored its previous state. The FAZ+ list showed online-only entries and a confirmation dialog for matching public RSS editions.
+
+The personal feed parser was tested with sample tokens. No live paid account or physical device was used. The full batch was cancelled before reconnecting to avoid fetching an entire show.
+
+A manually added public Podigee feed with a test query parameter succeeded on retry. Its link was masked in the input field. One transfer finished with the app in the background. The isolated test installation was removed after testing.
+
+The final build includes Voice Boost. DSP tests cover bit-exact bypass, the toggle ramp, stereo side attenuation, rumble reduction, peak limiting and contiguous processing across buffer boundaries. The Android Media3 processor tests verify seek/reset behavior, unsupported-format bypass and empty buffers at startup. A test with the bundled German speech sample centered over synthetic side-channel noise measured an increase of 10.8 dB in the center-to-side ratio. This measurement is specific to the test mix. The Android 14 player started with the filter disabled, then played with the live toggle enabled at 1× and 1.25×. The setting persisted after restarting the app.
+
+The sideload APK, version code 15, passed v2 signature and 16 KB alignment checks. Its certificate matches 1.6.1. The emulator accepted the in-place update over the earlier local version code 14 and showed the new switch under **Einstellungen**. APK SHA-256 `2a03afbb0264cc537d03e3b7e63f35ae9be2de57827c6a6c8f6e2437511b37af`.

@@ -1,6 +1,7 @@
 package de.hoerraum
 
 import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +12,9 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.DefaultRenderersFactory
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -43,6 +47,7 @@ class PlaybackService : MediaSessionService(), Player.Listener {
     private lateinit var session: MediaSession
     private lateinit var archive: Archive
     private lateinit var player: ExoPlayer
+    private lateinit var voiceBoost: VoiceBoostProcessor
     private val handler = Handler(Looper.getMainLooper())
     private var lastSave = 0L
 
@@ -67,7 +72,17 @@ class PlaybackService : MediaSessionService(), Player.Listener {
         super.onCreate()
         archive = Archive(this)
         val http = OkHttpDataSource.Factory(podcastClient).setUserAgent("Hoerraum/${BuildConfig.VERSION_NAME} Android")
-        player = ExoPlayer.Builder(this)
+        voiceBoost = VoiceBoostProcessor(archive.prefs.getBoolean("voiceBoost", false))
+        val renderers = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean,
+                enableAudioOutputPlaybackParameters: Boolean): AudioSink =
+                DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParameters)
+                    .setAudioProcessors(arrayOf(voiceBoost))
+                    .build()
+        }
+        player = ExoPlayer.Builder(this, renderers)
             .setMediaSourceFactory(DefaultMediaSourceFactory(DefaultDataSource.Factory(this, http)))
             .setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                 .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true)
@@ -148,6 +163,7 @@ class PlaybackService : MediaSessionService(), Player.Listener {
     companion object {
         // Same-process preference, outside the standard transport commands.
         private var live: PlaybackService? = null
+        fun setVoiceBoost(value: Boolean) { live?.voiceBoost?.enabled = value }
         fun skipSilence(value: Boolean) { live?.player?.skipSilenceEnabled = value }
         fun timer(minutes: Int) {
             SleepTimer.set(minutes)

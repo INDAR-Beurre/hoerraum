@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.6.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.6.1) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.7 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.7) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
@@ -16,13 +16,27 @@ Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellun
 
 ## Add a podcast by RSS
 
-Open **Mediathek → RSS-Feed hinzufügen**, paste a public HTTPS podcast feed and tap **Abonnieren**. The same action is available under **Abos**. Hörraum opens the show and checks it alongside the catalogue when you refresh. Hörraum takes the first 30 distinct playable entries and sorts them by date. Saved and downloaded episodes stay available when you remove the subscription via **Abonniert**.
+Open **Mediathek → RSS-Feed hinzufügen**, paste a public or personal HTTPS podcast feed and tap **Abonnieren**. The same action is available under **Abos**. Hörraum opens the show and checks it alongside the catalogue when you refresh. Hörraum takes the first 30 distinct playable entries and sorts them by date. Saved and downloaded episodes stay available when you remove the subscription via **Abonniert**.
 
-Use the podcast’s RSS URL with HTTPS audio enclosures. Feed hosts and their media providers receive the requests directly from your device. Feed addresses are stored in the app’s local library. FAZ+ sign-in is separate.
+Use the podcast’s RSS URL with HTTPS audio enclosures. A [personal Podigee feed](https://hilfe.podigee.com/article/408-welche-podcast-apps-unterstutzen-geschutzte-podcasts) includes an access token. Keep it private. The entry field masks the link. Feed hosts and their media providers receive the requests directly from your device. Feed addresses are stored in the app’s local library. FAZ+ sign-in is separate.
+
+## Downloads and show notes
+
+Tap the download arrow in the episode list or player. **Alle herunterladen** on a show page queues the episodes currently listed with an RSS audio file, including any labelled previews. Already downloaded or queued episodes are skipped. A batch can use mobile data. Android runs up to two transfers at a time and waits for connectivity. Use **Mediathek → Downloads** to check progress, cancel a transfer, retry a failed request or remove a local file. Finished audio and available timed captions stay in app storage.
+
+An FAZ+ listing can offer a matching public RSS edition. Hörraum asks before downloading that edition because the edit can differ. The publisher player handles web-only subscriber audio online. To use a podcast subscription that includes a personal RSS link, add the link separately.
+
+Open **Shownotes** from the player or hold an episode and choose **Shownotes**. The reader uses the extended RSS text when available, otherwise the description or summary. Tap a timestamp at the start of a line to jump to that point. Text stays available offline. External HTTPS links open on request.
+
+## Voice Boost
+
+Tap the equalizer icon beside playback speed or use **Einstellungen → Voice Boost**. The switch is off by default and remembers your choice. It works during native playback of streams, downloads and imported audio. Hearing the original mix again takes one tap.
+
+Voice Boost reduces low rumble, emphasizes speech frequencies, evens out voice levels and softens peaks. In stereo it also attenuates the side channel so centered voices stand out. The result depends on the mix. It cannot isolate a voice from music already mixed into the same channel. The filter runs locally and leaves the original audio intact. The separate FAZ+ web player uses its own audio output.
 
 ## Swipe gestures and automatic updates
 
-Swipe an episode right to mark it heard and left to mark it unheard. Open **Einstellungen → Wischgesten** to assign either direction independently, including bookmark, queue or no action, or to turn gestures off. Episode details keep every action available as a button. **Gehörte auf Heute ausblenden** hides completed episodes from the public home feed.
+Swipe an episode right to mark it heard and left to mark it unheard. Tap **Rückgängig** to restore its previous status, including automatic marks. Open **Einstellungen → Wischgesten** to assign either direction independently, including bookmark, queue or no action, or to turn gestures off. Episode details keep every action available as a button. **Gehörte auf Heute ausblenden** hides completed episodes from the public home feed.
 
 By default, **Einstellungen → Nur die zwei neuesten Folgen offen lassen** marks older episodes as heard. The rule follows each podcast as episodes arrive. Public feeds and the separate FAZ+ listings each keep their two newest entries open. Trailers, imported audio and unrelated saved links are excluded. Swiping an older episode back to unheard overrides the rule. Turning it off removes automatic marks while preserving playback history and manual choices.
 
@@ -56,7 +70,8 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 | Path under `app/src/main/java/de/hoerraum` | Role |
 | --- | --- |
 | Feeds.kt, Rss.kt, ShowDirectory.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
-| Library.kt, ListeningState.kt and PlaybackService.kt | Listening state and Android media session |
+| Library.kt, ListeningState.kt, PlaybackService.kt, VoiceBoost.kt and VoiceBoostProcessor.kt | Listening state, Android media session and speech enhancement |
+| Downloads.kt, OfflineControls.kt, ShowNotes.kt and ListeningMotion.kt | Background downloads, offline reader and listening feedback |
 | CatalogRefresh.kt | Periodic background refresh and cache handoff |
 | MainActivity.kt, Hoerraum.kt, PlayerMotion.kt, Subscription.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
 | Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |

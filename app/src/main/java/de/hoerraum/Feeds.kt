@@ -29,6 +29,7 @@ data class Episode(
     val description: String,
     val transcript: String = "",
     val preview: Boolean = false,
+    val notes: String = "",
 )
 
 /** Only suggest unheard full-length episodes from the selected show, in feed order. */
@@ -235,8 +236,8 @@ private class FeedHandler(val show: Show, base: String) : DefaultHandler() {
     }
 
     override fun characters(ch: CharArray, start: Int, length: Int) {
-        if ((item != null || show.custom) && buffer.length < 16_384)
-            buffer.append(ch, start, minOf(length, 16_384 - buffer.length))
+        if ((item != null || show.custom) && buffer.length < 65_536)
+            buffer.append(ch, start, minOf(length, 65_536 - buffer.length))
     }
 
     override fun endElement(uri: String, localName: String, qName: String) {
@@ -258,6 +259,8 @@ private class FeedHandler(val show: Show, base: String) : DefaultHandler() {
                 if (episodes.none { it.id == episode.id }) episodes.add(episode)
                 if (episodes.size >= 30) throw PageComplete()
             }
+            "encoded" -> if (uri == "http://purl.org/rss/1.0/modules/content/" && path.size == 3)
+                buffer.toString().trim().takeIf { it.isNotEmpty() }?.let { fields["notes"] = it }
             "title", "description", "summary", "link", "guid", "pubDate", "duration", "episodeType" -> {
                 val value = buffer.toString().trim()
                 if (value.isNotEmpty()) fields.putIfAbsent(localName, value)
@@ -276,6 +279,8 @@ private class FeedHandler(val show: Show, base: String) : DefaultHandler() {
             ZonedDateTime.parse(fields["pubDate"].orEmpty(), DateTimeFormatter.RFC_1123_DATE_TIME)
                 .toInstant().toEpochMilli()
         }.getOrDefault(0L)
+        val summary = fields["description"] ?: fields["summary"].orEmpty()
+        val notes = fields["notes"] ?: summary
         return Episode(
             id = UUID.nameUUIDFromBytes("${show.feed}\n$key".toByteArray()).toString(),
             title = title,
@@ -285,7 +290,8 @@ private class FeedHandler(val show: Show, base: String) : DefaultHandler() {
             page = url,
             date = date,
             duration = milliseconds(fields["duration"].orEmpty()) ?: 0L,
-            description = plainText(fields["description"] ?: fields["summary"].orEmpty()),
+            description = plainText(summary.ifBlank { notes }),
+            notes = notes,
             transcript = fields["transcript"].orEmpty(),
             preview = fields["episodeType"] == "trailer" || previewLabel.containsMatchIn(title),
         )

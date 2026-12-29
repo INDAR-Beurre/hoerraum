@@ -69,6 +69,55 @@ class PodcastTest {
         }
     }
 
+    @Test fun annotatedNotesLinkAndSeekOnlyWhenTapped() {
+        var opened = ""
+        var position = -1L
+        val notes = formattedNotes("""<p>00:12 Interview</p><p><strong>Quellen</strong></p>
+            <a href="https://example.org/source#details">Artikel</a>
+            <a href="javascript:alert(1)">Ungültig</a><a href="intent://test">App</a>""",
+            60_000, androidx.compose.ui.graphics.Color.Blue, { opened = it }, { position = it })
+        assertEquals("", opened)
+        assertEquals(-1L, position)
+        assertTrue(notes.text.contains("Interview\n"))
+        val links = notes.getLinkAnnotations(0, notes.length)
+        assertEquals(2, links.size)
+        for (link in links) link.item.linkInteractionListener!!.onClick(link.item)
+        assertEquals("https://example.org/source#details", opened)
+        assertEquals(12_000L, position)
+        val plain = formattedNotes("00:00 Start\n00:03 Weiter\nhttps://example.org.",
+            12_000, androidx.compose.ui.graphics.Color.Blue, {}, {})
+        assertEquals(3, plain.getLinkAnnotations(0, plain.length).size)
+    }
+
+    @Test fun backgroundDownloadPersistsNotesAndAudio() = runBlocking {
+        assumeTrue(context.packageName.endsWith(".qa170"))
+        assumeTrue(InstrumentationRegistry.getArguments().getString("network") == "true")
+        val feed = readFeed(stations.first { it.name == "Frühdenker" })
+        val ep = feed.filter { it.audio.isNotBlank() && it.duration > 0 }.minBy { it.duration }
+            .copy(id = "test-offline-queue", page = "", notes = "<p>01:05 Kapitel</p>")
+        val store = Archive(context)
+        val before = store.read()
+        val downloads = Downloads(context)
+        try {
+            store.write(before + ep)
+            downloads.enqueue(ep)
+            downloads.enqueue(ep)
+            withTimeout(120_000L) {
+                downloads.states.first { ep.id in it.failed || store.file(ep.id).isFile && ep.id !in it.active }
+            }
+            val reopened = Archive(context)
+            val item = reopened.read().first { it.id == ep.id }
+            assertEquals(ep.notes, item.notes)
+            assertEquals("file", reopened.location(item.copy(audio = "")).scheme)
+            assertTrue(reopened.file(item.id).length() > 10_000)
+        } finally {
+            downloads.cancel(ep.id)
+            store.file(ep.id).delete()
+            store.captionsFile(ep.id).delete()
+            store.write(before)
+        }
+    }
+
     /** Explicitly opt in because a cold run fetches a 47 MB language model. */
     @Test fun recognizeGermanSpeech() = runBlocking {
         assumeTrue(InstrumentationRegistry.getArguments().getString("speech") == "true")

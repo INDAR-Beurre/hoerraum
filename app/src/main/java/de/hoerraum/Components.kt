@@ -27,8 +27,8 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.*
+import androidx.compose.animation.*
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
@@ -80,12 +80,18 @@ fun published(ms: Long): String {
 fun fields(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString("  ·  ")
 
 @Composable
-fun Wave(color: Color, modifier: Modifier) {
+fun Wave(color: Color, modifier: Modifier, playing: Boolean = false) {
+    val phase = if (playing) rememberInfiniteTransition(label = "Wiedergabe").animateFloat(
+        0f, 6.2831855f, infiniteRepeatable(tween(1260, easing = LinearEasing)), label = "Welle") else null
+    val bars = remember { floatArrayOf(.24f, .62f, 1f, .48f, .78f, .32f) }
     Canvas(modifier) {
         val unit = size.width / 6f
-        listOf(.24f, .62f, 1f, .48f, .78f, .32f).forEachIndexed { index, height ->
+        bars.forEachIndexed { index, height ->
             val x = (index + .5f) * unit
-            val h = height * (size.height - unit) / 2f
+            val amplitude = if (phase == null) height else
+                .57f + .28f * kotlin.math.sin(phase.value * 2f + index * 1.33f) +
+                    .14f * kotlin.math.cos(phase.value * 3f - index * .8f)
+            val h = amplitude * (size.height - unit) / 2f
             drawLine(color, Offset(x, center.y - h), Offset(x, center.y + h), unit * .66f, StrokeCap.Round)
         }
     }
@@ -191,20 +197,28 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
             Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(ep.title, style = type.titleSmall, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (current && lib.playing) Wave(ink.primary, Modifier.size(14.dp))
-                    if (ep.id in lib.offline) Icon(Icons.Rounded.DownloadDone, "Heruntergeladen", Modifier.size(15.dp), ink.primary)
+                    if (current && lib.playing) Wave(ink.primary, Modifier.size(14.dp), playing = true)
                     if (ep.id in lib.saved) Icon(Icons.Rounded.Bookmark, "Gemerkt", Modifier.size(14.dp), ink.primary)
+                    val transfer = lib.downloadProgress[ep.id]
                     val label = when {
+                        transfer != null -> downloadLabel(transfer)
+                        ep.id in lib.failedDownloads -> "Download fehlgeschlagen"
                         ep.preview -> "Vorschau"
-                        heard && !(current && lib.playing) -> "Gehört"
                         remaining != null -> remaining.orEmpty()
                         else -> lengthLabel(ep.duration)
                     }
-                    Text(fields(published(ep.date), label),
-                        style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    AnimatedContent(heard, transitionSpec = {
+                        (fadeIn(tween(140)) + slideInVertically { it / 2 }) togetherWith
+                            (fadeOut(tween(100)) + slideOutVertically { -it / 2 })
+                    }, label = "Folgenstatus", modifier = Modifier.weight(1f, fill = false)) { marked ->
+                        Text(fields(published(ep.date), if (marked && transfer == null && !ep.preview &&
+                            ep.id !in lib.failedDownloads && !(current && lib.playing)) "Gehört" else label),
+                            style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                     if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, "Transkript", Modifier.size(16.dp), ink.onSurfaceVariant)
                 }
             }
+            if (trailing == null) DownloadButton(lib, ep)
             if (trailing != null) trailing() else PlayIcon(lib, ep) {
                 if (ep.audio.isNotBlank()) lib.toggle(ep) else nav.openFaz(ep.page)
             }
@@ -235,8 +249,8 @@ internal fun episodeSwipeVisual(
 
 internal fun performEpisodeSwipe(lib: Library, action: SwipeAction, ep: Episode) {
     when (action) {
-        SwipeAction.MarkHeard -> { lib.markHeard(ep.id); lib.notice("Als gehört markiert") }
-        SwipeAction.MarkUnheard -> { lib.markUnheard(ep.id); lib.notice("Als ungehört markiert") }
+        SwipeAction.MarkHeard -> lib.markHeard(ep.id)
+        SwipeAction.MarkUnheard -> lib.markUnheard(ep.id)
         SwipeAction.ToggleSave -> {
             val wasSaved = ep.id in lib.saved
             lib.save(ep)
@@ -250,8 +264,8 @@ internal fun performEpisodeSwipe(lib: Library, action: SwipeAction, ep: Episode)
 
 internal fun performPublisherSwipe(lib: Library, action: SwipeAction, ep: PublisherEpisode) {
     when (action) {
-        SwipeAction.MarkHeard -> { lib.markHeard(ep.id); lib.notice("Als gehört markiert") }
-        SwipeAction.MarkUnheard -> { lib.markUnheard(ep.id); lib.notice("Als ungehört markiert") }
+        SwipeAction.MarkHeard -> lib.markHeard(ep.id)
+        SwipeAction.MarkUnheard -> lib.markUnheard(ep.id)
         SwipeAction.ToggleSave -> {
             val wasSaved = ep.page in lib.links
             lib.toggleLink(ep)

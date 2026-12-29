@@ -58,7 +58,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                         ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }
                     ), Modifier.align(Alignment.CenterEnd))
                 }
-                ContinueRow(lib, nav, lead)
+                androidx.compose.animation.Crossfade(lead, label = "Weiterhören") { ContinueRow(lib, nav, it) }
                 Section("Sendungen", "Alle") { nav.show = "*" }
                 LazyRow(contentPadding = PaddingValues(horizontal = Margin, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -77,7 +77,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                     TextButton(onClick = lib::refresh, modifier = Modifier.gutter()) { Text("Fehlende Sendungen laden") }
                 }
             }
-            items(latest, key = { it.id }) { EpisodeRow(lib, nav, it) }
+            items(latest, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it) } }
             if (remaining.isEmpty() && !lib.syncing) item {
                 TextButton(onClick = { nav.goTo = 3 }, modifier = Modifier.gutter()) { Text("Zur Mediathek") }
             }
@@ -178,6 +178,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                             }
                         }
                     }
+                    ShowDownloads(lib, episodes)
                     HorizontalDivider(Modifier.gutter().padding(top = 10.dp), color = ink.outlineVariant)
                     if (show.custom && name in lib.errors && !lib.syncing) {
                         Note(Icons.Rounded.WifiOff, "RSS-Feed nicht erreichbar", action = "Erneut laden", click = lib::refresh)
@@ -200,11 +201,11 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                 if (exclusive.isNotEmpty()) {
                     item { Section("FAZ+") }
                     items(exclusive, key = { "publisher:" + it.id }) {
-                        PublisherEpisodeRow(lib, nav, it)
+                        MovingRow { PublisherEpisodeRow(lib, nav, it) }
                     }
-                    item { Section("Öffentlich") }
+                    if (episodes.isNotEmpty()) item { Section("Öffentlich") }
                 }
-                items(episodes, key = { it.id }) { EpisodeRow(lib, nav, it, false) }
+                items(episodes, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it, false) } }
             }
         }
     }
@@ -213,6 +214,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
 @Composable
 fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode) {
     val saved = episode.page in lib.links
+    val public = remember(episode, lib.episodes) { matchingFeedEpisode(episode, lib.episodes)?.takeIf { it.downloadable } }
     val active = nav.publisher?.takeIf { it.page == episode.page }
     val heard = lib.isHeard(episode.id)
     val start = episodeSwipeVisual(lib, lib.swipeStart, episode.id, saved, false, queueAvailable = false)
@@ -227,11 +229,16 @@ fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode) {
             Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
                 Text(episode.title, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (active?.playing == true) Wave(ink.primary, Modifier.padding(end = 5.dp).size(14.dp))
-                    Text(fields("FAZ+", if (heard) "Gehört" else "", episode.show), style = type.bodySmall,
+                    if (active?.playing == true) Wave(ink.primary, Modifier.padding(end = 5.dp).size(14.dp), playing = true)
+                    Text(fields("FAZ+", if (public == null) "Nur online" else "", if (heard) "Gehört" else "", episode.show), style = type.bodySmall,
                         color = if (active != null) ink.primary else ink.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            }
+            if (public != null) {
+                if (public.id in lib.offline) {
+                    Action(Icons.Rounded.DownloadDone, "Öffentliche Fassung offline spielen", ink.primary) { nav.listen(lib, public) }
+                } else DownloadButton(lib, public, publicEdition = true)
             }
             Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                 if (saved) "Von Merkliste entfernen" else "FAZ+ merken", ink.primary) { lib.toggleLink(episode) }

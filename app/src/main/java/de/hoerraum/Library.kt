@@ -43,7 +43,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     private var refreshJob: Job? = null
     var manualRefresh by mutableStateOf(false)
         private set
-    private val downloads = mutableMapOf<String, Job>()
+    private val downloads = Downloads(app)
     private var loaded = false
     private var controller: MediaController? = null
     private val connection = MediaController.Builder(app,
@@ -92,13 +92,18 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         autoQueue = !autoQueue
         prefs.edit().putBoolean("autoQueue", autoQueue).apply()
     }
+    var voiceBoost by mutableStateOf(prefs.getBoolean("voiceBoost", false))
+        private set
     var silence by mutableStateOf(prefs.getBoolean("silence", false))
         private set
     var history by mutableStateOf(store.ids("history"))
         private set
     var offline by mutableStateOf<Set<String>>(emptySet())
         private set
-    val downloadProgress = mutableStateMapOf<String, Int>()
+    var downloadProgress by mutableStateOf<Map<String, Int>>(emptyMap())
+        private set
+    var failedDownloads by mutableStateOf<Set<String>>(emptySet())
+        private set
     var currentId by mutableStateOf<String?>(null)
         private set
     private val episodeIndex by derivedStateOf { episodes.associateBy { it.id } }
@@ -148,8 +153,10 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                 }.toMap()
             }
             val (cache, localFiles) = withContext(Dispatchers.IO) { store.read() to store.files() }
-            episodes = (episodes + cache).distinctBy { it.id }
+            downloadProgress = downloads.pendingIds().associateWith { WAITING }
             offline = localFiles
+            episodes = (episodes + cache).distinctBy { it.id }
+            launch { observeDownloads() }
             loaded = true
             restore()
             val listings = cached.await()
@@ -348,6 +355,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                         if (entries.isEmpty()) throw java.io.IOException()
                         if (fresh.isEmpty() && episodes.none { !it.local }) {
                             episodes = mergeFeeds(episodes, entries, emptySet())
+                            persist()
                         }
                         fresh.addAll(entries)
                     } catch (e: CancellationException) { throw e }
@@ -412,7 +420,31 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         .putString("heard", heard.joinToString("\n"))
         .putString("unheard", unheard.joinToString("\n"))
 
+    internal var lastChange by mutableStateOf<ListeningChange?>(null)
+
+    private fun rememberListening(id: String, value: Boolean) {
+        val manual = when (id) {
+            in heard -> true
+            in unheard -> false
+            else -> null
+        }
+        lastChange = ListeningChange(id, value, manual, done(id))
+    }
+
+    internal fun undoListening(change: ListeningChange) {
+        if (change !== lastChange) return
+        lastChange = null
+        val id = change.id
+        heard = if (change.manual == true) heard + id else heard - id
+        unheard = if (change.manual == false) unheard + id else unheard - id
+        heardVersion++
+        val editor = saveListeningState()
+        if (!change.heard && change.completed) editor.putBoolean("done.$id", true)
+        editor.apply()
+    }
+
     fun markHeard(id: String) {
+        rememberListening(id, true)
         heard = heard + id
         unheard = unheard - id
         heardVersion++
@@ -420,6 +452,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     fun markUnheard(id: String) {
+        rememberListening(id, false)
         heard = heard - id
         unheard = unheard + id
         heardVersion++
@@ -573,6 +606,12 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         prefs.edit().putFloat("speed", rate).apply()
     }
 
+    fun toggleVoiceBoost() {
+        voiceBoost = !voiceBoost
+        prefs.edit().putBoolean("voiceBoost", voiceBoost).apply()
+        PlaybackService.setVoiceBoost(voiceBoost)
+    }
+
     fun toggleSilence() {
         silence = !silence
         prefs.edit().putBoolean("silence", silence).apply()
@@ -606,36 +645,48 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         }
     }
 
-    fun download(ep: Episode) {
-        if (ep.id in downloads) { downloads[ep.id]?.cancel(); return }
-        if (ep.local || ep.id in offline || ep.audio.isBlank()) return
-        downloadProgress[ep.id] = 0
-        downloads[ep.id] = viewModelScope.launch {
-            try {
-                withContext(fetchers) {
-                    store.download(ep) { value ->
-                        withContext(Dispatchers.Main) { downloadProgress[ep.id] = value }
-                    }
-                }
-                offline = offline + ep.id
-                updateQueueLocation(ep)
-                notice("Offline verfügbar")
-            } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { notice("Download fehlgeschlagen. Verbindung und Speicher prüfen.") }
-            finally {
-                downloadProgress.remove(ep.id)
-                downloads.remove(ep.id)
+    private suspend fun observeDownloads() {
+        var finished: Set<UUID>? = null
+        downloads.states.collect { state ->
+            if (finished != state.finished) {
+                finished = state.finished
+                val files = withContext(Dispatchers.IO) { store.files() }
+                val added = files - offline
+                offline = files
+                added.mapNotNull(::find).forEach(::updateQueueLocation)
             }
+            downloadProgress = state.active
+            failedDownloads = state.failed - offline
         }
+    }
+
+    fun download(ep: Episode) {
+        if (ep.id in downloadProgress) downloads.cancel(ep.id) else downloadAll(listOf(ep))
+    }
+
+    fun downloadAll(items: List<Episode>) {
+        val batch = pendingEpisodes(items, offline, downloadProgress.keys)
+        if (batch.isEmpty()) return
+        viewModelScope.launch {
+            // Wait for a newly subscribed or recently refreshed feed to reach the archive.
+            writes.withLock { batch.forEach(downloads::enqueue) }
+        }
+    }
+
+    fun cancelDownloads(ids: Collection<String>) {
+        ids.filter { it in downloadProgress }.forEach(downloads::cancel)
     }
 
     private fun updateQueueLocation(ep: Episode) {
         val player = controller ?: return
         val index = queue.indexOf(ep.id)
         if (index >= 0 && currentId != null) player.replaceMediaItem(player.currentMediaItemIndex + 1 + index, item(ep))
-        // Preserve uninterrupted playback. Reopen a paused episode with the changed URI.
-        if (currentId == ep.id && !playing) {
-            player.setMediaItems((listOf(ep) + byId(queue)).map(::item), 0, position)
+        // A stream open during a download must also switch to the local file before going offline.
+        if (currentId == ep.id && (!playing || ep.id in offline)) {
+            val resume = playing
+            if (ep.id in offline) playbackError = null
+            player.setMediaItems((listOf(ep) + byId(queue)).map(::item), 0, player.currentPosition.coerceAtLeast(0))
+            if (resume) { player.prepare(); player.play() }
         }
     }
 

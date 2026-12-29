@@ -82,22 +82,35 @@ private fun Episode.json() = JSONObject()
     .put("id", id).put("title", title).put("show", show)
     .put("audio", audio).put("art", art).put("page", page)
     .put("date", date).put("duration", duration).put("description", description)
-    .put("transcript", transcript).put("preview", preview)
+    .put("transcript", transcript).put("preview", preview).put("notes", notes)
 
 private fun JSONObject.episode() = Episode(
     getString("id"), getString("title"), getString("show"),
     getString("audio"), getString("art"), getString("page"),
     getLong("date"), getLong("duration"), optString("description"),
-    optString("transcript"), optBoolean("preview")
+    optString("transcript"), optBoolean("preview"), optString("notes")
 )
+
+internal fun isAudioResponse(mime: String) =
+    (mime.startsWith("audio/") && mime !in setOf("audio/mpegurl", "audio/x-mpegurl", "audio/x-scpls")) ||
+        mime in setOf("", "application/octet-stream", "application/ogg", "application/mp4", "video/mp4")
 
 class Archive(private val context: Context) {
     val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
     private val cache = AtomicFile(File(context.filesDir, "library.json"))
     private val audioDir = File(context.filesDir, "episodes").apply { mkdirs() }
+
+    // Only the first reader in this process can see leftovers from a killed transfer.
+    // Always call before creating temp files, never while another worker is writing one.
+    private fun cleanInterruptedWrites() = synchronized(libraryLock) {
+        if (!cleaned) {
+            audioDir.listFiles().orEmpty().filter { it.extension == "part" }.forEach { it.delete() }
+            cleaned = true
+        }
+    }
     fun file(id: String) = File(audioDir, "$id.mp3")
     fun captionsFile(id: String) = File(audioDir, "$id.vtt")
-    fun location(ep: Episode) = file(ep.id).let { if (it.exists()) Uri.fromFile(it) else Uri.parse(ep.audio) }
+    fun location(ep: Episode) = file(ep.id).let { if (it.isFile) Uri.fromFile(it) else Uri.parse(ep.audio) }
     fun files(): Set<String> = audioDir.listFiles().orEmpty().filter { it.extension == "mp3" }
         .map { it.nameWithoutExtension }.toSet()
 
@@ -111,7 +124,7 @@ class Archive(private val context: Context) {
     }
 
     private fun cacheCaptions(ep: Episode) {
-        val temp = File(audioDir, ep.id + ".vtt.part")
+        val temp = File.createTempFile(ep.id, ".vtt.part", audioDir)
         try {
             val text = readVtt(ep.transcript)
             if (parseCaptions(text).isNotEmpty()) {
@@ -120,6 +133,8 @@ class Archive(private val context: Context) {
             }
         } finally { temp.delete() }
     }
+
+    internal suspend fun pendingDownloads() = Downloads(context).pendingIds()
 
     fun ids(key: String) = prefs.getString(key, "").orEmpty().split('\n').filter { it.isNotBlank() }
     fun save(key: String, ids: Collection<String>) =
@@ -146,12 +161,21 @@ class Archive(private val context: Context) {
         }
     }
 
-    fun read(): List<Episode> = runCatching {
-        val array = JSONArray(cache.readFully().toString(Charsets.UTF_8))
-        List(array.length()) { array.getJSONObject(it).episode() }
-    }.getOrDefault(emptyList())
+    // AtomicFile does not coordinate readers in other Archive instances (downloads and sync).
+    private companion object {
+        val libraryLock = Any()
+        var cleaned = false
+    }
 
-    fun write(data: List<Episode>) {
+    fun read(): List<Episode> = synchronized(libraryLock) {
+        cleanInterruptedWrites()
+        runCatching {
+            val array = JSONArray(cache.readFully().toString(Charsets.UTF_8))
+            List(array.length()) { array.getJSONObject(it).episode() }
+        }.getOrDefault(emptyList())
+    }
+
+    fun write(data: List<Episode>) = synchronized(libraryLock) {
         val bytes = JSONArray(data.map { it.json() }).toString().toByteArray()
         val out = cache.startWrite()
         try {
@@ -163,8 +187,21 @@ class Archive(private val context: Context) {
         }
     }
 
+    private fun hasAudioTrack(file: File): Boolean {
+        val extractor = android.media.MediaExtractor()
+        return try {
+            extractor.setDataSource(file.path)
+            (0 until extractor.trackCount).any {
+                extractor.getTrackFormat(it).getString(android.media.MediaFormat.KEY_MIME)?.startsWith("audio/") == true
+            }
+        } finally {
+            extractor.release()
+        }
+    }
+
     /** Download only an RSS enclosure. A partial response must never appear in the library. */
     suspend fun download(ep: Episode, progress: suspend (Int) -> Unit) {
+        cleanInterruptedWrites()
         if (ep.page.isEmpty()) {
             podcastClient.newCall(podcastRequest(ep.audio)).execute().use { response ->
                 val body = response.body ?: throw IOException()
@@ -181,14 +218,15 @@ class Archive(private val context: Context) {
 
     private suspend fun saveAudio(ep: Episode, contentType: String?, total: Long, stream: java.io.InputStream,
                                   progress: suspend (Int) -> Unit) {
-        val part = File(audioDir, ep.id + ".part")
+        val part = File.createTempFile(ep.id, ".part", audioDir)
         try {
             val mime = contentType.orEmpty().substringBefore(';').trim().lowercase()
-            if (!mime.startsWith("audio/") && mime !in setOf("application/octet-stream", "application/ogg")) {
+            if (!isAudioResponse(mime)) {
                 throw IOException("Kein Audio")
             }
             val limit = minOf(512L * 1024 * 1024, audioDir.usableSpace - 16_000_000)
             if (total > limit) throw IOException("Speicherplatz")
+            if (total < 0) progress(UNKNOWN_LENGTH)
             var count = 0L
             var previous = 0
             stream.use { input ->
@@ -213,6 +251,8 @@ class Archive(private val context: Context) {
             if (count == 0L || (total > 0 && count != total)) {
                 throw IOException("Unvollständig")
             }
+            // Some providers return a sign-in page or a playlist with an audio MIME type.
+            if (!hasAudioTrack(part)) throw IOException("Keine Audiodatei")
             // A missing caption file must never break an otherwise valid download.
             if (ep.transcript.isNotBlank()) {
                 try { cacheCaptions(ep) } catch (_: IOException) { /* Optional sidecar */ }

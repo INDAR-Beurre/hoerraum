@@ -48,7 +48,7 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
                     3 -> ep.id in offline || ep.local
                     else -> true
                 }
-                category && (ep.title.contains(term, true) || ep.show.contains(term, true) || ep.description.contains(term, true))
+                category && (ep.title.contains(term, true) || ep.show.contains(term, true) || ep.description.contains(term, true) || ep.notes.contains(term, true))
             }
         }
     }
@@ -90,11 +90,11 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
             }
             if (plus.isNotEmpty()) {
                 item { Section("FAZ+") }
-                items(plus, key = { it.page }) { PublisherEpisodeRow(lib, nav, it) }
+                items(plus, key = { it.page }) { MovingRow { PublisherEpisodeRow(lib, nav, it) } }
             }
             if (results.isNotEmpty()) {
                 item { Section("Folgen") }
-                items(results, key = { it.id }) { EpisodeRow(lib, nav, it) }
+                items(results, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it) } }
             } else if (plus.isEmpty() && lib.syncing) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 20.dp)) }
             } else if (plus.isEmpty()) item {
@@ -136,7 +136,7 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
                 val episodes = catalog[show.name].orEmpty()
                 if (episodes.isEmpty()) continue
                 item(key = show.name) { Section(show.name, "Alle") { nav.show = show.name } }
-                items(episodes.take(3), key = { show.name + it.id }) { PublisherEpisodeRow(lib, nav, it) }
+                items(episodes.take(3), key = { show.name + it.id }) { MovingRow { PublisherEpisodeRow(lib, nav, it) } }
             }
             if (lib.publisherLoading.isEmpty() && catalog.values.all { it.isEmpty() }) {
                 item {
@@ -170,7 +170,7 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
     val selectFile = { pick.launch(arrayOf("audio/*")) }
     val episodes = when (mode) {
         0 -> lib.byId(lib.saved)
-        1 -> lib.byId((lib.offline + lib.downloadProgress.keys).toList())
+        1 -> lib.byId(lib.downloadProgress.keys + lib.failedDownloads + lib.offline)
         2 -> lib.byId(lib.history)
         5 -> lib.episodes.filter { it.local }
         else -> emptyList()
@@ -226,7 +226,7 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
                         5 -> Note(Icons.Rounded.GraphicEq, "Keine Aufnahmen", action = "Audio auswählen", click = selectFile)
                     }
                 }
-                items(episodes, key = { it.id }) { EpisodeRow(lib, nav, it) }
+                items(episodes, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it) } }
             }
         }
     }
@@ -253,7 +253,7 @@ private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
     fun submit() {
         if (busy) return
         if (rssUrl(url).isEmpty()) {
-            error = "Bitte eine öffentliche HTTPS-Adresse eingeben."
+            error = "Bitte einen HTTPS-Feed-Link eingeben."
             return
         }
         busy = true
@@ -275,10 +275,12 @@ private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
     AlertDialog(onDismissRequest = close, title = { Text("RSS-Feed hinzufügen") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("Öffentlicher oder persönlicher RSS-Link, etwa von Podigee.", style = type.bodyMedium)
                 OutlinedTextField(value = url, onValueChange = { url = it.take(8192); error = null },
                     singleLine = true, enabled = !busy, isError = error != null,
                     label = { Text("Feed-Adresse") }, placeholder = { Text("https://…") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
                 if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                 error?.let { Text(it, color = ink.error, style = type.bodySmall) }
             }

@@ -29,10 +29,14 @@ import android.os.SystemClock
 internal fun PlayerCover(art: String, show: String, side: Int, playing: Boolean) {
     val scale = animateFloatAsState(if (playing) 1f else .91f,
         spring(dampingRatio = .79f, stiffness = 360f), label = "cover")
-    Artwork(art, show, side, 26, Modifier.graphicsLayer {
-        scaleX = scale.value
-        scaleY = scaleX
-    })
+    androidx.compose.animation.Crossfade(art to show, label = "Cover") { (url, name) ->
+        Artwork(url, name, side, 26, Modifier.graphicsLayer {
+            scaleX = scale.value
+            scaleY = scaleX
+            shadowElevation = ((scale.value - .91f) * 130f).coerceAtLeast(0f).dp.toPx()
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(26.dp)
+        })
+    }
 }
 
 @Composable
@@ -43,7 +47,14 @@ internal fun PlayerSurface(minimize: () -> Unit, content: @Composable (Modifier)
     val returning = remember { Animatable(0f) }
     val offset = Modifier.graphicsLayer {
         val pull = distance + returning.value
-        translationY = pull / (1f + pull / 128.dp.toPx())
+        translationY = pull / (1f + pull / 180.dp.toPx())
+        val progress = (pull / 160.dp.toPx()).coerceIn(0f, 1f)
+        scaleX = 1f - .065f * progress
+        scaleY = scaleX
+        if (progress > .001f) {
+            shape = androidx.compose.foundation.shape.RoundedCornerShape((progress * 32).dp)
+            clip = true
+        } else clip = false
     }
     // Drag from the header only, leaving vertical scrolling and slider gestures independent.
     val handle = Modifier.draggable(drag, Orientation.Vertical, onDragStopped = { velocity ->
@@ -83,8 +94,10 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, handle: 
     val episode = session.episode ?: return
     val saved = episode.page in lib.links
     val response = rememberAcknowledgement(saved)
+    val feed = remember(episode, lib.episodes) { matchingFeedEpisode(episode, lib.episodes) }
     val transcript = remember(episode, lib.episodes) { matchingTranscript(episode, lib.episodes) }
     var reading by remember(episode) { mutableStateOf(false) }
+    var notes by remember(episode) { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = ink.background) {
         Column(Modifier.systemBarsPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(handle.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
@@ -98,8 +111,16 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, handle: 
                     Modifier.graphicsLayer { scaleX = response; scaleY = response },
                     selected = saved) { lib.toggleLink(episode) }
             }
-            PublisherBody(session, episode, transcript != null) { reading = true }
+            PublisherBody(session, episode, transcript != null, { reading = true }) {
+                if (feed != null) {
+                    DownloadButton(lib, feed, publicEdition = true)
+                    if (feed.showNotes.isNotBlank()) TextButton(onClick = { notes = true }) { Text("Shownotes") }
+                }
+            }
         }
+    }
+    LiquidSheet(notes, { notes = false }, "Shownotes · RSS", expanded = true) {
+        if (feed != null) ShowNotes(lib, feed, if (session.durationMs > 0) session::seek else null)
     }
     LiquidSheet(reading, { reading = false }, "Transkript", expanded = true) {
         if (transcript != null) PublisherTranscript(lib, transcript, session.positionMs, session::seek, session)
@@ -109,7 +130,7 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, handle: 
 
 @Composable
 private fun PublisherBody(session: PublisherSession, episode: PublisherEpisode,
-    hasTranscript: Boolean, read: () -> Unit) {
+    hasTranscript: Boolean, read: () -> Unit, extras: @Composable () -> Unit) {
     BoxWithConstraints(Modifier.widthIn(max = 520.dp).fillMaxSize()) {
         val side = minOf(maxWidth * .74f, maxHeight * .37f, 340.dp).value.toInt().coerceAtLeast(120)
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
@@ -141,6 +162,7 @@ private fun PublisherBody(session: PublisherSession, episode: PublisherEpisode,
                 }
                 PlayerMenu(session)
             }
+            Row(verticalAlignment = Alignment.CenterVertically) { extras() }
             androidx.compose.animation.AnimatedVisibility(session.showTools,
                 enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
                 exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()) {

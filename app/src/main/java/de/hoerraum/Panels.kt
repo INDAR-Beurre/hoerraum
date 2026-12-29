@@ -34,6 +34,7 @@ fun Panels(lib: Library, nav: Pages) {
     val title = when (modal) {
         Panel.Details -> "Folge"
         Panel.Transcript -> "Transkript"
+        Panel.Notes -> "Shownotes"
         Panel.Timer -> "Schlaftimer"
         Panel.Speed -> "Wiedergabe"
         Panel.Settings -> "Einstellungen"
@@ -43,10 +44,13 @@ fun Panels(lib: Library, nav: Pages) {
         Panel.None -> ""
     }
     LiquidSheet(nav.panel != Panel.None, dismiss, title,
-        expanded = modal == Panel.Transcript || modal == Panel.Licenses || modal == Panel.Swipe) {
-        key(modal) {
-            when (modal) {
+        expanded = modal == Panel.Notes || modal == Panel.Transcript || modal == Panel.Licenses || modal == Panel.Swipe) {
+        androidx.compose.animation.Crossfade(modal, label = "Panel") { current ->
+            when (current) {
                 Panel.Details -> episode?.let { Details(lib, nav, it) }
+                Panel.Notes -> episode?.let { ep ->
+                    ShowNotes(lib, ep, if (ep.audio.isBlank()) null else { time -> nav.listen(lib, ep, time) })
+                }
                 Panel.Transcript -> episode?.let { ep ->
                     val seek: (Long) -> Unit = { time ->
                         if (lib.currentId == ep.id && lib.playing) lib.seek(time)
@@ -75,12 +79,14 @@ fun Panels(lib: Library, nav: Pages) {
                     Text("Geschwindigkeit", Modifier.gutter(), style = type.titleMedium)
                     val speeds = listOf(.5f, .75f, 1f, 1.1f, 1.2f, 1.25f, 1.5f, 1.75f, 2f, 2.5f, 3f)
                     Options(speeds.map { rateLabel(it) }, speeds.indexOf(lib.speed).coerceAtLeast(0)) { lib.setRate(speeds[it]) }
+                    ToggleRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
                     ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
                 }
                 Panel.Settings -> Sheet {
                     Options(listOf("System", "Hell", "Dunkel"), lib.night, lib::appearance)
                     Text("Glasstärke", Modifier.gutter().padding(top = 14.dp), style = type.titleMedium)
                     GlassSlider(lib.opacity, lib::glass, "Glasstärke", Modifier.gutter(), range = .35f..1f)
+                    ToggleRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
                     ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
                     ToggleRow("Automatisch weiterspielen", lib.autoQueue) { lib.toggleAutoQueue() }
                     ToggleRow("Gehörte auf Heute ausblenden", lib.hideHeard) { lib.toggleHideHeard() }
@@ -170,7 +176,6 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
     val downloaded = ep.id in lib.offline
     val progress = lib.downloadProgress[ep.id]
     var deleting by remember { mutableStateOf(false) }
-    var expand by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 18.dp)) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -196,12 +201,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             if (heard) "Als ungehört markieren" else "Als gehört markieren") {
             if (heard) lib.markUnheard(ep.id) else lib.markHeard(ep.id)
         }
-        if (ep.description.isNotBlank()) {
-            OptionRow(if (expand) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                "Beschreibung") { expand = !expand }
-            if (expand) Text(ep.description, Modifier.gutter().padding(bottom = 12.dp),
-                style = type.bodyMedium, color = ink.onSurfaceVariant)
-        }
+        if (ep.showNotes.isNotBlank()) OptionRow(Icons.Rounded.Info, "Shownotes") { nav.panel = Panel.Notes }
         if (ep.local || ep.transcript.isNotEmpty()) OptionRow(Icons.Rounded.Subtitles,
             if (ep.local) "KI-Transkript" else "Transkript") { nav.panel = Panel.Transcript }
         if (!isCurrent && ep.audio.isNotEmpty()) {
@@ -215,7 +215,8 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
                 else -> Icons.Rounded.Download
             }, when {
                 downloaded -> "Download entfernen"
-                progress != null -> "Download abbrechen · $progress %"
+                progress != null -> "Download abbrechen · " + downloadLabel(progress)
+                ep.id in lib.failedDownloads -> "Download erneut versuchen"
                 else -> "Herunterladen"
             }) { if (downloaded) deleting = true else lib.download(ep) }
         }
@@ -230,15 +231,14 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             marks.forEach { MarkRow(lib, nav, it) }
         }
     }
-    if (deleting) AlertDialog(
+    if (deleting && !ep.local) RemoveDownloadDialog(lib, ep) { deleting = false }
+    if (deleting && ep.local) AlertDialog(
         onDismissRequest = { deleting = false },
-        title = { Text(if (ep.local) "Aufnahme entfernen?" else "Download entfernen?") },
-        text = { Text(if (ep.local) "Das Transkript wird gelöscht. Die Originaldatei bleibt erhalten."
-            else "Danach brauchst du zum Hören wieder eine Internetverbindung.") },
+        title = { Text("Aufnahme entfernen?") },
+        text = { Text("Das Transkript wird gelöscht. Die Originaldatei bleibt erhalten.") },
         confirmButton = { TextButton(onClick = {
             deleting = false
-            if (ep.local) { nav.panel = Panel.None; if (isCurrent) nav.player = false; lib.forget(ep) }
-            else lib.deleteDownload(ep)
+            nav.panel = Panel.None; if (isCurrent) nav.player = false; lib.forget(ep)
         }) { Text("Entfernen", color = ink.error) } },
         dismissButton = { TextButton(onClick = { deleting = false }) { Text("Abbrechen") } })
 }
@@ -260,9 +260,11 @@ private fun QueuePanel(lib: Library, nav: Pages) {
                 }
             }
             itemsIndexed(group, key = { _, e -> e.id }) { index, ep ->
-                EpisodeRow(lib, nav, ep) {
-                    if (index > 0) Action(Icons.Rounded.KeyboardArrowUp, "Nach oben") { lib.moveUp(ep.id) }
-                    Action(Icons.Rounded.Close, "Aus Warteschlange entfernen") { lib.removeQueue(ep.id) }
+                MovingRow {
+                    EpisodeRow(lib, nav, ep) {
+                        if (index > 0) Action(Icons.Rounded.KeyboardArrowUp, "Nach oben") { lib.moveUp(ep.id) }
+                        Action(Icons.Rounded.Close, "Aus Warteschlange entfernen") { lib.removeQueue(ep.id) }
+                    }
                 }
             }
         }

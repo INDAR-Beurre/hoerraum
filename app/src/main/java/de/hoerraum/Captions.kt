@@ -37,16 +37,19 @@ internal fun readableCaptions(cues: List<Caption>): List<Caption> {
 private val punctuation = Regex("""[^\p{L}\p{N}]+""")
 private fun titleKey(value: String) = value.lowercase().replace(punctuation, " ").trim()
 
-internal fun matchingTranscript(episode: PublisherEpisode, feed: List<Episode>): Episode? {
+internal fun matchingFeedEpisode(episode: PublisherEpisode, feed: List<Episode>): Episode? {
     if (!isPodcastArticle(episode.page)) return null
-    val candidates = feed.filter { !it.local && !it.preview && it.show == episode.show }
+    val candidates = feed.filter { it.page.isNotEmpty() && !it.local && !it.preview && it.show == episode.show }
     val linked = candidates.filter { publisherLink(it.page) == episode.page }
     val key = titleKey(episode.title)
     val match = if (linked.isNotEmpty()) linked.singleOrNull() else candidates.singleOrNull {
         key.length >= 12 && titleKey(it.title) == key && !isPodcastArticle(publisherLink(it.page).orEmpty())
     }
-    return match?.takeIf { it.transcript.httpsOn("podigee-cdn.net").isNotEmpty() }
+    return match
 }
+
+internal fun matchingTranscript(episode: PublisherEpisode, feed: List<Episode>) =
+    matchingFeedEpisode(episode, feed)?.takeIf { it.transcript.httpsOn("podigee-cdn.net").isNotEmpty() }
 
 @Composable
 fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) -> Unit,

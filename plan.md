@@ -4,7 +4,7 @@ Hörraum plays public podcast feeds and supports **FAZ+ Premium** through the pu
 
 ## Personal RSS subscriptions
 
-Choose **Mediathek → RSS-Feed hinzufügen** to add a public HTTPS podcast. The feed address and show metadata stay in a separate local subscription list. Each refresh checks these feeds alongside the F.A.Z. catalogue. The feed and media hosts receive requests directly from the device. These requests use a separate client without the FAZ browser session. Removing a subscription stops updates and keeps saved and downloaded episodes.
+Choose **Mediathek → RSS-Feed hinzufügen** to add a public or personal HTTPS podcast feed. The feed address and show metadata stay in a separate local subscription list. Each refresh checks these feeds alongside the F.A.Z. catalogue. The feed and media hosts receive requests directly from the device. These requests use a separate client without the FAZ browser session. Removing a subscription stops updates and keeps saved and downloaded episodes.
 
 ## Swipe actions and heard state
 
@@ -18,7 +18,7 @@ The app checks for stale feeds at startup and when it returns to the foreground.
 
 Use the account icon on **FAZ+** to sign in with FAZ.NET inside Hörraum. Tap **Angemeldet** to check access and return to Hörraum. The app checks whether FAZ grants access to a restricted podcast page without reading account fields or payment details. The embedded browser keeps the publisher session until FAZ expires it or you sign out. Tapping a listed podcast requests playback through the selected article’s own Podcast button. With a valid FAZ+ session, you can leave the article hidden. If FAZ requires authentication or a consent decision, Hörraum shows that prompt inside the app. The app never forwards FAZ+ links to an external browser.
 
-The mini-player uses the publisher’s own play and pause controls while you browse Hörraum. Tap its title to open the full Hörraum player. Drag down from the header to minimize it. Press Home or lock your phone to keep listening. The × closes the player and stops the episode. Android gets a media session while the publisher plays the audio. Swiping the app away, force-stopping it, or losing the WebView can interrupt playback. Subscriber audio stays in the integrated player and cannot be downloaded. Public episodes and imported audio use the native service.
+The mini-player uses the publisher’s own play and pause controls while you browse Hörraum. Tap its title to open the full Hörraum player. Drag down from the header to minimize it. Press Home or lock your phone to keep listening. The × closes the player and stops the episode. Android gets a media session while the publisher plays the audio. Swiping the app away, force-stopping it, or losing the WebView can interrupt playback. Web-only subscriber audio stays in the integrated player. If a separate matching public edition is available, Hörraum offers that edition for download. Personal RSS feeds with their own audio files can be added separately. Public episodes and imported audio use the native service.
 
 ### What the sign-in can return
 
@@ -53,7 +53,7 @@ For FAZ+, the publisher handles account state. Native paid episodes would need p
 - **Heute** shows the newest edition. Tap the title to listen, hold it for details, or tap a cover to open the show. Pull down to refresh. The settings menu also provides manual refresh.
 - **Suche** matches titles, shows and episode descriptions. Filter by transcript availability, short episodes or offline audio.
 - **Player** opens from the mini-player above the tabs. Scrub or skip 10 seconds back and 30 seconds ahead. Change speed, skip silence, add a time mark or set a sleep timer. The queue menu can move an episode earlier or remove it.
-- **Mediathek** contains saved episodes, downloads, history, time marks, followed shows and recordings. Hold an episode to open details and download its public audio. Allow the download to finish before closing the app. A completed file stays private to the app.
+- **Mediathek** contains saved episodes, downloads, history, time marks, followed shows and recordings. Tap a download arrow or choose **Alle herunterladen** on a show. WorkManager continues queued transfers with a connection. Completed files stay private to the app. The player and details sheet offer cached **Shownotes** with chapter links when provided.
 - **Mediathek → Audio importieren → KI-Transkript** opens on-device speech recognition for a file you can process. Keep the app open until the job finishes. Removing the library entry leaves the original audio intact.
 
 ## Engineering decisions
