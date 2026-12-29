@@ -20,6 +20,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
@@ -94,9 +102,16 @@ fun Artwork(url: String, description: String, side: Int, radius: Int = 16, modif
 
 @Composable
 fun Action(icon: ImageVector, label: String, color: Color = ink.onSurface, click: () -> Unit) {
-    IconButton(onClick = click, modifier = Modifier.size(48.dp)) {
-        Icon(icon, label, tint = color)
-    }
+    val confirmation = rememberAcknowledgement(icon == Icons.Rounded.Bookmark)
+    val haptic = LocalHapticFeedback.current
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val settle = animateFloatAsState(if (pressed) .86f else 1f,
+        spring(dampingRatio = .58f, stiffness = 540f), label = "action press")
+    Box(Modifier.size(48.dp).graphicsLayer { scaleX = settle.value * confirmation; scaleY = scaleX }
+        .clickable(source, null, role = Role.Button) {
+            haptic.performHapticFeedback(HapticFeedbackType.ContextClick); click()
+        }, contentAlignment = Alignment.Center) { Icon(icon, label, tint = color) }
 }
 
 @Composable
@@ -137,14 +152,14 @@ fun Note(icon: ImageVector, title: String, detail: String = "", action: String? 
 @Composable
 fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
     val active = ep.id == lib.currentId && lib.playing
+    val current = ep.id == lib.currentId
+    val response = rememberAcknowledgement(active)
     Box(contentAlignment = Alignment.Center) {
-        val icon = when {
-            ep.audio.isEmpty() -> Icons.Rounded.Headphones
-            active -> Icons.Rounded.Pause
-            else -> Icons.Rounded.PlayArrow
+        Box(Modifier.graphicsLayer { scaleX = response; scaleY = response }) {
+            SoftIconButton(if (ep.audio.isEmpty()) Icons.Rounded.Headphones else if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (ep.audio.isEmpty()) "In Hörraum öffnen" else if (active) "Pausieren" else "Abspielen",
+                style = if (current) SoftButtonStyle.Primary else SoftButtonStyle.Tonal, onClick = onClick)
         }
-        SoftIconButton(icon, if (ep.audio.isEmpty()) "In Hörraum öffnen" else if (active) "Pausieren" else "Abspielen",
-            style = SoftButtonStyle.Tonal, onClick = onClick)
         if (active && lib.buffering) CircularProgressIndicator(Modifier.size(42.dp), strokeWidth = 2.dp)
     }
 }
@@ -163,7 +178,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
         onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
         .padding(start = Margin, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         if (showArt) {
-            Artwork(ep.art, ep.show, 54, 7)
+            Artwork(ep.art.ifBlank { lib.shows.firstOrNull { it.name == ep.show }?.art.orEmpty() }, ep.show, 54, 7)
             Spacer(Modifier.width(13.dp))
         }
         Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -192,7 +207,12 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
 
 @Composable
 fun ShowRow(show: Show, subtitle: String, icon: ImageVector = Icons.Rounded.ChevronRight, click: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = click).gutter().padding(vertical = 9.dp),
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    val give = animateFloatAsState(if (pressed) .978f else 1f,
+        spring(dampingRatio = .75f, stiffness = 430f), label = "row press")
+    Row(Modifier.fillMaxWidth().graphicsLayer { scaleX = give.value; scaleY = give.value }
+        .clickable(source, null, onClick = click).gutter().padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Artwork(show.art, show.name, 48, 7)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

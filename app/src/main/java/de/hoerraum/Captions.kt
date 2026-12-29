@@ -33,8 +33,24 @@ internal fun readableCaptions(cues: List<Caption>): List<Caption> {
     }
 }
 
+// A show landing page alone never identifies a particular recording.
+private val punctuation = Regex("""[^\p{L}\p{N}]+""")
+private fun titleKey(value: String) = value.lowercase().replace(punctuation, " ").trim()
+
+internal fun matchingTranscript(episode: PublisherEpisode, feed: List<Episode>): Episode? {
+    if (!isPodcastArticle(episode.page)) return null
+    val candidates = feed.filter { !it.local && !it.preview && it.show == episode.show }
+    val linked = candidates.filter { publisherLink(it.page) == episode.page }
+    val key = titleKey(episode.title)
+    val match = if (linked.isNotEmpty()) linked.singleOrNull() else candidates.singleOrNull {
+        key.length >= 12 && titleKey(it.title) == key && !isPodcastArticle(publisherLink(it.page).orEmpty())
+    }
+    return match?.takeIf { it.transcript.httpsOn("podigee-cdn.net").isNotEmpty() }
+}
+
 @Composable
-fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) -> Unit) {
+fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) -> Unit,
+    session: PublisherSession? = null) {
     var captions by remember(ep.id) { mutableStateOf<List<Caption>?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
     var query by rememberSaveable { mutableStateOf("") }
@@ -56,7 +72,9 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically) {
             Text(ep.show, Modifier.weight(1f), style = type.titleMedium, maxLines = 1)
-            PlayIcon(lib, ep) { lib.toggle(ep) }
+            if (session == null) PlayIcon(lib, ep) { lib.toggle(ep) }
+            else Action(if (session.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (session.playing) "Pausieren" else "Abspielen") { session.request(!session.playing) }
             Action(Icons.Rounded.MyLocation, "Zur aktuellen Stelle") {
                 focus.clearFocus()
                 if (query.isNotBlank()) query = ""

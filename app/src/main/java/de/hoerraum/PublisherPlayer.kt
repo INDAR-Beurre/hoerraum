@@ -2,6 +2,7 @@ package de.hoerraum
 
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
+import android.net.http.SslError
 import android.view.View
 import android.webkit.*
 import androidx.activity.compose.BackHandler
@@ -59,6 +60,25 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
     var started = false
     var seekMs: Long? = null
         private set
+    var rate by mutableFloatStateOf(1f)
+        private set
+    var rateAvailable by mutableStateOf(true)
+        private set
+    var rateRequest: Float? = null
+        private set
+    fun requestRate(value: Float) {
+        if (!playable || value !in .5f..3f) return
+        rateRequest = value
+        wakePlayer()
+    }
+    fun acknowledgeRate(value: Float, accepted: Boolean) {
+        if (rateRequest != value) return
+        if (accepted) rate = value
+        rateAvailable = accepted
+        rateRequest = null
+    }
+    var showTools by mutableStateOf(false)
+    var sleepUntil by mutableLongStateOf(0L)
     fun seek(ms: Long) {
         if (!playable || !started || durationMs <= 0) return
         seekMs = ms.coerceIn(0, durationMs)
@@ -97,12 +117,13 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
         showControls = false
         preparing = false
         minimized = false
+        rateRequest = null
     }
 }
 
 // Only the selected article's own podcast control can receive a play/pause command.
 // Never read form fields, account data, cookies, media sources or the page body.
-private fun publisherState(page: String, command: String, seek: Long? = null): String = """
+private fun publisherState(page: String, command: String, seek: Long? = null, speed: Float? = null): String = """
     (() => {
         if (location.origin + location.pathname !== ${JSONObject.quote(page)}) return null;
         const first = document.querySelector('audio');
@@ -116,6 +137,11 @@ private fun publisherState(page: String, command: String, seek: Long? = null): S
         let code = playing ? 2 : (button ? 1 : 0);
         if (document.readyState === 'loading' && !playing) return null;
         const target = $seek;
+        const speed = $speed;
+        let adjusted = false;
+        if (speed !== null && audio && Number.isFinite(speed) && speed >= .25 && speed <= 3) {
+            try { audio.playbackRate = speed; adjusted = true; } catch (_) {}
+        }
         let sought = false;
         if (target !== null && audio && duration > 0 && audio.seekable.length) {
             try {
@@ -128,7 +154,7 @@ private fun publisherState(page: String, command: String, seek: Long? = null): S
         } else if (button && !button.disabled && '$command' === 'pause' && playing) { button.click(); code = 3;
         }
         // evaluateJavascript encodes the return value as JSON once.
-        return {code,playing,position,duration,sought};
+        return {code,playing,position,duration,sought,rate: audio?.playbackRate || 1,adjusted};
     })()
 """.trimIndent()
 
@@ -163,6 +189,16 @@ fun PublisherMiniPlayer(session: PublisherSession, close: () -> Unit) {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
+    LaunchedEffect(session.sleepUntil) {
+        val end = session.sleepUntil
+        if (end > 0) {
+            delay((end - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0))
+            if (session.sleepUntil == end) {
+                session.sleepUntil = 0L
+                session.request(false)
+            }
+        }
+    }
     var web by remember { mutableStateOf<WebView?>(null) }
     var host by remember { mutableStateOf(fazOrigin(session.page)) }
     var loading by remember { mutableStateOf(true) }
@@ -250,7 +286,9 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
         while (true) {
             val command = session.command
             val seek = session.seekMs
-            val script = if (seek == null) scripts.getValue(command) else publisherState(session.page, command, seek)
+            val rate = session.rateRequest
+            val script = if (seek == null && rate == null) scripts.getValue(command)
+                else publisherState(session.page, command, seek, rate)
             val value = suspendCancellableCoroutine<String?> { result ->
                 view.evaluateJavascript(script) {
                     if (result.isActive) result.resume(it)
@@ -271,8 +309,11 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
             }
             misses = 0
             val playing = state.optBoolean("playing")
+            val previousRate = session.rate
+            if (rate != null) session.acknowledgeRate(rate,
+                state.optBoolean("adjusted") && kotlin.math.abs(state.optDouble("rate", 1.0).toFloat() - rate) < .02f)
             val duration = state.optLong("duration").coerceAtLeast(0L)
-            val changed = session.playing != playing || session.durationMs != duration
+            val changed = previousRate != session.rate || session.playing != playing || session.durationMs != duration
             session.positionMs = state.optLong("position").coerceAtLeast(0L)
             session.durationMs = duration
             session.playing = playing
@@ -354,6 +395,8 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                         WebView.setWebContentsDebuggingEnabled(false)
                         WebView(activity).apply {
                             settings.apply {
+                                setGeolocationEnabled(false)
+                                setSupportMultipleWindows(false)
                                 javaScriptEnabled = true
                                 domStorageEnabled = true
                                 allowContentAccess = false
@@ -404,6 +447,11 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
 
                                 override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
                                     if (web === view && request.isForMainFrame && response.statusCode >= 500) failed = true
+                                }
+
+                                override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                                    handler.cancel()
+                                    if (web === view && error.url == view.url) failed = true
                                 }
 
                                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {

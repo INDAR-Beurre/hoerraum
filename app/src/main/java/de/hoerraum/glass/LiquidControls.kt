@@ -58,6 +58,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -108,19 +110,24 @@ fun GlassIconButton(
     iconSize: Dp = 24.dp,
     tint: Color = glassTint(),
     iconColor: Color = MaterialTheme.colorScheme.onSurface,
+    selected: Boolean = false,
     onClick: () -> Unit
 ) {
     val source = remember { MutableInteractionSource() }
     val corner = pressCorner(source, size / 2)
+    val pressed by source.collectIsPressedAsState()
+    val settle = animateFloatAsState(if (pressed) .9f else 1f,
+        spring(dampingRatio = .56f, stiffness = 560f), label = "glass button")
     Box(
         modifier
             .size(size)
+            .graphicsLayer { scaleX = settle.value; scaleY = settle.value }
             .liquidTouch(RoundedCornerShape(corner))
             .liquidGlass(corner, tint)
             .clip(RoundedCornerShape(corner))
             .clickable(source, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { Icon(icon, description, Modifier.size(iconSize), tint = iconColor) }
+    ) { Icon(icon, description, Modifier.size(iconSize), tint = if (selected) MaterialTheme.colorScheme.primary else iconColor) }
 }
 
 /** A glass capsule button. [tint] colours the body for the one primary action on screen. */

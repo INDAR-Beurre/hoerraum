@@ -112,13 +112,19 @@ internal fun readPublicHtml(url: String) = readPublisher(url, "faz.net") {
     listingHtml(it.reader(Charsets.UTF_8))
 }
 
-private fun String.httpsOn(domain: String): String = runCatching {
+internal fun String.httpsOn(domain: String): String = runCatching {
     val parsed = URI(trim())
     val host = parsed.host?.lowercase() ?: return ""
     if (parsed.scheme.equals("https", true) && parsed.userInfo == null &&
         (parsed.port == -1 || parsed.port == 443) && (host == domain || host.endsWith(".$domain"))
     ) parsed.toASCIIString() else ""
 }.getOrDefault("")
+
+internal fun acceptsResponse(domain: String, contentType: String?): Boolean {
+    val mime = contentType.orEmpty().substringBefore(';').trim().lowercase()
+    return if (domain == "faz.net") mime == "text/html" || mime == "application/xhtml+xml"
+    else mime != "text/html" && mime != "application/xhtml+xml"
+}
 
 private fun <T> readPublisher(url: String, domain: String, read: (InputStream) -> T): T {
     val address = url.httpsOn(domain)
@@ -131,7 +137,9 @@ private fun <T> readPublisher(url: String, domain: String, read: (InputStream) -
         connection.readTimeout = 15_000
         connection.setRequestProperty("Accept-Encoding", "gzip")
         connection.setRequestProperty("User-Agent", "Hoerraum/${BuildConfig.VERSION_NAME} (Android podcast reader)")
-        if (connection.responseCode != 200) throw IOException("HTTP ${connection.responseCode}")
+        if (connection.responseCode != 200 || !acceptsResponse(domain, connection.contentType)) {
+            throw IOException("Unerwartete Antwort")
+        }
         return connection.inputStream.use { input ->
             val decoded = if (connection.contentEncoding.equals("gzip", true)) GZIPInputStream(input, 16 * 1024) else input
             BoundedStream(decoded).use(read)

@@ -3,7 +3,6 @@ package de.hoerraum
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -13,15 +12,14 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import coil3.compose.AsyncImage
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.graphics.graphicsLayer
 import de.hoerraum.glass.*
 import de.hoerraum.ui.*
 
@@ -32,8 +30,14 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
         lib.episodes.filter { !it.local && (lib.following.isEmpty() || it.show in lib.following) }
             .distinctBy { it.id }
     }
-    val lead = feed.firstOrNull { !it.preview && it.audio.isNotEmpty() }
-    val remaining = remember(feed, lead) { feed.filterNot { it == lead } }
+    val remaining = remember(feed) { feed.filter { !it.preview && it.audio.isNotEmpty() } }
+    val lead = remember(remaining, lib.currentId, lib.history) {
+        remaining.firstOrNull { it.id == lib.currentId && !lib.done(it.id) }
+            ?: lib.history.firstNotNullOfOrNull { id ->
+                remaining.firstOrNull { it.id == id && !lib.done(id) && lib.progress(id) > 0 }
+            } ?: remaining.firstOrNull()
+    }
+    val latest = remember(remaining, lead) { remaining.filterNot { it.id == lead?.id } }
     val shows = remember(lib.shows, lib.following) { lib.shows.sortedBy { it.name !in lib.following } }
     PullToRefreshBox(isRefreshing = lib.manualRefresh, onRefresh = lib::refresh) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
@@ -50,10 +54,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                         ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }
                     ), Modifier.align(Alignment.CenterEnd))
                 }
-                androidx.compose.animation.AnimatedVisibility(visible = lead != null,
-                    enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.slideInVertically { it / 7 }) {
-                    if (lead != null) FeaturedEpisode(lib, nav, lead)
-                }
+                ContinueRow(lib, nav, lead)
                 Section("Sendungen", "Alle") { nav.show = "*" }
                 LazyRow(contentPadding = PaddingValues(horizontal = Margin, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -63,15 +64,15 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                     }
                 }
                 Section("Neue Folgen")
-                if (feed.isEmpty()) {
+                if (remaining.isEmpty()) {
                     if (lib.syncing) LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
                     else Note(Icons.Rounded.CloudOff, "Keine Folgen verfügbar", action = "Erneut laden", click = lib::refresh)
                 } else if (!lib.syncing && lib.errors.isNotEmpty()) {
                     TextButton(onClick = lib::refresh, modifier = Modifier.gutter()) { Text("Fehlende Sendungen laden") }
                 }
             }
-            items(remaining, key = { it.id }) { EpisodeRow(lib, nav, it) }
-            if (feed.isEmpty() && !lib.syncing) item {
+            items(latest, key = { it.id }) { EpisodeRow(lib, nav, it) }
+            if (remaining.isEmpty() && !lib.syncing) item {
                 TextButton(onClick = { nav.goTo = 3 }, modifier = Modifier.gutter()) { Text("Zur Mediathek") }
             }
         }
@@ -79,34 +80,49 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
 }
 
 @Composable
-private fun FeaturedEpisode(lib: Library, nav: Pages, ep: Episode) {
+private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
+    if (ep == null) return
     val saved = ep.id in lib.saved
-    val playing = lib.playing && ep.id == lib.currentId
-    Box(Modifier.fillMaxWidth().gutter().clip(SmoothShape(26.dp)).clickable { nav.listen(lib, ep) }) {
-        Box(Modifier.fillMaxWidth().background(Color(0xFF003B3A))) {
-            AsyncImage(R.drawable.frankfurt, null, Modifier.matchParentSize(),
-                contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd)
-            Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-                0f to Color(0xDC002927), .54f to Color(0xA0002927), .86f to Color.Transparent)))
-            Column(Modifier.padding(16.dp).fillMaxWidth(.76f).heightIn(min = 148.dp)) {
-                Text(ep.show, style = type.labelMedium, color = Color(0xFFC9F4DE), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(ep.title, Modifier.padding(top = 4.dp, bottom = 58.dp), style = type.titleLarge,
-                    fontSize = 20.sp, lineHeight = 24.sp, letterSpacing = (-.5).sp,
-                    maxLines = 3, overflow = TextOverflow.Ellipsis, color = Color.White)
+    val response = rememberAcknowledgement(saved)
+    val viewed = rememberAcknowledgement(ep.id == lib.currentId)
+    val haptic = LocalHapticFeedback.current
+    val position = if (ep.id == lib.currentId) lib.position else lib.progress(ep.id)
+    val progress = if (ep.duration > 0) (position.toFloat() / ep.duration).coerceIn(0f, 1f) else 0f
+    Row(Modifier.fillMaxWidth().gutter().padding(top = 6.dp, bottom = 8.dp)
+        .clip(SmoothShape(22.dp)).background(ink.primaryContainer.copy(alpha = .68f))
+        .clickable { nav.listen(lib, ep) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.graphicsLayer { scaleX = viewed; scaleY = viewed }, contentAlignment = Alignment.Center) {
+            Artwork(ep.art.ifBlank { ep.showArt(lib) }, ep.show, 86, 14)
+            SoftIconButton(if (ep.id == lib.currentId && lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                if (ep.id == lib.currentId && lib.playing) "Pausieren" else "Abspielen",
+                style = SoftButtonStyle.Primary) {
+                if (ep.id == lib.currentId && lib.playing) lib.pause() else nav.listen(lib, ep)
             }
         }
-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(horizontal = 16.dp, vertical = 13.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            GlassButton({ if (playing) lib.pause() else nav.listen(lib, ep) },
-                tint = Color.White.copy(.84f), contentColor = Color(0xFF06372E)) {
-                Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pause" else "Hören")
-                Text(lengthLabel(ep.duration).ifBlank { "Hören" }, style = type.labelLarge)
+        Column(Modifier.weight(1f).padding(horizontal = 15.dp)) {
+            Text(if (position > 0) "Weiterhören" else "Neueste Folge", color = ink.onPrimaryContainer,
+                style = type.labelMedium)
+            Text(ep.title, Modifier.padding(top = 3.dp, bottom = 6.dp), style = type.titleMedium, maxLines = 2,
+                overflow = TextOverflow.Ellipsis, color = ink.onPrimaryContainer)
+            if (progress > 0f) {
+                LinearProgressIndicator(progress = { progress }, Modifier.fillMaxWidth().height(3.dp),
+                    color = ink.primary, trackColor = ink.primary.copy(alpha = .16f), gapSize = 0.dp,
+                    drawStopIndicator = {})
+                Text(clock(ep.duration - position) + " übrig", Modifier.padding(top = 6.dp),
+                    style = type.labelSmall, color = ink.onSurfaceVariant)
             }
-            GlassIconButton(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                if (saved) "Nicht mehr merken" else "Folge merken") { lib.save(ep) }
+        }
+        GlassIconButton(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+            if (saved) "Von Merkliste entfernen" else "Folge merken", size = 48.dp, iconSize = 22.dp,
+            selected = saved, tint = ink.primaryContainer.copy(alpha = .7f),
+            modifier = Modifier.graphicsLayer { scaleX = response; scaleY = response }) {
+            haptic.performHapticFeedback(if (saved) HapticFeedbackType.GestureEnd else HapticFeedbackType.SegmentFrequentTick)
+            lib.save(ep)
         }
     }
 }
+
+private fun Episode.showArt(lib: Library): String = lib.shows.firstOrNull { it.name == show }?.art.orEmpty()
 
 @Composable
 fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {

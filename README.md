@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.4.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.4.1) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.5 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.5) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Suche | FAZ+ | Player |
 | --- | --- | --- |
@@ -10,11 +10,15 @@ A German-language Android podcast player with a curated F.A.Z. catalogue, a comp
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
+**Heute** puts your current episode, show covers and latest releases first. Tap the cover to play or pause, or hold an episode in the list for details. Save, play and skip controls give short visual feedback.
+
 Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellungen → Folgen aktualisieren** runs the same refresh. Hörraum keeps cached episodes available if a source is offline. The gallery shows version 1.1.
 
 ## Listening with FAZ+
 
 Sign in through the account icon on **FAZ+**, then tap **Angemeldet**. Hörraum checks whether the integrated browser can open a podcast page that requires a subscription. If FAZ shows a signed-in account without access, Hörraum displays **Kein FAZ+ Abonnement**. A missing sign-in or an inconclusive check gets a separate message. A check mark indicates FAZ+ access for that session. The check cannot identify your billing plan. The integrated browser keeps the session on your device for as long as FAZ allows. Tap a listed episode to play it. Tap the mini-player for playback controls, swipe down from the header to minimize it, or bookmark the episode under **Mediathek → Gemerkt**.
+
+In the full FAZ+ player, tap the speed to choose 0.75× through 2× where the publisher supports it. Open **Weitere Optionen** to restart a seekable episode or set a 15, 30 or 60 minute sleep timer. **Transkript** appears when a matching full episode has public timed captions. Search the text or tap a line to seek. Timing may vary between edits.
 
 The app checks for stale feeds while open and remembers listening positions locally when the publisher provides a seekable timeline. FAZ handles authentication, consent and subscriber audio. If the session expires or the publisher requires a new decision, its page appears inside Hörraum. Closing the player or terminating the app stops web playback.
 
@@ -27,6 +31,7 @@ Use JDK 17 or 21 with the Android SDK, SDK Platform 37.2 and Build Tools 37.0.0.
 ```sh
 ./gradlew testDebugUnitTest assembleDebug
 node app/src/test/js/check-access.cjs
+node app/src/test/js/check-speed.cjs
 ./gradlew installDebug
 ```
 

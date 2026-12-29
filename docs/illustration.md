@@ -1,6 +1,6 @@
 # Frankfurt artwork
 
-Generated with the built-in image generation tool for this app. The PNG is in [the Android resources](../app/src/main/res/drawable-nodpi/frankfurt.png).
+Generated with the built-in image generation tool for this app. The [original PNG](frankfurt.png) is archived here. Version 1.5 removed it from the app.
 
 ## Prompt
 

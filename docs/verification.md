@@ -132,3 +132,11 @@ In that build, tapping **Angemeldet** started the check and returned to the app 
 The final sideload build passed release lint and APK alignment checks. The v2 signature matches 1.4.0.
 
 SHA-256 `81dc1dd47a2e56993525d791f89c47280d7633f22c4419d063c1d28b6d0c100f`
+
+## Hörraum 1.5
+
+Version code 10 passed 44 JVM tests, release lint, ten access fixtures and four player script fixtures. The non-debuggable sideload APK passed alignment and v2 signature verification with the same local debug certificate as 1.4.1. Removing the home illustration from Android resources reduced the APK by 2,627,888 bytes.
+
+A live check across three shows found 90 public feed entries and 60 FAZ+ listings. The caption matcher linked 23 listings to public WebVTT tracks. The first matching track returned 333 cues. The download code followed two HTTPS redirects within the podcast CDN and read the first 4 KiB of a public MP3. These counts depend on the current feeds. Subscriber audio stayed with the publisher.
+
+SHA-256 `5f2578843d4056cb00841fac07591ca5d778eb057733f23fce5ee6606bfe0267`

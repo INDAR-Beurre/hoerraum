@@ -50,14 +50,16 @@ fun PlayerPage(lib: Library, nav: Pages, ep: Episode, handle: Modifier) {
                 Box(Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), horizontalArrangement = Arrangement.SpaceEvenly,
                         verticalAlignment = Alignment.CenterVertically) {
-                        GlassIconButton(Icons.Rounded.Replay10, "10 Sekunden zurück",
-                            size = 60.dp, iconSize = 32.dp) { lib.seek(lib.position - 10_000) }
+                        de.hoerraum.ui.SeekResponseButton(Icons.Rounded.Replay10, "10 Sekunden zurück", -42f) {
+                            lib.seek(lib.position - 10_000)
+                        }
                         Box(contentAlignment = Alignment.Center) {
                             TransportToggle(lib.playing) { lib.toggle(ep) }
                             if (lib.buffering) CircularProgressIndicator(Modifier.size(94.dp), strokeWidth = 2.dp)
                         }
-                        GlassIconButton(Icons.Rounded.Forward30, "30 Sekunden vor",
-                            size = 60.dp, iconSize = 32.dp) { lib.seek(lib.position + 30_000) }
+                        de.hoerraum.ui.SeekResponseButton(Icons.Rounded.Forward30, "30 Sekunden vor", 42f) {
+                            lib.seek(lib.position + 30_000)
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))

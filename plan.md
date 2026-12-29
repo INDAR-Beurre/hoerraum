@@ -21,7 +21,7 @@ For FAZ+, the publisher handles account state. Native paid episodes would need p
 | Source | Playback | Listening tools |
 | --- | --- | --- |
 | Public podcast RSS | Hörraum’s native Media3 player | Queue, speed, sleep timer, downloads, bookmarks and available publisher transcripts |
-| Subscriber-only FAZ.NET page | Integrated FAZ.NET player | Local bookmarks, playback controls and resume on seekable episodes |
+| Subscriber-only FAZ.NET page | Integrated FAZ.NET player | Bookmarks, speed where supported, sleep timer, restart and resume on seekable episodes. Matching public captions appear when available |
 | Personal audio imported with the Android file picker | Native player | Local German speech recognition, transcript search, timestamp seeking and WebVTT export |
 
 ### Evidence checked on 27 December 2026

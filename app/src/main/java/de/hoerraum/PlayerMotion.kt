@@ -20,6 +20,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.GlassIconButton
+import de.hoerraum.glass.LiquidSheet
+import de.hoerraum.ui.rememberAcknowledgement
+import android.os.SystemClock
 
 // Only the cover moves. The title and transport controls keep their touch targets.
 @Composable
@@ -79,6 +82,9 @@ internal fun TransportToggle(playing: Boolean, click: () -> Unit) {
 internal fun PublisherControls(lib: Library, session: PublisherSession, handle: Modifier) {
     val episode = session.episode ?: return
     val saved = episode.page in lib.links
+    val response = rememberAcknowledgement(saved)
+    val transcript = remember(episode, lib.episodes) { matchingTranscript(episode, lib.episodes) }
+    var reading by remember(episode) { mutableStateOf(false) }
     Surface(Modifier.fillMaxSize(), color = ink.background) {
         Column(Modifier.systemBarsPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(handle.fillMaxWidth().padding(horizontal = 16.dp, vertical = 7.dp),
@@ -88,17 +94,24 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, handle: 
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 1,
                     overflow = TextOverflow.Ellipsis, style = type.titleSmall)
                 GlassIconButton(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    if (saved) "Von Merkliste entfernen" else "FAZ+ merken") { lib.toggleLink(episode) }
+                    if (saved) "Von Merkliste entfernen" else "FAZ+ merken",
+                    Modifier.graphicsLayer { scaleX = response; scaleY = response },
+                    selected = saved) { lib.toggleLink(episode) }
             }
-            PublisherBody(session, episode)
+            PublisherBody(session, episode, transcript != null) { reading = true }
         }
+    }
+    LiquidSheet(reading, { reading = false }, "Transkript", expanded = true) {
+        if (transcript != null) PublisherTranscript(lib, transcript, session.positionMs, session::seek, session)
+        else Note(Icons.Rounded.Subtitles, "Kein Transkript für diese Folge")
     }
 }
 
 @Composable
-private fun PublisherBody(session: PublisherSession, episode: PublisherEpisode) {
+private fun PublisherBody(session: PublisherSession, episode: PublisherEpisode,
+    hasTranscript: Boolean, read: () -> Unit) {
     BoxWithConstraints(Modifier.widthIn(max = 520.dp).fillMaxSize()) {
-        val side = minOf(maxWidth * .74f, maxHeight * .43f, 340.dp).value.toInt().coerceAtLeast(120)
+        val side = minOf(maxWidth * .74f, maxHeight * .37f, 340.dp).value.toInt().coerceAtLeast(120)
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
             .padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.SpaceEvenly) {
@@ -110,11 +123,63 @@ private fun PublisherBody(session: PublisherSession, episode: PublisherEpisode) 
             if (session.durationMs > 0) PublisherTimeline(session)
             Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically) {
-                if (session.durationMs > 0) GlassIconButton(Icons.Rounded.Replay10, "10 Sekunden zurück",
-                    size = 60.dp, iconSize = 32.dp) { session.skip(-10_000) }
+                if (session.durationMs > 0) de.hoerraum.ui.SeekResponseButton(Icons.Rounded.Replay10,
+                    "10 Sekunden zurück", -42f) { session.skip(-10_000) }
                 TransportToggle(session.playing) { session.request(!session.playing) }
-                if (session.durationMs > 0) GlassIconButton(Icons.Rounded.Forward30, "30 Sekunden vor",
-                    size = 60.dp, iconSize = 32.dp) { session.skip(30_000) }
+                if (session.durationMs > 0) de.hoerraum.ui.SeekResponseButton(Icons.Rounded.Forward30,
+                    "30 Sekunden vor", 42f) { session.skip(30_000) }
+            }
+            Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { session.showTools = !session.showTools }) {
+                    Text(rateLabel(session.rate), style = type.titleMedium)
+                }
+                if (hasTranscript) TextButton(onClick = read) {
+                    Icon(Icons.Rounded.Subtitles, null, Modifier.size(20.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Transkript")
+                }
+                PlayerMenu(session)
+            }
+            androidx.compose.animation.AnimatedVisibility(session.showTools,
+                enter = androidx.compose.animation.expandVertically() + androidx.compose.animation.fadeIn(),
+                exit = androidx.compose.animation.shrinkVertically() + androidx.compose.animation.fadeOut()) {
+                Column(Modifier.fillMaxWidth()) {
+                    val rates = listOf(.75f, 1f, 1.25f, 1.5f, 2f)
+                    Options(rates.map(::rateLabel), rates.indexOf(session.rate).coerceAtLeast(0)) { index ->
+                        session.requestRate(rates[index])
+                    }
+                    if (!session.rateAvailable) Text("Diese FAZ-Seite erlaubt keine Geschwindigkeitsänderung.",
+                        style = type.bodySmall, modifier = Modifier.padding(horizontal = 20.dp))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlayerMenu(session: PublisherSession) {
+    var expanded by remember { mutableStateOf(false) }
+    val timer = session.sleepUntil > 0
+    Box {
+        Action(if (timer) Icons.Rounded.Bedtime else Icons.Rounded.MoreHoriz, "Weitere Optionen",
+            if (timer) ink.primary else ink.onSurface) { expanded = true }
+        DropdownMenu(expanded, { expanded = false }) {
+            if (session.durationMs > 0) DropdownMenuItem(
+                text = { Text("Von vorn beginnen") },
+                leadingIcon = { Icon(Icons.Rounded.Refresh, null) },
+                onClick = { session.seek(0); expanded = false })
+            if (timer) DropdownMenuItem(
+                text = { Text("Timer ausschalten") },
+                leadingIcon = { Icon(Icons.Rounded.Close, null) },
+                onClick = { session.sleepUntil = 0; expanded = false })
+            for (minutes in listOf(15, 30, 60)) {
+                DropdownMenuItem(text = { Text("In $minutes Min. pausieren") },
+                    leadingIcon = { Icon(Icons.Rounded.Bedtime, null) },
+                    onClick = {
+                        session.sleepUntil = SystemClock.elapsedRealtime() + minutes * 60_000L
+                        expanded = false
+                    })
             }
         }
     }

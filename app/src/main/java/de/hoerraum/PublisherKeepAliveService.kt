@@ -74,7 +74,7 @@ class PublisherKeepAliveService : Service() {
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or seek)
             .setState(if (active) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,
                 if (session.durationMs > 0) session.positionMs else PlaybackState.PLAYBACK_POSITION_UNKNOWN,
-                if (active) 1f else 0f)
+                if (active) session.rate else 0f)
             .build())
         if (!active) handler.postDelayed(expire, 60_000)
     }

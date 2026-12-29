@@ -15,6 +15,41 @@ import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal fun enclosureDestination(base: String, location: String): String {
+    if (location.isBlank() || location.length > 8192) return ""
+    return runCatching { URI(base).resolve(location).toASCIIString().httpsOn("podigee-cdn.net") }
+        .getOrDefault("")
+}
+
+// Podigee routes public MP3 requests through its CDN. Validate each hop before opening it.
+internal fun openEnclosure(audio: String): HttpsURLConnection {
+    var address = audio.httpsOn("podigee-cdn.net")
+    repeat(5) {
+        if (address.isEmpty()) throw IOException("Ungültige Audioadresse")
+        val connection = URL(address).openConnection() as HttpsURLConnection
+        var keep = false
+        try {
+            connection.connectTimeout = 12_000
+            connection.readTimeout = 20_000
+            connection.setRequestProperty("Accept-Encoding", "identity")
+            connection.setRequestProperty("User-Agent", "Hoerraum/${BuildConfig.VERSION_NAME} Android")
+            connection.instanceFollowRedirects = false
+            when (connection.responseCode) {
+                200 -> {
+                    keep = true
+                    return connection
+                }
+                301, 302, 303, 307, 308 -> address = enclosureDestination(address,
+                    connection.getHeaderField("Location").orEmpty())
+                else -> throw IOException("Kein Audio")
+            }
+        } finally {
+            if (!keep) connection.disconnect()
+        }
+    }
+    throw IOException("Zu viele Weiterleitungen")
+}
+
 // Account URLs must never be accepted from Android shares.
 internal const val FAZ_ACCOUNT = "https://abo.faz.net/login"
 const val FAZ_PODCASTS = "https://www.faz.net/podcasts/"
@@ -130,15 +165,11 @@ class Archive(private val context: Context) {
 
     /** Download only an RSS enclosure. A partial response must never appear in the library. */
     suspend fun download(ep: Episode, progress: suspend (Int) -> Unit) {
-        require(!ep.local && ep.audio.startsWith("https://"))
-        val connection = URL(ep.audio).openConnection() as HttpsURLConnection
+        val connection = openEnclosure(ep.audio)
         val part = File(audioDir, ep.id + ".part")
         try {
-            connection.connectTimeout = 12_000
-            connection.readTimeout = 20_000
-            connection.setRequestProperty("Accept-Encoding", "identity")
-            connection.setRequestProperty("User-Agent", "Hoerraum/${BuildConfig.VERSION_NAME} Android")
-            if (connection.responseCode != 200 || connection.contentType.orEmpty().startsWith("text/")) {
+            val mime = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
+            if (connection.responseCode != 200 || !(mime.startsWith("audio/") || mime == "application/octet-stream")) {
                 throw IOException("Kein Audio")
             }
             val total = connection.contentLengthLong
