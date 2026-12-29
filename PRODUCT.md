@@ -31,6 +31,7 @@ Visitors arrive on desktop or phone, often after hearing about the app or lookin
 - Curated F.A.Z. show directory and public podcast feeds.
 - FAZ+ sign-in and access verification inside the app; the publisher handles authentication, consent and subscriber audio.
 - Offline downloads, saved episodes, timestamps, queue, speed controls and sleep timer.
+- Configurable swipe gestures for heard state, bookmarks and queue actions.
 - Timed transcripts from public feeds, plus optional on-device German transcription for imported audio.
 - Android 8 and newer.
 - Public facts must come from the repository and its latest published release. The landing page must not imply affiliation with F.A.Z.
@@ -42,7 +43,7 @@ Hörraum uses a paper-and-spruce identity with warm apricot light and small lime
 ## Evidence on Hand
 
 - App repository and release notes: https://github.com/INDAR-Beurre/hoerraum
-- Latest published release at build time: Hörraum 1.5
+- Latest published release at build time: Hörraum 1.6
 - App screenshots under docs/screenshots
 - Show artwork from the app's public station catalogue
 - No testimonials, ratings, press quotes or adoption metrics are available, so none should be invented.
