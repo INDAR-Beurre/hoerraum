@@ -34,14 +34,12 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
         all.filter { !lib.hideHeard || !lib.isHeard(it.id) }
     }
     val remaining = remember(feed) { feed.filter { !it.preview && it.audio.isNotEmpty() } }
-    val hiddenHeard = remember(all, lib.heardVersion, lib.hideHeard, lib.playing) {
-        if (lib.hideHeard) all.count { lib.isHeard(it.id) } else 0
-    }
-    val lead = remember(remaining, lib.currentId, lib.history, lib.playing) {
+    val hiddenHeard = all.size - feed.size
+    val lead = remember(remaining, lib.currentId, lib.history, lib.playing, lib.heardVersion) {
         remaining.firstOrNull { it.id == lib.currentId && !lib.isHeard(it.id) }
             ?: lib.history.firstNotNullOfOrNull { id ->
                 remaining.firstOrNull { it.id == id && !lib.isHeard(id) && lib.progress(id) > 0 }
-            } ?: remaining.firstOrNull()
+            } ?: remaining.firstOrNull { !lib.isHeard(it.id) }
     }
     val latest = remember(remaining, lead) { remaining.filterNot { it.id == lead?.id } }
     val shows = remember(lib.shows, lib.following) { lib.shows.sortedBy { it.name !in lib.following } }

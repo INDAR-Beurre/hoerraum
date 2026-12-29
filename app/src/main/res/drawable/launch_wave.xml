@@ -2,7 +2,7 @@
     xmlns:aapt="http://schemas.android.com/aapt">
     <aapt:attr name="android:drawable">
         <vector android:width="288dp" android:height="288dp" android:viewportWidth="108" android:viewportHeight="108">
-            <path android:name="wave" android:strokeColor="#DBF99D" android:strokeWidth="5.5"
+            <path android:name="wave" android:strokeColor="#FFFFFF" android:strokeWidth="5.5"
                 android:strokeLineCap="round" android:pathData="M32,50v8 M43,39v30 M54,30v48 M65,43v22 M76,50v8" />
         </vector>
     </aapt:attr>

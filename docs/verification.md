@@ -160,3 +160,13 @@ On the Android 14 emulator, swiping an episode right marked it as heard and swip
 The launcher rendered the adaptive icon as a violet circle with a white waveform and no square border. A manual update through **Einstellungen → Folgen aktualisieren** completed with the home episodes still present. Automatic refresh continues while Hörraum is active, when it returns to the foreground after the cache expires, and through pull-to-refresh. It does not run a scheduled background worker while the app is closed. Queue assignment, disabling gestures, hiding heard episodes and physical-device behavior were not separately exercised on the device; the setting and action logic is covered by the JVM tests.
 
 SHA-256 dfe16a27bbe941b3964c3252224db442fba6737f949b7026c101f08b96714122
+
+## Hörraum 1.6.1
+
+Version code 13 passed 59 JVM tests, 10 JavaScript access scenarios and four playback script scenarios. Release lint reported zero errors, 37 warnings and one hint. The sideload APK passed v2 verification and 16 KB zip alignment. Its certificate matches 1.6. Android 14 installed the update in place and retained the test subscription and playback position. The release job required connectivity and had a one-hour initial delay.
+
+For a closed-process check, a separate debug installation used a one-minute initial delay. After leaving the activity and terminating its process, Android started a new process without reopening the UI. WorkManager reported success with 22 feeds and 16 public FAZ+ listings cached. JobScheduler scheduled another run four hours later. The full interval and physical-device power management were not tested.
+
+The emulator showed two open entries followed by heard entries in the RSS and FAZ+ lists. Disabling the rule removed the inferred marks. A left swipe on an older FAZ+ entry kept it open across a relaunch. Light and dark colors were checked and the original system theme restored. Screenshots use the separate test installation without sign-in. The local audio import now explicitly releases its metadata reader for Android 8 and 9. Those OS versions were not exercised on hardware.
+
+SHA-256 9e9466c441dad10e6b6fe8ddb8addf8a6a40c6ba04a698ea7b064feeb8e9e6a8

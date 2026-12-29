@@ -3,6 +3,7 @@ package de.hoerraum
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.content.SharedPreferences
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -39,6 +40,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     private val listingJobs = mutableMapOf<String, Job>()
     private var requestedFullRefresh = false
     private var lastAttempt = 0L
+    private var refreshJob: Job? = null
     var manualRefresh by mutableStateOf(false)
         private set
     private val downloads = mutableMapOf<String, Job>()
@@ -55,9 +57,11 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     var saved by mutableStateOf(store.ids("saved"))
         private set
-    var heard by mutableStateOf(store.ids("heard").toSet())
-        private set
+    private var heard by mutableStateOf(store.ids("heard").toSet())
+    private var unheard by mutableStateOf(store.ids("unheard").toSet())
     var heardVersion by mutableIntStateOf(0)
+        private set
+    var autoHeard by mutableStateOf(prefs.getBoolean("autoHeard", true))
         private set
     var swipeStart by mutableStateOf(swipeAction(prefs.getString("swipeStart", null), defaultSwipeStart))
         private set
@@ -114,13 +118,19 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     var sharedUrl by mutableStateOf<String?>(null)
     var publisherEpisodes by mutableStateOf<Map<String, List<PublisherEpisode>>>(emptyMap())
         private set
+    private val olderIds by derivedStateOf { olderEpisodeIds(episodes, publisherEpisodes) }
     var publisherLoading by mutableStateOf<Set<String>>(emptySet())
         private set
     var publisherFailed by mutableStateOf<Set<String>>(emptySet())
         private set
     private val publisherFresh = mutableMapOf<String, Long>()
 
+    private val completionListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key?.startsWith("done.") == true) heardVersion++
+    }
+
     init {
+        prefs.registerOnSharedPreferenceChangeListener(completionListener)
         connection.addListener({
             try {
                 controller = connection.get().also { it.addListener(this) }
@@ -128,6 +138,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             } catch (_: Exception) { notice("Player nicht verfügbar. Bitte App neu starten.") }
         }, Executor { viewModelScope.launch { it.run() } })
         viewModelScope.launch {
+            CatalogRefresh.attach(this@Library)
             val directory = withContext(Dispatchers.IO) { restoreShows(prefs.getString("shows", null)) }
             directoryShows = directory
             subscriptions = restoreSubscriptions(prefs.getString("rss", null), directory)
@@ -177,7 +188,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun done(id: String) = prefs.getBoolean("done.$id", false)
     fun isHeard(id: String): Boolean {
         heardVersion
-        return done(id) || id in heard
+        return resolveHeard(id, done(id), heard, unheard, olderIds, autoHeard)
     }
     fun byId(ids: Collection<String>) = ids.mapNotNull(::find)
     suspend fun captions(ep: Episode) = withContext(Dispatchers.IO) { store.captions(ep) }
@@ -259,11 +270,24 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         if (!syncing) startRefresh()
     }
 
+    /** Use the current library while the activity is retained, even when stopped. */
+    internal suspend fun refreshForWorker(): Boolean = withContext(Dispatchers.Main.immediate) {
+        catalogReady.await()
+        if (!viewModelScope.isActive) return@withContext false
+        if (!syncing) startRefresh()
+        val job = refreshJob ?: return@withContext false
+        val pages = catalogShows.mapNotNull { requestListing(it, false) }
+        job.join()
+        pages.joinAll()
+        writes.withLock { /* Await the last queued archive write. */ }
+        !job.isCancelled && viewModelScope.isActive && shows.any { it.feed.isNotEmpty() && it.name !in errors }
+    }
+
     private fun startRefresh() {
         syncing = true
         lastAttempt = System.currentTimeMillis()
         errors = emptySet()
-        viewModelScope.launch {
+        refreshJob = viewModelScope.launch {
             try {
                 val failed = mutableSetOf<String>()
                 val initial = directoryShows
@@ -341,7 +365,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     private fun pinnedIds() = (saved + history + queue + offline + downloadProgress.keys +
-        marks.map { it.id } + heard + listOfNotNull(currentId)).toSet()
+        marks.map { it.id } + heard + unheard + listOfNotNull(currentId)).toSet()
 
     private fun saveSubscriptions() {
         prefs.edit().putString("rss", encodeSubscriptions(subscriptions))
@@ -384,17 +408,28 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         store.save("saved", saved)
     }
 
+    private fun saveListeningState() = prefs.edit()
+        .putString("heard", heard.joinToString("\n"))
+        .putString("unheard", unheard.joinToString("\n"))
+
     fun markHeard(id: String) {
         heard = heard + id
+        unheard = unheard - id
         heardVersion++
-        store.save("heard", heard)
+        saveListeningState().apply()
     }
 
     fun markUnheard(id: String) {
         heard = heard - id
+        unheard = unheard + id
         heardVersion++
-        store.save("heard", heard)
-        prefs.edit().putBoolean("done.$id", false).apply()
+        saveListeningState().putBoolean("done.$id", false).apply()
+    }
+
+    fun toggleAutoHeard() {
+        autoHeard = !autoHeard
+        heardVersion++
+        prefs.edit().putBoolean("autoHeard", autoHeard).apply()
     }
 
     fun configureSwipeStart(action: SwipeAction) {
@@ -620,9 +655,13 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                     resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     val title = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
                         ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Aufnahme"
-                    val duration = MediaMetadataRetriever().use {
-                        it.setDataSource(app, uri)
-                        it.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                    // MediaMetadataRetriever only implements AutoCloseable on API 29+.
+                    val metadata = MediaMetadataRetriever()
+                    val duration = try {
+                        metadata.setDataSource(app, uri)
+                        metadata.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                    } finally {
+                        metadata.release()
                     }
                     Episode(UUID.nameUUIDFromBytes(uri.toString().toByteArray()).toString(),
                         title.substringBeforeLast('.').ifBlank { title }, OWN_RECORDINGS, uri.toString(),
@@ -648,8 +687,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         history = history - ep.id
         store.save("history", history)
         heard = heard - ep.id
+        unheard = unheard - ep.id
         heardVersion++
-        store.save("heard", heard)
+        saveListeningState().apply()
         marks = marks.filterNot { it.id == ep.id }
         store.save("marks", marks.map { it.toString() })
         prefs.edit().remove("time." + ep.id).remove("done." + ep.id).apply()
@@ -662,6 +702,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     override fun onCleared() {
+        CatalogRefresh.detach(this)
+        catalogReady.complete(Unit)
+        prefs.unregisterOnSharedPreferenceChangeListener(completionListener)
         controller?.removeListener(this)
         MediaController.releaseFuture(connection)
     }

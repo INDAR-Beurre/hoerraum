@@ -196,7 +196,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, t
                     if (ep.id in lib.saved) Icon(Icons.Rounded.Bookmark, "Gemerkt", Modifier.size(14.dp), ink.primary)
                     val label = when {
                         ep.preview -> "Vorschau"
-                        heard && !current -> "Gehört"
+                        heard && !(current && lib.playing) -> "Gehört"
                         remaining != null -> remaining.orEmpty()
                         else -> lengthLabel(ep.duration)
                     }

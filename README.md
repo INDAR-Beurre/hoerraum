@@ -2,17 +2,17 @@
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.6 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.6) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.6.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.6.1) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
-| [<img src="docs/screenshots/01-heute.png" alt="Hörraum 1.5 home with Continue listening" width="232">](docs/screenshots/01-heute.png) | [<img src="docs/screenshots/02-suche.png" alt="Podcast search and cover grid" width="232">](docs/screenshots/02-suche.png) | [<img src="docs/screenshots/07-player.png" alt="Player with speed, sleep timer and transcript controls" width="232">](docs/screenshots/07-player.png) |
+| [<img src="docs/screenshots/01-heute.png" alt="Hörraum 1.6.1 home with the latest episode" width="232">](docs/screenshots/01-heute.png) | [<img src="docs/screenshots/02-suche.png" alt="Podcast search and cover grid" width="232">](docs/screenshots/02-suche.png) | [<img src="docs/screenshots/07-player.png" alt="Player with speed, sleep timer and transcript controls" width="232">](docs/screenshots/07-player.png) |
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
 **Heute** puts your current episode, show covers and latest releases first. Tap the cover to play or pause, or hold an episode in the list for details. Save, play and skip controls give short visual feedback.
 
-Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellungen → Folgen aktualisieren** runs the same refresh. Hörraum keeps cached episodes available if a source is offline. The gallery shows version 1.5.
+Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellungen → Folgen aktualisieren** runs the same refresh. Hörraum keeps cached episodes available if a source is offline.
 
 ## Add a podcast by RSS
 
@@ -24,7 +24,9 @@ Use the podcast’s RSS URL with HTTPS audio enclosures. Feed hosts and their me
 
 Swipe an episode right to mark it heard and left to mark it unheard. Open **Einstellungen → Wischgesten** to assign either direction independently, including bookmark, queue or no action, or to turn gestures off. Episode details keep every action available as a button. **Gehörte auf Heute ausblenden** hides completed episodes from the public home feed.
 
-The catalogue, F.A.Z. publisher listings and personal RSS feeds refresh together while Hörraum is active and when the app returns to the foreground after the cache expires. Pull down or use **Einstellungen → Folgen aktualisieren** for an immediate update. New episodes keep their stable IDs, so saved, heard and in-progress state survives refreshes.
+By default, **Einstellungen → Nur die zwei neuesten Folgen offen lassen** marks older episodes as heard. The rule follows each podcast as episodes arrive. Public feeds and the separate FAZ+ listings each keep their two newest entries open. Trailers, imported audio and unrelated saved links are excluded. Swiping an older episode back to unheard overrides the rule. Turning it off removes automatic marks while preserving playback history and manual choices.
+
+After the first launch, Android WorkManager checks the catalogue, public FAZ+ listings and personal RSS feeds even with the app closed. The first check is scheduled after one hour, then every four hours with a connection. Android can delay the job to save power. After a system force-stop, open Hörraum again to resume. The worker fetches metadata only and never opens the signed-in browser. Normal foreground and pull-to-refresh checks remain available.
 
 ## Listening with FAZ+
 
@@ -54,7 +56,8 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 | Path under `app/src/main/java/de/hoerraum` | Role |
 | --- | --- |
 | Feeds.kt, Rss.kt, ShowDirectory.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
-| Library.kt and PlaybackService.kt | Listening state and Android media session |
+| Library.kt, ListeningState.kt and PlaybackService.kt | Listening state and Android media session |
+| CatalogRefresh.kt | Periodic background refresh and cache handoff |
 | MainActivity.kt, Hoerraum.kt, PlayerMotion.kt, Subscription.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
 | Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |
 | PlayerPage.kt, Panels.kt and Captions.kt | Player, queue, settings and transcript |

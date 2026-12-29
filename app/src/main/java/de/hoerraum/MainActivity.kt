@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CatalogRefresh.schedule(applicationContext)
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context).components {
                 add(OkHttpNetworkFetcherFactory(callFactory = { podcastClient }))

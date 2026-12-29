@@ -25,8 +25,8 @@ fun Modifier.liquidGlass(cornerRadius: Dp, tint: Color): Modifier {
         val highlight = Brush.verticalGradient(listOf(Color.White.copy(.09f), Color.White.copy(0f)))
         val edge = Brush.verticalGradient(listOf(
             Color.White.copy(if (light) .95f else .24f),
-            if (light) Color(0x24213D3D) else Color.White.copy(.09f),
-            if (light) Color(0x35213D3D) else Color.White.copy(.15f)
+            if (light) Color(0x242B2236) else Color.White.copy(.09f),
+            if (light) Color(0x352B2236) else Color.White.copy(.15f)
         ))
         val rim = Stroke(.85.dp.toPx())
         onDrawBehind {

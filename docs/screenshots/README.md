@@ -1,10 +1,10 @@
-# Hörraum 1.5
+# Hörraum 1.6.1
 
 Android 14 emulator · 720 × 1600 · public app views
 
 | Heute | Suche | FAZ+ |
 | --- | --- | --- |
-| [<img src="01-heute.png" alt="Weiterhören, Sendungen and new episodes on the home screen" width="260">](01-heute.png) | [<img src="02-suche.png" alt="Podcast search with cover artwork" width="260">](02-suche.png) | [<img src="03-faz-plus.png" alt="FAZ+ episode catalogue" width="260">](03-faz-plus.png) |
+| [<img src="01-heute.png" alt="Latest episode, shows and new releases on the home screen" width="260">](01-heute.png) | [<img src="02-suche.png" alt="Podcast search with cover artwork" width="260">](02-suche.png) | [<img src="03-faz-plus.png" alt="FAZ+ episode catalogue" width="260">](03-faz-plus.png) |
 
 | Mediathek | Frühdenker | Episodendetails |
 | --- | --- | --- |

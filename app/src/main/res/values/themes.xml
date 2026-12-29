@@ -4,5 +4,5 @@
         <item name="android:fontFamily">sans</item>
     </style>
     <style name="Theme.Hoerraum" parent="HoerraumBase" />
-    <color name="launch">#103E42</color>
+    <color name="launch">#321B62</color>
 </resources>
