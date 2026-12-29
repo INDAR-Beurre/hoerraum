@@ -4,15 +4,15 @@ A German-language Android podcast player with a curated F.A.Z. catalogue, a comp
 
 **[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.5 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.5) · [Screenshot gallery](docs/screenshots/README.md)
 
-| Suche | FAZ+ | Player |
+| Heute | Suche | Player |
 | --- | --- | --- |
-| [<img src="docs/screenshots/02-suche.png" alt="Podcast search and cover grid" width="232">](docs/screenshots/02-suche.png) | [<img src="docs/screenshots/03-faz-plus.png" alt="FAZ+ listening links" width="232">](docs/screenshots/03-faz-plus.png) | [<img src="docs/screenshots/07-player.png" alt="Full player controls" width="232">](docs/screenshots/07-player.png) |
+| [<img src="docs/screenshots/01-heute.png" alt="Hörraum 1.5 home with Continue listening" width="232">](docs/screenshots/01-heute.png) | [<img src="docs/screenshots/02-suche.png" alt="Podcast search and cover grid" width="232">](docs/screenshots/02-suche.png) | [<img src="docs/screenshots/07-player.png" alt="Player with speed, sleep timer and transcript controls" width="232">](docs/screenshots/07-player.png) |
 
 [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
 **Heute** puts your current episode, show covers and latest releases first. Tap the cover to play or pause, or hold an episode in the list for details. Save, play and skip controls give short visual feedback.
 
-Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellungen → Folgen aktualisieren** runs the same refresh. Hörraum keeps cached episodes available if a source is offline. The gallery shows version 1.1.
+Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellungen → Folgen aktualisieren** runs the same refresh. Hörraum keeps cached episodes available if a source is offline. The gallery shows version 1.5.
 
 ## Listening with FAZ+
 

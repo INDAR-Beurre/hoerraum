@@ -1,17 +1,19 @@
-# Hörraum 1.1
+# Hörraum 1.5
 
-Android 14 emulator · 720 × 1600
+Android 14 emulator · 720 × 1600 · public app views
 
-| Suche | FAZ+ |
-| --- | --- |
-| [<img src="02-suche.png" alt="Podcast search and cover grid" width="300">](02-suche.png) | [<img src="03-faz-plus.png" alt="FAZ+ listening links" width="300">](03-faz-plus.png) |
+| Heute | Suche | FAZ+ |
+| --- | --- | --- |
+| [<img src="01-heute.png" alt="Weiterhören, Sendungen and new episodes on the home screen" width="260">](01-heute.png) | [<img src="02-suche.png" alt="Podcast search with cover artwork" width="260">](02-suche.png) | [<img src="03-faz-plus.png" alt="FAZ+ episode catalogue" width="260">](03-faz-plus.png) |
 
-| Mediathek | Frühdenker |
-| --- | --- |
-| [<img src="04-mediathek.png" alt="Podcast library" width="300">](04-mediathek.png) | [<img src="05-fruehdenker.png" alt="Frühdenker episodes" width="300">](05-fruehdenker.png) |
+| Mediathek | Frühdenker | Episodendetails |
+| --- | --- | --- |
+| [<img src="04-mediathek.png" alt="Saved episodes, downloads and listening history" width="260">](04-mediathek.png) | [<img src="05-fruehdenker.png" alt="The Frühdenker show and its episodes" width="260">](05-fruehdenker.png) | [<img src="06-folge.png" alt="Episode details with continue, description, transcript and download" width="260">](06-folge.png) |
 
-| Episode | Player |
-| --- | --- |
-| [<img src="06-folge.png" alt="Episode actions" width="300">](06-folge.png) | [<img src="07-player.png" alt="Full player controls" width="300">](07-player.png) |
+| Player |
+| --- |
+| [<img src="07-player.png" alt="Full player with playback controls, speed, bookmark, sleep timer and transcript" width="260">](07-player.png) |
 
-[Verification](../verification.md) · [Project](../../README.md)
+The captures show public views without an account. The login state, saved listening data and playback position stay on the device.
+
+[Website](https://indar-beurre.github.io/hoerraum/) · [Verification](../verification.md) · [Project](../../README.md)
