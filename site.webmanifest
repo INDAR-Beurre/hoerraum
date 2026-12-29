@@ -1,10 +1,10 @@
 {
   "name": "Hörraum",
   "short_name": "Hörraum",
-  "description": "Android-App für F.A.Z.-Podcasts, FAZ+ und eigene RSS-Feeds.",
+  "description": "Kostenlose Android-App für F.A.Z.-Podcasts, FAZ+, eigene RSS-Feeds und Transkripte.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#faf7fd",
+  "background_color": "#faf9fc",
   "theme_color": "#6b35d8",
   "icons": [
     {
