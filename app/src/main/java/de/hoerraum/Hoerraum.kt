@@ -32,7 +32,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlin.math.roundToInt
 
-enum class Panel { None, Details, Transcript, Timer, Speed, Settings, Queue, Licenses }
+enum class Panel { None, Details, Transcript, Timer, Speed, Settings, Swipe, Queue, Licenses }
 
 @Stable
 class Pages {

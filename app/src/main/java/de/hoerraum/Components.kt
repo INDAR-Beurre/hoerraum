@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -167,42 +168,98 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
 @Composable
 fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, trailing: (@Composable () -> Unit)? = null) {
     val current = ep.id == lib.currentId
+    val heard = lib.isHeard(ep.id)
     val remaining by remember(current, ep.id, ep.duration) {
         derivedStateOf {
             val ms = if (current) lib.position else lib.progress(ep.id)
             if (ms in 1001L until ep.duration) "Noch " + lengthLabel(ep.duration - ms) else null
         }
     }
-    Row(Modifier.fillMaxWidth().combinedClickable(
-        onClick = { if (ep.audio.isNotBlank()) nav.listen(lib, ep) else nav.openFaz(ep.page) },
-        onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
-        .padding(start = Margin, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (showArt) {
-            Artwork(ep.art.ifBlank { lib.shows.firstOrNull { it.name == ep.show }?.art.orEmpty() }, ep.show, 54, 7)
-            Spacer(Modifier.width(13.dp))
-        }
-        Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(ep.title, style = type.titleSmall, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                if (current && lib.playing) Wave(ink.primary, Modifier.size(14.dp))
-                if (ep.id in lib.offline) Icon(Icons.Rounded.DownloadDone, "Heruntergeladen", Modifier.size(15.dp), ink.primary)
-                if (ep.id in lib.saved) Icon(Icons.Rounded.Bookmark, "Gemerkt", Modifier.size(14.dp), ink.primary)
-                val label = when {
-                    ep.preview -> "Vorschau"
-                    lib.done(ep.id) && !current -> "Gehört"
-                    remaining != null -> remaining.orEmpty()
-                    else -> lengthLabel(ep.duration)
-                }
-                Text(fields(published(ep.date), label),
-                    style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, "Transkript", Modifier.size(16.dp), ink.onSurfaceVariant)
+    val start = episodeSwipeVisual(lib, lib.swipeStart, ep.id, ep.id in lib.saved, ep.id in lib.queue)
+    val end = episodeSwipeVisual(lib, lib.swipeEnd, ep.id, ep.id in lib.saved, ep.id in lib.queue)
+    SwipeRow(ep.id, lib.swipeEnabled && (start != null || end != null), start, end,
+        onStart = { performEpisodeSwipe(lib, lib.swipeStart, ep) },
+        onEnd = { performEpisodeSwipe(lib, lib.swipeEnd, ep) }) {
+        Row(Modifier.fillMaxWidth().combinedClickable(
+            onClick = { if (ep.audio.isNotBlank()) nav.listen(lib, ep) else nav.openFaz(ep.page) },
+            onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
+            .padding(start = Margin, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (showArt) {
+                Artwork(ep.art.ifBlank { lib.shows.firstOrNull { it.name == ep.show }?.art.orEmpty() }, ep.show, 54, 7)
+                Spacer(Modifier.width(13.dp))
             }
-        }
-        if (trailing != null) trailing() else PlayIcon(lib, ep) {
-            if (ep.audio.isNotBlank()) lib.toggle(ep) else nav.openFaz(ep.page)
+            Column(Modifier.weight(1f).padding(end = 4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(ep.title, style = type.titleSmall, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 21.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    if (current && lib.playing) Wave(ink.primary, Modifier.size(14.dp))
+                    if (ep.id in lib.offline) Icon(Icons.Rounded.DownloadDone, "Heruntergeladen", Modifier.size(15.dp), ink.primary)
+                    if (ep.id in lib.saved) Icon(Icons.Rounded.Bookmark, "Gemerkt", Modifier.size(14.dp), ink.primary)
+                    val label = when {
+                        ep.preview -> "Vorschau"
+                        heard && !current -> "Gehört"
+                        remaining != null -> remaining.orEmpty()
+                        else -> lengthLabel(ep.duration)
+                    }
+                    Text(fields(published(ep.date), label),
+                        style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, "Transkript", Modifier.size(16.dp), ink.onSurfaceVariant)
+                }
+            }
+            if (trailing != null) trailing() else PlayIcon(lib, ep) {
+                if (ep.audio.isNotBlank()) lib.toggle(ep) else nav.openFaz(ep.page)
+            }
         }
     }
     HorizontalDivider(Modifier.padding(start = if (showArt) 87.dp else Margin, end = Margin), thickness = .6.dp, color = ink.outlineVariant.copy(.55f))
+}
+
+@Composable
+internal fun episodeSwipeVisual(
+    lib: Library,
+    action: SwipeAction,
+    id: String,
+    saved: Boolean,
+    queued: Boolean,
+    queueAvailable: Boolean = true,
+): SwipeVisual? = when (action) {
+    SwipeAction.MarkHeard -> SwipeVisual("Gehört", Icons.Rounded.CheckCircle, ink.primary, ink.onPrimary)
+    SwipeAction.MarkUnheard -> SwipeVisual("Ungehört", Icons.Rounded.Replay10, ink.tertiary, ink.onTertiary)
+    SwipeAction.ToggleSave -> SwipeVisual(if (saved) "Entfernen" else "Merken",
+        if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkAdd,
+        ink.secondaryContainer, ink.onSecondaryContainer)
+    SwipeAction.ToggleQueue -> if (queueAvailable) SwipeVisual(if (queued) "Entfernen" else "Warteschlange",
+        Icons.AutoMirrored.Rounded.PlaylistAdd, ink.surfaceContainerHighest, ink.onSurface)
+        else SwipeVisual("Nur öffentlich", Icons.Rounded.Headphones, ink.surfaceContainerHighest, ink.onSurfaceVariant)
+    SwipeAction.None -> null
+}
+
+internal fun performEpisodeSwipe(lib: Library, action: SwipeAction, ep: Episode) {
+    when (action) {
+        SwipeAction.MarkHeard -> { lib.markHeard(ep.id); lib.notice("Als gehört markiert") }
+        SwipeAction.MarkUnheard -> { lib.markUnheard(ep.id); lib.notice("Als ungehört markiert") }
+        SwipeAction.ToggleSave -> {
+            val wasSaved = ep.id in lib.saved
+            lib.save(ep)
+            lib.notice(if (wasSaved) "Aus Merkliste entfernt" else "Gemerkt")
+        }
+        SwipeAction.ToggleQueue -> if (ep.id == lib.currentId) lib.notice("Läuft gerade")
+            else lib.enqueue(ep)
+        SwipeAction.None -> Unit
+    }
+}
+
+internal fun performPublisherSwipe(lib: Library, action: SwipeAction, ep: PublisherEpisode) {
+    when (action) {
+        SwipeAction.MarkHeard -> { lib.markHeard(ep.id); lib.notice("Als gehört markiert") }
+        SwipeAction.MarkUnheard -> { lib.markUnheard(ep.id); lib.notice("Als ungehört markiert") }
+        SwipeAction.ToggleSave -> {
+            val wasSaved = ep.page in lib.links
+            lib.toggleLink(ep)
+            lib.notice(if (wasSaved) "Aus Merkliste entfernt" else "Gemerkt")
+        }
+        SwipeAction.ToggleQueue -> lib.notice("Für FAZ+ nicht verfügbar")
+        SwipeAction.None -> Unit
+    }
 }
 
 @Composable

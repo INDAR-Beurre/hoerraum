@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.5.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.5.1) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.6 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.6) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
@@ -19,6 +19,12 @@ Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellun
 Open **Mediathek → RSS-Feed hinzufügen**, paste a public HTTPS podcast feed and tap **Abonnieren**. The same action is available under **Abos**. Hörraum opens the show and checks it alongside the catalogue when you refresh. Hörraum takes the first 30 distinct playable entries and sorts them by date. Saved and downloaded episodes stay available when you remove the subscription via **Abonniert**.
 
 Use the podcast’s RSS URL with HTTPS audio enclosures. Feed hosts and their media providers receive the requests directly from your device. Feed addresses are stored in the app’s local library. FAZ+ sign-in is separate.
+
+## Swipe gestures and automatic updates
+
+Swipe an episode right to mark it heard and left to mark it unheard. Open **Einstellungen → Wischgesten** to assign either direction independently, including bookmark, queue or no action, or to turn gestures off. Episode details keep every action available as a button. **Gehörte auf Heute ausblenden** hides completed episodes from the public home feed.
+
+The catalogue, F.A.Z. publisher listings and personal RSS feeds refresh together while Hörraum is active and when the app returns to the foreground after the cache expires. Pull down or use **Einstellungen → Folgen aktualisieren** for an immediate update. New episodes keep their stable IDs, so saved, heard and in-progress state survives refreshes.
 
 ## Listening with FAZ+
 

@@ -37,12 +37,13 @@ fun Panels(lib: Library, nav: Pages) {
         Panel.Timer -> "Schlaftimer"
         Panel.Speed -> "Wiedergabe"
         Panel.Settings -> "Einstellungen"
+        Panel.Swipe -> "Wischgesten"
         Panel.Queue -> "Warteschlange"
         Panel.Licenses -> "Lizenzen"
         Panel.None -> ""
     }
     LiquidSheet(nav.panel != Panel.None, dismiss, title,
-        expanded = modal == Panel.Transcript || modal == Panel.Licenses) {
+        expanded = modal == Panel.Transcript || modal == Panel.Licenses || modal == Panel.Swipe) {
         key(modal) {
             when (modal) {
                 Panel.Details -> episode?.let { Details(lib, nav, it) }
@@ -82,6 +83,10 @@ fun Panels(lib: Library, nav: Pages) {
                     GlassSlider(lib.opacity, lib::glass, "Glasstärke", Modifier.gutter(), range = .35f..1f)
                     ToggleRow("Stille überspringen", lib.silence) { lib.toggleSilence() }
                     ToggleRow("Automatisch weiterspielen", lib.autoQueue) { lib.toggleAutoQueue() }
+                    ToggleRow("Gehörte auf Heute ausblenden", lib.hideHeard) { lib.toggleHideHeard() }
+                    OptionRow(Icons.Rounded.Tune, "Wischgesten · rechts ${lib.swipeStart.label}, links ${lib.swipeEnd.label}") {
+                        nav.panel = Panel.Swipe
+                    }
                     OptionRow(Icons.Rounded.Refresh, if (lib.syncing) "Aktualisierung läuft …" else "Folgen aktualisieren") {
                         lib.refresh()
                         dismiss()
@@ -92,6 +97,7 @@ fun Panels(lib: Library, nav: Pages) {
                         Text("Hörraum ${BuildConfig.VERSION_NAME} · Lizenzen")
                     }
                 }
+                Panel.Swipe -> SwipeSettings(lib)
                 Panel.Licenses -> Sheet {
                     for (license in listOf("NOTICE.txt", "Material-Glass.txt", "PlusJakartaSans-OFL.txt")) {
                         val contents = remember(license) {
@@ -110,6 +116,29 @@ fun Panels(lib: Library, nav: Pages) {
 private fun Sheet(content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp)) {
         content()
+    }
+}
+
+@Composable
+private fun SwipeSettings(lib: Library) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp)) {
+        ToggleRow("Wischgesten verwenden", lib.swipeEnabled) { lib.toggleSwipe() }
+        SwipeChoices("Nach rechts", lib.swipeStart, lib::configureSwipeStart)
+        SwipeChoices("Nach links", lib.swipeEnd, lib::configureSwipeEnd)
+        Text("Die Aktion wird nach dem Wischen ausgeführt und die Folge federt an ihren Platz zurück. In den Folgendetails stehen dieselben Befehle auch als Schaltflächen bereit.",
+            Modifier.gutter().padding(top = 10.dp), style = type.bodySmall, color = ink.onSurfaceVariant)
+    }
+}
+
+@Composable
+private fun SwipeChoices(title: String, selected: SwipeAction, choose: (SwipeAction) -> Unit) {
+    Text(title, Modifier.gutter().padding(top = 18.dp, bottom = 4.dp), style = type.titleMedium)
+    SwipeAction.entries.forEach { action ->
+        Row(Modifier.fillMaxWidth().clickable { choose(action) }.gutter().heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            RadioButton(selected = selected == action, onClick = null)
+            Text(action.label, Modifier.padding(start = 10.dp), style = type.titleSmall)
+        }
     }
 }
 
@@ -135,6 +164,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
     val isCurrent = lib.currentId == ep.id
     val playing = isCurrent && lib.playing
     val saved = ep.id in lib.saved
+    val heard = lib.isHeard(ep.id)
     val queued = ep.id in lib.queue
     val downloaded = ep.id in lib.offline
     val progress = lib.downloadProgress[ep.id]
@@ -160,6 +190,10 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
                 Spacer(Modifier.width(6.dp))
                 Text(if (playing) "Pause" else if (lib.progress(ep.id) > 0) "Weiterhören" else "Abspielen")
             }
+        }
+        OptionRow(if (heard) Icons.Rounded.Replay10 else Icons.Rounded.CheckCircle,
+            if (heard) "Als ungehört markieren" else "Als gehört markieren") {
+            if (heard) lib.markUnheard(ep.id) else lib.markHeard(ep.id)
         }
         if (ep.description.isNotBlank()) {
             OptionRow(if (expand) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,

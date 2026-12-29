@@ -26,15 +26,21 @@ import de.hoerraum.ui.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
-    val feed = remember(lib.episodes, lib.following) {
+    val all = remember(lib.episodes, lib.following) {
         lib.episodes.filter { !it.local && (lib.following.isEmpty() || it.show in lib.following) }
             .distinctBy { it.id }
     }
+    val feed = remember(all, lib.heardVersion, lib.hideHeard, lib.playing) {
+        all.filter { !lib.hideHeard || !lib.isHeard(it.id) }
+    }
     val remaining = remember(feed) { feed.filter { !it.preview && it.audio.isNotEmpty() } }
-    val lead = remember(remaining, lib.currentId, lib.history) {
-        remaining.firstOrNull { it.id == lib.currentId && !lib.done(it.id) }
+    val hiddenHeard = remember(all, lib.heardVersion, lib.hideHeard, lib.playing) {
+        if (lib.hideHeard) all.count { lib.isHeard(it.id) } else 0
+    }
+    val lead = remember(remaining, lib.currentId, lib.history, lib.playing) {
+        remaining.firstOrNull { it.id == lib.currentId && !lib.isHeard(it.id) }
             ?: lib.history.firstNotNullOfOrNull { id ->
-                remaining.firstOrNull { it.id == id && !lib.done(id) && lib.progress(id) > 0 }
+                remaining.firstOrNull { it.id == id && !lib.isHeard(id) && lib.progress(id) > 0 }
             } ?: remaining.firstOrNull()
     }
     val latest = remember(remaining, lead) { remaining.filterNot { it.id == lead?.id } }
@@ -66,6 +72,8 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                 Section("Neue Folgen")
                 if (remaining.isEmpty()) {
                     if (lib.syncing) LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
+                    else if (hiddenHeard > 0) Note(Icons.Rounded.CheckCircle, "Alle Folgen gehört",
+                        action = "Gehörte zeigen", click = lib::toggleHideHeard)
                     else Note(Icons.Rounded.CloudOff, "Keine Folgen verfügbar", action = "Erneut laden", click = lib::refresh)
                 } else if (!lib.syncing && lib.errors.isNotEmpty()) {
                     TextButton(onClick = lib::refresh, modifier = Modifier.gutter()) { Text("Fehlende Sendungen laden") }
@@ -208,21 +216,28 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
 fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode) {
     val saved = episode.page in lib.links
     val active = nav.publisher?.takeIf { it.page == episode.page }
-    Row(Modifier.fillMaxWidth().clickable(onClickLabel = "FAZ+ abspielen") { nav.openFaz(episode.page, episode) }
-        .padding(start = Margin, end = 8.dp, top = 9.dp, bottom = 9.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        Artwork(episode.art, episode.show, 46, 8)
-        Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
-            Text(episode.title, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (active?.playing == true) Wave(ink.primary, Modifier.padding(end = 5.dp).size(14.dp))
-                Text(fields("FAZ+", episode.show), style = type.bodySmall,
-                    color = if (active != null) ink.primary else ink.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val heard = lib.isHeard(episode.id)
+    val start = episodeSwipeVisual(lib, lib.swipeStart, episode.id, saved, false, queueAvailable = false)
+    val end = episodeSwipeVisual(lib, lib.swipeEnd, episode.id, saved, false, queueAvailable = false)
+    SwipeRow(episode.id, lib.swipeEnabled && (start != null || end != null), start, end,
+        onStart = { performPublisherSwipe(lib, lib.swipeStart, episode) },
+        onEnd = { performPublisherSwipe(lib, lib.swipeEnd, episode) }) {
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "FAZ+ abspielen") { nav.openFaz(episode.page, episode) }
+            .padding(start = Margin, end = 8.dp, top = 9.dp, bottom = 9.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Artwork(episode.art, episode.show, 46, 8)
+            Column(Modifier.weight(1f).padding(horizontal = 13.dp)) {
+                Text(episode.title, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (active?.playing == true) Wave(ink.primary, Modifier.padding(end = 5.dp).size(14.dp))
+                    Text(fields("FAZ+", if (heard) "Gehört" else "", episode.show), style = type.bodySmall,
+                        color = if (active != null) ink.primary else ink.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
+            Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                if (saved) "Von Merkliste entfernen" else "FAZ+ merken", ink.primary) { lib.toggleLink(episode) }
         }
-        Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-            if (saved) "Von Merkliste entfernen" else "FAZ+ merken", ink.primary) { lib.toggleLink(episode) }
     }
     HorizontalDivider(Modifier.padding(start = Margin + 59.dp, end = Margin), thickness = .6.dp,
         color = ink.outlineVariant.copy(.55f))

@@ -150,3 +150,13 @@ On an Android 14 emulator, a public Planet Money feed from NPR subscribed throug
 The emulator emitted repeated System UI not-responding warnings during the checks. They cleared with Wait and the app flows completed. Custom feeds must use public HTTPS addresses and playable HTTPS audio. RSS is supported, with up to 30 recent playable entries per refresh. Atom feeds are not supported. The custom RSS client rejects local and private network addresses, cleartext requests and unsafe redirects, and it has no access to FAZ browser cookies. Live download completion and removal of the test subscription were not exercised. The automated suite covers parsing and URL rules, and the app completed subscription, playback and refresh persistence on the device.
 
 SHA-256 05f3e83d9f8a47f679e892d2efea5dc11b651f4f521baaecc6b29d9d1e987396
+
+## Hörraum 1.6
+
+Version code 12 passed 52 JVM tests across ten suites. The two new swipe tests cover stored action identifiers, defaults and fallback handling. The non-debuggable sideload APK passed release lint, zip alignment and v2 signature verification with the existing local debug certificate.
+
+On the Android 14 emulator, swiping an episode right marked it as heard and swiping left returned it to unheard. Assigning the right direction to bookmarks and swiping again toggled the episode in the library. The default right/left actions were restored after the test. The swipe sheet exposes independent actions for both directions, plus disabling gestures. Episode details retain accessible buttons for the same commands.
+
+The launcher rendered the adaptive icon as a violet circle with a white waveform and no square border. A manual update through **Einstellungen → Folgen aktualisieren** completed with the home episodes still present. Automatic refresh continues while Hörraum is active, when it returns to the foreground after the cache expires, and through pull-to-refresh. It does not run a scheduled background worker while the app is closed. Queue assignment, disabling gestures, hiding heard episodes and physical-device behavior were not separately exercised on the device; the setting and action logic is covered by the JVM tests.
+
+SHA-256 dfe16a27bbe941b3964c3252224db442fba6737f949b7026c101f08b96714122

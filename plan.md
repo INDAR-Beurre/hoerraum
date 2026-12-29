@@ -6,6 +6,10 @@ Hörraum plays public podcast feeds and supports **FAZ+ Premium** through the pu
 
 Choose **Mediathek → RSS-Feed hinzufügen** to add a public HTTPS podcast. The feed address and show metadata stay in a separate local subscription list. Each refresh checks these feeds alongside the F.A.Z. catalogue. The feed and media hosts receive requests directly from the device. These requests use a separate client without the FAZ browser session. Removing a subscription stops updates and keeps saved and downloaded episodes.
 
+## Swipe actions and heard state
+
+Episode rows in the public feed, show pages and FAZ+ listings reveal an action while dragged horizontally and spring back after release. Each direction has an independent persisted setting for heard, unheard, bookmark, queue or no action. Queue assignment remains unavailable for FAZ+ publisher-page episodes. Heard state is stored locally, survives refresh and can optionally hide completed public episodes on Heute. The same commands stay available from the episode details sheet.
+
 ## What the subscription can do
 
 Hörraum starts with a built-in catalogue and restores locally discovered shows. It checks the public FAZ.NET podcast directory and sends a fixed publisher query to the Apple podcast directory to discover additional public Podigee feeds. No Apple account is needed. User search terms and FAZ credentials stay out of these requests. A show must appear in a supported listing before Hörraum can discover it.

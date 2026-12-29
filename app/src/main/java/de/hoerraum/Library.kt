@@ -55,6 +55,18 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     var saved by mutableStateOf(store.ids("saved"))
         private set
+    var heard by mutableStateOf(store.ids("heard").toSet())
+        private set
+    var heardVersion by mutableIntStateOf(0)
+        private set
+    var swipeStart by mutableStateOf(swipeAction(prefs.getString("swipeStart", null), defaultSwipeStart))
+        private set
+    var swipeEnd by mutableStateOf(swipeAction(prefs.getString("swipeEnd", null), defaultSwipeEnd))
+        private set
+    var swipeEnabled by mutableStateOf(prefs.getBoolean("swipeEnabled", true))
+        private set
+    var hideHeard by mutableStateOf(prefs.getBoolean("hideHeard", false))
+        private set
     var following by mutableStateOf(store.ids("following"))
         private set
     var links by mutableStateOf(store.ids("links").mapNotNull(::publisherLink).distinct())
@@ -163,6 +175,10 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun find(id: String?) = id?.let { episodeIndex[it] }
     fun progress(id: String) = prefs.getLong("time.$id", 0L)
     fun done(id: String) = prefs.getBoolean("done.$id", false)
+    fun isHeard(id: String): Boolean {
+        heardVersion
+        return done(id) || id in heard
+    }
     fun byId(ids: Collection<String>) = ids.mapNotNull(::find)
     suspend fun captions(ep: Episode) = withContext(Dispatchers.IO) { store.captions(ep) }
 
@@ -325,7 +341,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     private fun pinnedIds() = (saved + history + queue + offline + downloadProgress.keys +
-        marks.map { it.id } + listOfNotNull(currentId)).toSet()
+        marks.map { it.id } + heard + listOfNotNull(currentId)).toSet()
 
     private fun saveSubscriptions() {
         prefs.edit().putString("rss", encodeSubscriptions(subscriptions))
@@ -366,6 +382,39 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun save(ep: Episode) {
         saved = if (ep.id in saved) saved - ep.id else listOf(ep.id) + saved
         store.save("saved", saved)
+    }
+
+    fun markHeard(id: String) {
+        heard = heard + id
+        heardVersion++
+        store.save("heard", heard)
+    }
+
+    fun markUnheard(id: String) {
+        heard = heard - id
+        heardVersion++
+        store.save("heard", heard)
+        prefs.edit().putBoolean("done.$id", false).apply()
+    }
+
+    fun configureSwipeStart(action: SwipeAction) {
+        swipeStart = action
+        prefs.edit().putString("swipeStart", action.id).apply()
+    }
+
+    fun configureSwipeEnd(action: SwipeAction) {
+        swipeEnd = action
+        prefs.edit().putString("swipeEnd", action.id).apply()
+    }
+
+    fun toggleSwipe() {
+        swipeEnabled = !swipeEnabled
+        prefs.edit().putBoolean("swipeEnabled", swipeEnabled).apply()
+    }
+
+    fun toggleHideHeard() {
+        hideHeard = !hideHeard
+        prefs.edit().putBoolean("hideHeard", hideHeard).apply()
     }
 
     fun follow(show: Show) {
@@ -461,7 +510,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         if (ep.id != currentId || player.playbackState == Player.STATE_IDLE || player.playerError != null) {
             val start = offset ?: if (ep.id == currentId) position else progress(ep.id)
             val next = if (queue.isEmpty() && ep.id != currentId && autoQueue)
-                suggestedNext(ep, episodes, ::done) else byId(queue - ep.id)
+                suggestedNext(ep, episodes, ::isHeard) else byId(queue - ep.id)
             val group = listOf(ep) + next
             player.setMediaItems(group.map(::item), 0, start)
         } else if (offset != null || player.playbackState == Player.STATE_ENDED) {
@@ -598,6 +647,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         if (ep.id in saved) save(ep)
         history = history - ep.id
         store.save("history", history)
+        heard = heard - ep.id
+        heardVersion++
+        store.save("heard", heard)
         marks = marks.filterNot { it.id == ep.id }
         store.save("marks", marks.map { it.toString() })
         prefs.edit().remove("time." + ep.id).remove("done." + ep.id).apply()
