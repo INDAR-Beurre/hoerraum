@@ -42,7 +42,7 @@ Visitors arrive on desktop or phone, often after hearing about the app or lookin
 
 ## Brand Commitments
 
-Hörraum pairs an obsidian layout with violet accents, real show artwork, Bricolage Grotesque, DM Sans and a restrained, thoughtful tone. The Android screenshots are the main product assets. The app and site lead with podcast artwork and controls. Unused historical artwork stays in the repository for older releases.
+Hörraum pairs a plain near-black page with bright app screenshots, real show artwork, Plus Jakarta Sans and a restrained, thoughtful tone. Violet appears only in the logo, focus rings and the app itself. The Android screenshots are the main product assets. The app and site lead with podcast artwork and controls. Unused historical artwork stays in the repository for older releases.
 
 ## Evidence on Hand
 
