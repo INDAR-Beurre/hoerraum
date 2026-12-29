@@ -2,14 +2,14 @@
 
 Static German landing page for Hörraum, published with GitHub Pages at <https://indar-beurre.github.io/hoerraum/>.
 
-The page presents the current release, real Android captures, the player tools and the integrated FAZ+ sign-in flow. It uses Plus Jakarta Sans, public show artwork and the app's public screenshots. Version 1.6 adds customizable swipe gestures, heard state, a violet adaptive launcher icon and automatic catalogue updates. The site leads with real captures from the app.
+The page presents the current release, real Android captures, the player tools and the integrated FAZ+ sign-in flow. It uses Plus Jakarta Sans, public show artwork and the app's public screenshots. Version 1.6.1 adds background catalogue updates, a reversible listening rule for older episodes and a violet theme. The site leads with real captures from the app.
 
 The site has no framework, analytics, cookies or remote scripts. It loads its font, styles and images from this repository.
 
 - index.html contains the page and release details.
 - styles.css contains the responsive layout and reduced-motion rules.
 - app.js handles the screenshot tour, keyboard controls, touch gestures and checksum copying.
-- assets/images contains the 1.5 screenshots, the social card and unused historical artwork.
+- assets/images contains the 1.6.1 screenshots, the social card and unused historical artwork.
 
 Preview the page by opening index.html in a browser. No build step is required. Before publishing a release, update the download links, size, checksum and copy together. Do not commit signing keys, account data or private captures.
 
