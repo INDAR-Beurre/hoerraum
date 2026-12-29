@@ -4,8 +4,8 @@
   "description": "Mehr Raum fürs Zuhören. Der ruhige Android-Player für Podcasts der F.A.Z.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#f7f8f3",
-  "theme_color": "#0c3c3e",
+  "background_color": "#f5f6ef",
+  "theme_color": "#0b625b",
   "icons": [
     {
       "src": "assets/favicon.svg",

@@ -37,14 +37,13 @@ Visitors arrive on desktop or phone, often after hearing about the app or lookin
 
 ## Brand Commitments
 
-Hörraum uses a paper-and-spruce identity with warm apricot light and small lime accents, real show artwork, Plus Jakarta Sans and a restrained, thoughtful tone. Its existing Frankfurt illustration and Android screenshots are authoritative product assets.
+Hörraum uses a paper-and-spruce identity with warm apricot light and small lime accents, real show artwork, Plus Jakarta Sans and a restrained, thoughtful tone. The Android screenshots are the main product assets. The app and site lead with podcast artwork and controls. Unused historical artwork stays in the repository for older releases.
 
 ## Evidence on Hand
 
 - App repository and release notes: https://github.com/INDAR-Beurre/hoerraum
-- Latest published release at build time: Hörraum 1.4.1
+- Latest published release at build time: Hörraum 1.5
 - App screenshots under docs/screenshots
-- Frankfurt artwork under app/src/main/res/drawable-nodpi/frankfurt.png
 - Show artwork from the app's public station catalogue
 - No testimonials, ratings, press quotes or adoption metrics are available, so none should be invented.
 
