@@ -93,6 +93,73 @@ if (document.fonts && document.fonts.ready) {
 window.addEventListener("resize", () => segmentedTrackers.forEach(sync => sync(true)), { passive: true });
 
 /* ============================================================
+   0b. Interactive 3D Isometric Stage (layer focus + parallax)
+   ============================================================ */
+
+const isoStage = document.querySelector("[data-iso-stage]");
+const isoScene = document.querySelector("[data-iso-scene]");
+const isoLayers = isoScene ? Array.from(isoScene.querySelectorAll("[data-iso-layer]")) : [];
+let isoActive = 1;
+
+function setIsoLayer(idx) {
+  if (!isoLayers.length) return;
+  isoActive = (idx + isoLayers.length) % isoLayers.length;
+  isoLayers.forEach((layer, i) => {
+    layer.classList.toggle("is-focused", i === isoActive);
+  });
+}
+
+if (isoStage && isoScene) {
+  isoLayers.forEach((layer, i) => {
+    layer.addEventListener("click", () => setIsoLayer(i));
+    layer.addEventListener("keydown", event => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        setIsoLayer(i);
+      }
+    });
+  });
+
+  document.querySelectorAll("[data-iso-dir]").forEach(btn => {
+    btn.addEventListener("click", () => setIsoLayer(isoActive + Number(btn.dataset.isoDir)));
+  });
+
+  if (!reducedMotion.matches && matchMedia("(pointer: fine)").matches) {
+    let targetRx = 12;
+    let targetRy = -14;
+    let curRx = 12;
+    let curRy = -14;
+    let tiltRaf = 0;
+
+    const animateTilt = () => {
+      tiltRaf = 0;
+      curRx += (targetRx - curRx) * 0.12;
+      curRy += (targetRy - curRy) * 0.12;
+      isoScene.style.transform = `rotateX(${curRx.toFixed(2)}deg) rotateY(${curRy.toFixed(2)}deg) rotateZ(-8deg)`;
+      if (Math.abs(targetRx - curRx) > 0.06 || Math.abs(targetRy - curRy) > 0.06) {
+        tiltRaf = requestAnimationFrame(animateTilt);
+      }
+    };
+
+    isoStage.addEventListener("pointermove", event => {
+      if (window.innerWidth <= 680) return;
+      const rect = isoStage.getBoundingClientRect();
+      const nx = ((event.clientX - rect.left) / rect.width) - 0.5;
+      const ny = ((event.clientY - rect.top) / rect.height) - 0.5;
+      targetRx = 12 - ny * 10;
+      targetRy = -14 + nx * 12;
+      if (!tiltRaf) tiltRaf = requestAnimationFrame(animateTilt);
+    });
+
+    isoStage.addEventListener("pointerleave", () => {
+      targetRx = 12;
+      targetRy = -14;
+      if (!tiltRaf) tiltRaf = requestAnimationFrame(animateTilt);
+    });
+  }
+}
+
+/* ============================================================
    1. Interactive Hörraum Playtest (Swipe, 2-Newest Rule, Player)
    ============================================================ */
 
@@ -1016,6 +1083,7 @@ if (gDeck && gMainSlot) {
 
 if ("IntersectionObserver" in window && !reducedMotion.matches) {
   const targets = [
+    ...document.querySelectorAll(".playtest-section .section-head, .playtest"),
     ...document.querySelectorAll(".gallery-section .section-head, .gallery-stage"),
     ...document.querySelectorAll(".privacy-section .section-head, .flow-node, .flow-device"),
     ...document.querySelectorAll(".pillar"),
