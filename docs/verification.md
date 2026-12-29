@@ -140,3 +140,13 @@ Version code 10 passed 44 JVM tests, release lint, ten access fixtures and four 
 A live check across three shows found 90 public feed entries and 60 FAZ+ listings. The caption matcher linked 23 listings to public WebVTT tracks. The first matching track returned 333 cues. The download code followed two HTTPS redirects within the podcast CDN and read the first 4 KiB of a public MP3. These counts depend on the current feeds. Subscriber audio stayed with the publisher.
 
 SHA-256 `5f2578843d4056cb00841fac07591ca5d778eb057733f23fce5ee6606bfe0267`
+
+## Hörraum 1.5.1
+
+Version code 11 passed 50 JVM tests across nine suites. The six new tests cover RSS metadata, relative media URLs, stable episode IDs, unsupported entries, response limits, URL checks, public-address filtering and duplicate show names. The ten access checks and four player script checks also passed. The non-debuggable sideload APK passed release lint, alignment and v2 signature verification with the existing local debug certificate.
+
+On an Android 14 emulator, a public Planet Money feed from NPR subscribed through Mediathek → RSS-Feed hinzufügen. The show artwork, 30 dated episodes and an audio response of type audio/mpeg loaded. Playback advanced, continued while the app was in the background and paused from Hörraum. The subscription, listening position and episode artwork survived an app relaunch. The adaptive launcher icon rendered as a spruce circle with the lime waveform and without the old white border.
+
+The emulator emitted repeated System UI not-responding warnings during the checks. They cleared with Wait and the app flows completed. Custom feeds must use public HTTPS addresses and playable HTTPS audio. RSS is supported, with up to 30 recent playable entries per refresh. Atom feeds are not supported. The custom RSS client rejects local and private network addresses, cleartext requests and unsafe redirects, and it has no access to FAZ browser cookies. Live download completion and removal of the test subscription were not exercised. The automated suite covers parsing and URL rules, and the app completed subscription, playback and refresh persistence on the device.
+
+SHA-256 05f3e83d9f8a47f679e892d2efea5dc11b651f4f521baaecc6b29d9d1e987396

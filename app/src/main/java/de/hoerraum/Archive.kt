@@ -165,19 +165,33 @@ class Archive(private val context: Context) {
 
     /** Download only an RSS enclosure. A partial response must never appear in the library. */
     suspend fun download(ep: Episode, progress: suspend (Int) -> Unit) {
-        val connection = openEnclosure(ep.audio)
+        if (ep.page.isEmpty()) {
+            podcastClient.newCall(podcastRequest(ep.audio)).execute().use { response ->
+                val body = response.body ?: throw IOException()
+                if (response.code != 200) throw IOException()
+                saveAudio(ep, body.contentType()?.toString(), body.contentLength(), body.byteStream(), progress)
+            }
+        } else {
+            val connection = openEnclosure(ep.audio)
+            try {
+                saveAudio(ep, connection.contentType, connection.contentLengthLong, connection.inputStream, progress)
+            } finally { connection.disconnect() }
+        }
+    }
+
+    private suspend fun saveAudio(ep: Episode, contentType: String?, total: Long, stream: java.io.InputStream,
+                                  progress: suspend (Int) -> Unit) {
         val part = File(audioDir, ep.id + ".part")
         try {
-            val mime = connection.contentType.orEmpty().substringBefore(';').trim().lowercase()
-            if (connection.responseCode != 200 || !(mime.startsWith("audio/") || mime == "application/octet-stream")) {
+            val mime = contentType.orEmpty().substringBefore(';').trim().lowercase()
+            if (!mime.startsWith("audio/") && mime !in setOf("application/octet-stream", "application/ogg")) {
                 throw IOException("Kein Audio")
             }
-            val total = connection.contentLengthLong
             val limit = minOf(512L * 1024 * 1024, audioDir.usableSpace - 16_000_000)
             if (total > limit) throw IOException("Speicherplatz")
             var count = 0L
             var previous = 0
-            connection.inputStream.use { input ->
+            stream.use { input ->
                 part.outputStream().use { out ->
                     val buffer = ByteArray(64 * 1024)
                     while (true) {
@@ -208,7 +222,6 @@ class Archive(private val context: Context) {
         } finally {
             part.delete()
             if (!file(ep.id).isFile) captionsFile(ep.id).delete()
-            connection.disconnect()
         }
     }
 }

@@ -9,8 +9,8 @@ android {
         applicationId = "de.hoerraum"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10
-        versionName = "1.5"
+        versionCode = 11
+        versionName = "1.5.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -45,6 +45,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.11.1")
     implementation("androidx.media3:media3-session:1.11.2")
     implementation("androidx.media3:media3-exoplayer:1.11.2")
+    implementation("androidx.media3:media3-datasource-okhttp:1.11.2")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
     implementation("com.alphacephei:vosk-android:0.3.75")

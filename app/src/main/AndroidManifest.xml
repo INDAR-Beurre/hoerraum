@@ -3,7 +3,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <application android:label="Hörraum" android:icon="@drawable/ic_app"
+    <application android:label="Hörraum" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@style/Theme.Hoerraum">
         <activity android:name=".MainActivity" android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustResize">

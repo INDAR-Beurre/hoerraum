@@ -1,6 +1,9 @@
 package de.hoerraum
 
 import android.content.Intent
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,6 +28,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        SingletonImageLoader.setSafe { context ->
+            ImageLoader.Builder(context).components {
+                add(OkHttpNetworkFetcherFactory(callFactory = { podcastClient }))
+            }.build()
+        }
         if (savedInstanceState == null) receive(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

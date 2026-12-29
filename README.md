@@ -1,8 +1,8 @@
 # Hörraum
 
-A German-language Android podcast player with a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
+A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, a compact Material Glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.5 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.5) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.5.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.5.1) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
@@ -13,6 +13,12 @@ A German-language Android podcast player with a curated F.A.Z. catalogue, a comp
 **Heute** puts your current episode, show covers and latest releases first. Tap the cover to play or pause, or hold an episode in the list for details. Save, play and skip controls give short visual feedback.
 
 Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellungen → Folgen aktualisieren** runs the same refresh. Hörraum keeps cached episodes available if a source is offline. The gallery shows version 1.5.
+
+## Add a podcast by RSS
+
+Open **Mediathek → RSS-Feed hinzufügen**, paste a public HTTPS podcast feed and tap **Abonnieren**. The same action is available under **Abos**. Hörraum opens the show and checks it alongside the catalogue when you refresh. Hörraum takes the first 30 distinct playable entries and sorts them by date. Saved and downloaded episodes stay available when you remove the subscription via **Abonniert**.
+
+Use the podcast’s RSS URL with HTTPS audio enclosures. Feed hosts and their media providers receive the requests directly from your device. Feed addresses are stored in the app’s local library. FAZ+ sign-in is separate.
 
 ## Listening with FAZ+
 
@@ -41,7 +47,7 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 
 | Path under `app/src/main/java/de/hoerraum` | Role |
 | --- | --- |
-| Feeds.kt, ShowDirectory.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
+| Feeds.kt, Rss.kt, ShowDirectory.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
 | Library.kt and PlaybackService.kt | Listening state and Android media session |
 | MainActivity.kt, Hoerraum.kt, PlayerMotion.kt, Subscription.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
 | Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |

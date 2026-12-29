@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -150,7 +151,7 @@ private fun <T> readPublisher(url: String, domain: String, read: (InputStream) -
 }
 
 // Limit decompressed bytes, including in a malformed feed with no closing tags.
-private class BoundedStream(input: InputStream) : FilterInputStream(input) {
+internal class BoundedStream(input: InputStream) : FilterInputStream(input) {
     private var remaining = 2 * 1024 * 1024
     override fun read(): Int {
         if (remaining <= 0) throw IOException("Response too large")
@@ -165,7 +166,11 @@ private class BoundedStream(input: InputStream) : FilterInputStream(input) {
 private class PageComplete : SAXException()
 
 internal fun parseFeed(show: Show, input: InputStream): List<Episode> {
-    val handler = FeedHandler(show)
+    return parsePodcast(show, input).episodes
+}
+
+internal fun parsePodcast(show: Show, input: InputStream, base: String = show.feed): PodcastFeed {
+    val handler = FeedHandler(show, base)
     val factory = SAXParserFactory.newInstance().apply {
         isNamespaceAware = true
         // Android's Expat and the JVM expose different subsets of SAX features.
@@ -178,12 +183,23 @@ internal fun parseFeed(show: Show, input: InputStream): List<Episode> {
     } catch (_: PageComplete) {
         // Podigee is reverse chronological. Don't fetch the multi-megabyte archive.
     }
-    return handler.episodes.sortedByDescending { it.date }
+    val sorted = handler.episodes.sortedByDescending { it.date }
+    if (!show.custom) return PodcastFeed(show, sorted)
+    val name = show.name.ifBlank { handler.channelName }
+    require(name.isNotBlank() && sorted.isNotEmpty())
+    val channel = show.copy(name = name, art = handler.artwork)
+    return PodcastFeed(channel, sorted.map { it.copy(show = name, art = it.art.ifEmpty { channel.art }) })
 }
 
-private class FeedHandler(val show: Show) : DefaultHandler() {
+private class FeedHandler(val show: Show, base: String) : DefaultHandler() {
     val episodes = mutableListOf<Episode>()
-    private var artwork = show.art
+    private val baseUrl = base.toHttpUrlOrNull()
+    var artwork = show.art
+    var channelName = ""
+    private val path = mutableListOf<String>()
+    private fun mediaUrl(value: String): String = if (value.isBlank()) "" else if (show.custom)
+        rssUrl(baseUrl?.resolve(value)?.toString().orEmpty())
+    else value.httpsOn("podigee-cdn.net")
     private var item: MutableMap<String, String>? = null
     private val buffer = StringBuilder()
 
@@ -192,26 +208,49 @@ private class FeedHandler(val show: Show) : DefaultHandler() {
 
     override fun startElement(uri: String, localName: String, qName: String, attrs: Attributes) {
         buffer.setLength(0)
+        if (path.size >= 64) throw SAXException("Zu tief verschachtelt")
+        path.add(localName)
+        if (show.custom && (path.first() != "rss" || (path.size >= 2 && path[1] != "channel"))) {
+            throw SAXException("Kein RSS-Podcast")
+        }
         when (localName) {
-            "item" -> item = mutableMapOf()
-            "image" -> attrs.getValue("href")?.httpsOn("podigee-cdn.net")?.takeIf { it.isNotBlank() }?.let {
+            "item" -> if (path.size == 3) item = mutableMapOf()
+            "image" -> attrs.getValue("href")?.let(::mediaUrl)?.takeIf { it.isNotBlank() }?.let {
                 if (item == null) artwork = it else item?.put("art", it)
             }
-            "enclosure" -> if (attrs.getValue("type").orEmpty().startsWith("audio/")) {
-                item?.put("audio", attrs.getValue("url").orEmpty().httpsOn("podigee-cdn.net"))
+            "enclosure" -> {
+                val mime = attrs.getValue("type").orEmpty().substringBefore(';').trim().lowercase()
+                val url = mediaUrl(attrs.getValue("url").orEmpty())
+                if (url.isNotEmpty() && (mime.startsWith("audio/") || (show.custom &&
+                        mime in setOf("", "application/octet-stream", "application/ogg") &&
+                        url.substringBefore('?').substringAfterLast('.').lowercase() in
+                            setOf("mp3", "m4a", "ogg", "opus", "aac", "wav", "flac")))) {
+                    item?.putIfAbsent("audio", url)
+                }
             }
-            "transcript" -> if (attrs.getValue("type") == "text/vtt") {
+            "transcript" -> if (!show.custom && attrs.getValue("type") == "text/vtt") {
                 item?.put("transcript", attrs.getValue("url").orEmpty().httpsOn("podigee-cdn.net"))
             }
         }
     }
 
     override fun characters(ch: CharArray, start: Int, length: Int) {
-        if (item != null && buffer.length < 16_384) buffer.append(ch, start, length)
+        if ((item != null || show.custom) && buffer.length < 16_384)
+            buffer.append(ch, start, minOf(length, 16_384 - buffer.length))
     }
 
     override fun endElement(uri: String, localName: String, qName: String) {
+        path.removeAt(path.lastIndex)
+        if (show.custom && item == null) {
+            if (path.size == 2 && localName == "title" && channelName.isEmpty()) {
+                channelName = plainText(buffer.toString()).filterNot(Char::isISOControl).take(150).trim()
+            }
+            if (path.size == 3 && path.last() == "image" && localName == "url" && artwork.isEmpty()) {
+                artwork = mediaUrl(buffer.toString().trim())
+            }
+        }
         val fields = item ?: return
+        if (path.size > 3) return
         when (localName) {
             "item" -> {
                 item = null
@@ -230,8 +269,9 @@ private class FeedHandler(val show: Show) : DefaultHandler() {
         val title = plainText(fields["title"] ?: return null)
         if (title.isBlank()) return null
         val audio = fields["audio"].orEmpty()
-        val key = fields["guid"] ?: fields["link"] ?: audio.ifEmpty { title }
-        val url = fields["link"].orEmpty().httpsOn("faz.net").ifEmpty { show.page.httpsOn("faz.net") }
+        if (show.custom && audio.isBlank()) return null
+        val key = fields["guid"] ?: if (show.custom) audio else fields["link"] ?: audio.ifEmpty { title }
+        val url = if (show.custom) "" else fields["link"].orEmpty().httpsOn("faz.net").ifEmpty { show.page.httpsOn("faz.net") }
         val date = runCatching {
             ZonedDateTime.parse(fields["pubDate"].orEmpty(), DateTimeFormatter.RFC_1123_DATE_TIME)
                 .toInstant().toEpochMilli()

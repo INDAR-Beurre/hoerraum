@@ -88,3 +88,25 @@ internal fun restoreShows(value: String?): List<Show> = runCatching {
             obj.optString("art").takeIf(cover::matches).orEmpty())
     })
 }.getOrDefault(stations)
+
+// User subscriptions have their own store. Never treat feed-supplied links as publisher pages.
+internal fun encodeSubscriptions(shows: List<Show>) = JSONArray(shows.map {
+    JSONObject().put("name", it.name).put("feed", it.feed).put("art", it.art)
+}).toString()
+
+internal fun restoreSubscriptions(value: String?, directory: List<Show>): List<Show> {
+    val data = runCatching { JSONArray(value ?: "[]") }.getOrNull() ?: return emptyList()
+    val urls = directory.mapTo(hashSetOf()) { it.feed }
+    val names = directory.mapTo(hashSetOf()) { it.name }
+    return buildList {
+        for (i in 0 until data.length()) {
+            val row = data.optJSONObject(i) ?: continue
+            val url = rssUrl(row.optString("feed"))
+            val name = row.optString("name")
+            if (name.isBlank() || name == "*" || name == OWN_RECORDINGS || name.any(Char::isISOControl)) continue
+            if (url.isNotEmpty() && urls.add(url) && names.add(name)) {
+                add(Show(name, url, "", rssUrl(row.optString("art"))))
+            }
+        }
+    }
+}

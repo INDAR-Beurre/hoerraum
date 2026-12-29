@@ -129,6 +129,16 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
     val show = lib.shows.firstOrNull { it.name == name }
     val episodes = remember(name, lib.episodes) { lib.episodes.filter { it.show == name } }
     val exclusive = remember(name, lib.publisherEpisodes) { lib.publisherEpisodes[name].orEmpty() }
+    var removing by remember(name) { mutableStateOf(false) }
+    if (show != null && removing) AlertDialog(onDismissRequest = { removing = false },
+        title = { Text("RSS-Abo beenden?") },
+        text = { Text("„${show.name}“ wird nicht mehr aktualisiert. Gemerkte und geladene Folgen bleiben erhalten.") },
+        confirmButton = { TextButton(onClick = {
+            removing = false
+            nav.show = ""
+            lib.removeSubscription(show)
+        }) { Text("Entfernen", color = ink.error) } },
+        dismissButton = { TextButton(onClick = { removing = false }) { Text("Abbrechen") } })
     LaunchedEffect(show?.page) { show?.let { lib.loadPublisher(it) } }
     key(name) {
         LazyColumn(Modifier.widthIn(max = 700.dp).fillMaxSize(), contentPadding = pad) {
@@ -143,7 +153,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                     Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") { nav.show = "" }
                         Spacer(Modifier.weight(1f))
-                        if (show.page != FAZ_PODCASTS) TextButton(onClick = { nav.openFaz(show.page) }) {
+                        if (!show.custom && show.page != FAZ_PODCASTS) TextButton(onClick = { nav.openFaz(show.page) }) {
                             Text("FAZ+")
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.Rounded.Headphones, null, Modifier.size(18.dp))
@@ -155,7 +165,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(show.name, style = type.titleLarge, letterSpacing = (-.5).sp)
                             val follows = name in lib.following
-                            SoftButton(onClick = { lib.follow(show) }) {
+                            SoftButton(onClick = { if (show.custom && follows) removing = true else lib.follow(show) }) {
                                 Icon(if (follows) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(19.dp))
                                 Spacer(Modifier.width(5.dp))
                                 Text(if (follows) "Abonniert" else "Abonnieren")
@@ -163,7 +173,9 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                         }
                     }
                     HorizontalDivider(Modifier.gutter().padding(top = 10.dp), color = ink.outlineVariant)
-                    if (episodes.isEmpty() && exclusive.isEmpty()) {
+                    if (show.custom && name in lib.errors && !lib.syncing) {
+                        Note(Icons.Rounded.WifiOff, "RSS-Feed nicht erreichbar", action = "Erneut laden", click = lib::refresh)
+                    } else if (episodes.isEmpty() && exclusive.isEmpty()) {
                         if (lib.syncing || name in lib.publisherLoading) LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
                         else if (name in lib.publisherFailed) {
                             Note(Icons.Rounded.WifiOff, "Keine Folgen geladen", action = "Erneut laden") {

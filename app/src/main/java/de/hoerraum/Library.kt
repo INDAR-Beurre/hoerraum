@@ -31,9 +31,10 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     private val fetchers = Dispatchers.IO.limitedParallelism(3)
     private val catalogFetchers = Dispatchers.IO.limitedParallelism(2)
     internal var access by mutableStateOf(Access.Unknown)
-    var shows by mutableStateOf(stations)
-        private set
-    val catalogShows get() = shows.filter { it.page != FAZ_PODCASTS }.distinctBy { it.page }
+    private var directoryShows by mutableStateOf(stations)
+    private var subscriptions by mutableStateOf(emptyList<Show>())
+    val shows by derivedStateOf { directoryShows + subscriptions }
+    val catalogShows get() = directoryShows.filter { it.page != FAZ_PODCASTS }.distinctBy { it.page }
     private val catalogReady = CompletableDeferred<Unit>()
     private val listingJobs = mutableMapOf<String, Job>()
     private var requestedFullRefresh = false
@@ -116,7 +117,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         }, Executor { viewModelScope.launch { it.run() } })
         viewModelScope.launch {
             val directory = withContext(Dispatchers.IO) { restoreShows(prefs.getString("shows", null)) }
-            shows = directory
+            directoryShows = directory
+            subscriptions = restoreSubscriptions(prefs.getString("rss", null), directory)
             val cached = async(Dispatchers.IO) {
                 directory.filter { it.page != FAZ_PODCASTS }.distinctBy { it.page }.mapNotNull { show ->
                     store.cachedListing(show)?.let { show.name to it }
@@ -198,7 +200,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
 
     // Only one fetch per listing. Pull-to-refresh joins a running request for the same show.
     private fun requestListing(show: Show, force: Boolean): Job? {
-        if (show.page == FAZ_PODCASTS) return null
+        if (show.custom || show.page == FAZ_PODCASTS) return null
         listingJobs[show.name]?.let { return it }
         if (!force && isFresh(publisherFresh[show.name] ?: 0L, System.currentTimeMillis())) return null
         val hadEntries = !publisherEpisodes[show.name].isNullOrEmpty()
@@ -248,7 +250,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         viewModelScope.launch {
             try {
                 val failed = mutableSetOf<String>()
-                val initial = shows
+                val initial = directoryShows
                 val directory = listOf(::readDirectoryPages, ::readDirectoryFeeds).map { source ->
                     async {
                         try { withContext(catalogFetchers) { source() } }
@@ -257,13 +259,15 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                     }
                 }
                 // Do not wait for directory providers before updating existing RSS feeds.
-                val existing = async { refreshFeeds(initial, failed) }
+                val existing = async { refreshFeeds(initial + subscriptions, failed) }
                 val preloaded = if (requestedFullRefresh) {
                     catalogShows.associate { it.page to requestListing(it, true) }
                 } else emptyMap()
-                val merged = mergeShows(initial, directory.awaitAll().flatten())
+                val merged = mergeShows(initial, directory.awaitAll().flatten().filter { candidate ->
+                    subscriptions.none { it.name == candidate.name || it.feed == candidate.feed }
+                })
                 if (merged != initial) {
-                    shows = merged
+                    directoryShows = merged
                     prefs.edit().putString("shows", encodeShows(merged)).apply()
                 }
                 val known = initial.mapTo(hashSetOf()) { it.feed }
@@ -297,7 +301,10 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             batch.filter { it.feed.isNotEmpty() }.sortedBy { it.name !in following }.forEach { show ->
                 launch {
                     try {
-                        val entries = withContext(fetchers) { readFeed(show) }
+                        val entries = withContext(fetchers) {
+                            if (show.custom) readRss(show).episodes else readFeed(show)
+                        }
+                        if (show.custom && show !in subscriptions) return@launch
                         if (entries.isEmpty()) throw java.io.IOException()
                         if (fresh.isEmpty() && episodes.none { !it.local }) {
                             episodes = mergeFeeds(episodes, entries, emptySet())
@@ -308,13 +315,52 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                 }
             }
         }
-        val pinned = (saved + history + queue + offline + downloadProgress.keys +
-            marks.map { it.id } + listOfNotNull(currentId)).toSet()
-        val merged = mergeFeeds(episodes, fresh, pinned)
+        // A subscription may have been removed while the other feeds were loading.
+        val active = subscriptions.mapTo(hashSetOf()) { it.name }
+        val merged = mergeFeeds(episodes, fresh.filter { it.page.isNotEmpty() || it.show in active }, pinnedIds())
         if (merged != episodes || fresh.isNotEmpty() && cacheWasEmpty) {
             episodes = merged
             persist()
         }
+    }
+
+    private fun pinnedIds() = (saved + history + queue + offline + downloadProgress.keys +
+        marks.map { it.id } + listOfNotNull(currentId)).toSet()
+
+    private fun saveSubscriptions() {
+        prefs.edit().putString("rss", encodeSubscriptions(subscriptions))
+            .putString("following", following.joinToString("\n")).apply()
+    }
+
+    suspend fun subscribe(raw: String): Show {
+        catalogReady.await()
+        val url = rssUrl(raw)
+        require(url.isNotBlank())
+        fun existing() = shows.firstOrNull { it.feed == url }?.also {
+            if (it.name !in following) follow(it)
+        }
+        existing()?.let { return it }
+        val podcast = withContext(fetchers) { readRss(Show("", url, "")) }
+        existing()?.let { return it }
+        val name = uniqueShowName(podcast.show.name, shows.map { it.name })
+        val show = podcast.show.copy(name = name)
+        subscriptions = listOf(show) + subscriptions
+        following = listOf(name) + following
+        saveSubscriptions()
+        episodes = mergeFeeds(episodes, podcast.episodes.map { it.copy(show = name) }, pinnedIds())
+        persist()
+        return show
+    }
+
+    fun removeSubscription(show: Show) {
+        if (show !in subscriptions) return
+        subscriptions = subscriptions - show
+        following = following - show.name
+        errors = errors - show.name
+        saveSubscriptions()
+        val pinned = pinnedIds()
+        episodes = episodes.filter { it.show != show.name || it.id in pinned }
+        persist()
     }
 
     fun save(ep: Episode) {
@@ -379,7 +425,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     private fun item(ep: Episode): MediaItem {
         val meta = MediaMetadata.Builder().setTitle(ep.title).setArtist(ep.show)
             .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
-        if (ep.art.isNotEmpty()) meta.setArtworkUri(Uri.parse(ep.art))
+        if (ep.page.isNotEmpty() && ep.art.isNotEmpty()) meta.setArtworkUri(Uri.parse(ep.art))
         return MediaItem.Builder().setMediaId(ep.id).setUri(store.location(ep))
             .setMediaMetadata(meta.build()).build()
     }

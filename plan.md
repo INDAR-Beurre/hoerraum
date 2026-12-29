@@ -1,6 +1,10 @@
 # Hörraum
 
-An independent Android podcast player for listeners who have a **FAZ+ Premium** subscription and want to listen without Spotify or an Apple device.
+Hörraum plays public podcast feeds and supports **FAZ+ Premium** through the publisher’s integrated player.
+
+## Personal RSS subscriptions
+
+Choose **Mediathek → RSS-Feed hinzufügen** to add a public HTTPS podcast. The feed address and show metadata stay in a separate local subscription list. Each refresh checks these feeds alongside the F.A.Z. catalogue. The feed and media hosts receive requests directly from the device. These requests use a separate client without the FAZ browser session. Removing a subscription stops updates and keeps saved and downloaded episodes.
 
 ## What the subscription can do
 

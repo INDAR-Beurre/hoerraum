@@ -186,7 +186,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
         }
         if (ep.local) {
             OptionRow(Icons.Rounded.DeleteOutline, "Aus Mediathek entfernen", ink.error) { deleting = true }
-        } else {
+        } else if (ep.page.isNotEmpty()) {
             OptionRow(Icons.Rounded.Headphones, "Sendung auf FAZ.NET") { nav.openFaz(ep.page) }
         }
         val marks = lib.marks.filter { it.id == ep.id }

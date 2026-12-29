@@ -3,6 +3,10 @@ package de.hoerraum
 import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.withContext
 import de.hoerraum.ui.*
 import androidx.compose.foundation.*
@@ -153,6 +157,12 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
     var mode by rememberSaveable { mutableIntStateOf(-1) }
     BackHandler(enabled = active && mode >= 0 && !nav.player && nav.show.isEmpty()) { mode = -1 }
     val list = rememberLazyListState()
+    var addingFeed by rememberSaveable { mutableStateOf(false) }
+    if (addingFeed) RssDialog(lib, { addingFeed = false }) { show ->
+        addingFeed = false
+        mode = 4
+        nav.show = show.name
+    }
     val choices = listOf("Gemerkt", "Downloads", "Verlauf", "Zeitmarken", "Abos", "Eigene Audios")
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) lib.addRecording(uri) { ep -> mode = 5; nav.info(ep) }
@@ -183,6 +193,7 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
             item {
                 Spacer(Modifier.height(18.dp))
                 OptionRow(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange") { nav.panel = Panel.Queue }
+                OptionRow(Icons.Rounded.Add, "RSS-Feed hinzufügen", ink.primary) { addingFeed = true }
                 OptionRow(Icons.Rounded.Add, "Audio importieren", ink.primary, selectFile)
             }
             return@LazyColumn
@@ -197,10 +208,11 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: Boolean) {
                 items(lib.marks) { mark -> MarkRow(lib, nav, mark) }
             }
             4 -> {
+                item { OptionRow(Icons.Rounded.Add, "RSS-Feed hinzufügen", ink.primary) { addingFeed = true } }
                 if (lib.following.isEmpty()) item {
                     Note(Icons.Rounded.Podcasts, "Noch keine Abos", action = "Sendungen entdecken") { nav.show = "*" }
                 }
-                items(lib.shows.filter { it.name in lib.following }) { ShowRow(it, "Abonniert") { nav.show = it.name } }
+                items(lib.shows.filter { it.name in lib.following }.sortedBy { !it.custom }) { ShowRow(it, if (it.custom) "RSS" else "Abonniert") { nav.show = it.name } }
             }
             else -> {
                 if (mode == 0) {
@@ -230,4 +242,47 @@ fun MarkRow(lib: Library, nav: Pages, mark: Mark) {
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         Action(Icons.Rounded.Close, "Zeitmarke entfernen") { lib.removeMark(mark) }
     }
+}
+
+@Composable
+private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
+    var url by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    fun submit() {
+        if (busy) return
+        if (rssUrl(url).isEmpty()) {
+            error = "Bitte eine öffentliche HTTPS-Adresse eingeben."
+            return
+        }
+        busy = true
+        error = null
+        scope.launch {
+            try {
+                added(lib.subscribe(url))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: java.io.IOException) {
+                error = "Feed nicht erreichbar. Adresse und Verbindung prüfen."
+            } catch (_: Exception) {
+                error = "Kein RSS-Podcast mit abspielbaren HTTPS-Folgen gefunden."
+            } finally {
+                busy = false
+            }
+        }
+    }
+    AlertDialog(onDismissRequest = close, title = { Text("RSS-Feed hinzufügen") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(value = url, onValueChange = { url = it.take(8192); error = null },
+                    singleLine = true, enabled = !busy, isError = error != null,
+                    label = { Text("Feed-Adresse") }, placeholder = { Text("https://…") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+                error?.let { Text(it, color = ink.error, style = type.bodySmall) }
+            }
+        },
+        confirmButton = { TextButton(enabled = url.isNotBlank() && !busy, onClick = ::submit) { Text("Abonnieren") } },
+        dismissButton = { TextButton(onClick = close) { Text("Abbrechen") } })
 }
