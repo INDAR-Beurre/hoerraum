@@ -15,7 +15,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
@@ -156,6 +159,83 @@ internal fun GlassTransport(playing: Boolean, buffering: Boolean, canSkip: Boole
             if (buffering) BufferingRing(ink.value)
         }
     }
+}
+
+/** A player on a phone held sideways: little height, so everything is kept low. */
+internal val LocalLowPlayer = staticCompositionLocalOf { false }
+
+/** The keys of either player: one body of glass for over the cover, or three plain keys for under the bar. */
+@Composable
+internal fun Transport(classic: Boolean, playing: Boolean, buffering: Boolean, canSkip: Boolean, toggle: () -> Unit,
+    back: () -> Unit, forward: () -> Unit) =
+    if (classic) ClassicTransport(playing, buffering, canSkip, toggle, back, forward)
+    else GlassTransport(playing, buffering, canSkip, toggle, back, forward)
+
+/**
+ * Three solid keys as wide as the bar above them. The one under the finger grows and the others give way,
+ * and the play key turns from a pill into a rounded block while something plays.
+ */
+@Composable
+private fun ClassicTransport(playing: Boolean, buffering: Boolean, canSkip: Boolean, toggle: () -> Unit,
+    back: () -> Unit, forward: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val scope = rememberCoroutineScope()
+    val low = LocalLowPlayer.current
+    val sources = remember { List(3) { MutableInteractionSource() } }
+    val presses = sources.map { rememberGlassPress(it) }
+    val turns = remember { List(2) { Animatable(0f) } }
+    // 0 is the pill, 1 the block. It overshoots a little on the way, which is what makes it feel soft.
+    val form = animateFloatAsState(if (playing) 1f else 0f, spring(dampingRatio = .5f, stiffness = 380f), label = "Form")
+    fun turn(which: Int) = scope.launch {
+        turns[which].snapTo(1f)
+        turns[which].animateTo(0f, spring(dampingRatio = .5f, stiffness = 380f))
+    }
+
+    @Composable
+    fun Key(index: Int, ground: androidx.compose.ui.graphics.Color, enabled: Boolean, label: String, feel: Buzz, click: () -> Unit,
+        content: @Composable () -> Unit) {
+        Box(Modifier.graphicsLayer {
+            val full = size.height / 2f
+            val rest = if (index == 1) lerp(full, 26.dp.toPx(), form.value) else full
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(
+                lerp(rest, 18.dp.toPx(), presses[index].squished).coerceIn(0f, full))
+            clip = true
+        }.background(ground).clickable(sources[index], null, enabled, onClickLabel = label, role = Role.Button) {
+            Haptics.play(feel); click()
+        }, contentAlignment = Alignment.Center) { content() }
+    }
+    val side = scheme.primaryContainer
+    val onSide = scheme.onPrimaryContainer.copy(alpha = if (canSkip) 1f else .38f)
+    androidx.compose.ui.layout.Layout({
+        Key(0, side, canSkip, "10 Sekunden zurück", Buzz.Tap, { turn(0); back() }) {
+            Glyph(Icons.Rounded.Replay10, "10 Sekunden zurück", 34.dp, onSide, Modifier.graphicsLayer { rotationZ = -50f * turns[0].value })
+        }
+        Key(1, scheme.primary, true, if (playing) "Pausieren" else "Abspielen", if (playing) Buzz.Pause else Buzz.Play, toggle) {
+            Crossfade(playing, animationSpec = tween(130), label = "Symbol") { on ->
+                Glyph(if (on) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (on) "Pausieren" else "Abspielen", 46.dp, scheme.onPrimary)
+            }
+            if (buffering) BufferingRing(scheme.onPrimary)
+        }
+        Key(2, side, canSkip, "30 Sekunden vor", Buzz.Tap, { turn(1); forward() }) {
+            Glyph(Icons.Rounded.Forward30, "30 Sekunden vor", 34.dp, onSide, Modifier.graphicsLayer { rotationZ = 50f * turns[1].value })
+        }
+    }, Modifier.fillMaxWidth().padding(top = if (low) 2.dp else 8.dp, bottom = if (low) 0.dp else 6.dp)) { keys, constraints ->
+        val gap = 8.dp.roundToPx()
+        val height = (if (low) 54.dp else 80.dp).roundToPx()
+        val widths = classicShares(presses[0].grown, presses[1].grown, presses[2].grown).map { ((constraints.maxWidth - 2 * gap) * it).toInt() }
+        val placed = keys.mapIndexed { i, key -> key.measure(androidx.compose.ui.unit.Constraints.fixed(widths[i].coerceAtLeast(0), height)) }
+        layout(constraints.maxWidth, height) {
+            var x = 0
+            placed.forEach { it.place(x, 0); x += it.width + gap }
+        }
+    }
+}
+
+/** How the three keys share the row. Together they are always 1, so a pressed one takes its room from the others. */
+internal fun classicShares(back: Float, play: Float, forward: Float): FloatArray {
+    val all = floatArrayOf(1f + .28f * back, 1.9f + .28f * play, 1f + .28f * forward)
+    val sum = all.sum()
+    return FloatArray(3) { all[it] / sum }
 }
 
 private fun GlassPress.pair() = floatArrayOf(grown, shoved)

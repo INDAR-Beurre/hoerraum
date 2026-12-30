@@ -234,3 +234,13 @@ For the notifications, the newest episodes of one subscribed and one other show 
 The back gesture was held halfway on a show page, the list of shows, a Mediathek page, the player and the settings, and the player was held at several heights, upright and sideways, in light and dark. An installation of 2.0.1 with a subscription was updated in place, kept it and asked for the notification permission. The release APK then took two runs of 2,200 random touches without a crash or ANR. No physical device was used.
 
 APK size: 44,103,931 bytes. APK SHA-256 `2c8086d2417b612a7caefa8bf1723a0792cb5871f6e80e443a6c55ac83efe9f3`.
+
+## Hörraum 2.5
+
+Version code 21 takes its colours from the covers, adds a second player layout, rebuilds the Mediathek and removes the doubled mini player and the colour change while the player closes.
+
+It passed 111 JVM tests and all ten instrumentation tests on an Android 13 emulator. Release lint reported zero errors, 65 warnings and six hints. The colour matching was run over 102 public podcast covers and found a colour for each; the JVM tests check text contrast for generated colours across all hues.
+
+The player was held at several heights with cover and system colours, in both layouts, upright and sideways, in light and dark, with the glass effect on and off, and once with enlarged text and display size. A recording showed the cover at its full width before the page had arrived, and unchanged afterwards. An installation of 2.0.2 with a subscription and a started episode was updated in place and kept both. The release APK then took 2,200 random touches without a crash or ANR. The FAZ.NET login page opened, but no account was used, so subscriber playback was not tested. No physical device was used.
+
+APK size: 44,153,079 bytes. APK SHA-256 `9e45ad3c43ef10f65e37781a386b5580e392f485984e1e69d19ba99c33bf362d`.

@@ -27,6 +27,12 @@ import androidx.compose.runtime.getValue
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
 import de.hoerraum.R
+import de.hoerraum.CoverSeeds
+import de.hoerraum.LocalCoverColours
+import de.hoerraum.wearing
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import android.os.Build
 
 /** Porcelain and violet. */
@@ -121,6 +127,12 @@ private val Type = Typography().let { base ->
 
 /** The accents to choose from. An empty id is Hörraum's own violet; "wallpaper" follows Android 12+. */
 internal const val Wallpaper = "wallpaper"
+internal const val CoverColours = "cover"
+
+/** The colour an accent stands for: one of [accents], or a free one written as #RRGGBB. */
+internal fun accentColor(id: String): Color? = accents.firstOrNull { it.first == id }?.second?.takeIf { it != Color.Unspecified }
+    ?: id.takeIf { it.length == 7 && it[0] == '#' }?.drop(1)?.toIntOrNull(16)?.let { Color(0xFF000000.toInt() or it) }
+
 internal val accents: List<Pair<String, Color>> = listOf(
     "" to Color(0xFF6B35D8),
     Wallpaper to Color.Unspecified,
@@ -133,21 +145,27 @@ internal val accents: List<Pair<String, Color>> = listOf(
 ).filter { it.first != Wallpaper || Build.VERSION.SDK_INT >= Build.VERSION_CODES.S }
 
 @Composable
-fun HoerraumTheme(dark: Boolean, accent: String = "", content: @Composable () -> Unit) {
+internal fun HoerraumTheme(dark: Boolean, accent: String = "", cover: Pair<String, String> = "" to "", content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val seed = accents.firstOrNull { it.first == accent }?.second ?: Color.Unspecified
+    val plain = if (dark) Dark else Light
+    val seed = accentColor(accent)
+    LaunchedEffect(cover.first, accent) {
+        if (accent == CoverColours && cover.first.isNotBlank() && !CoverSeeds.knows(context, cover.first)) CoverSeeds.learn(context, cover.first)
+    }
     val target = when {
+        accent == CoverColours -> CoverSeeds.scheme(context, cover.first, cover.second, dark)
+            ?.let { remember(it, plain) { plain.wearing(it) } } ?: plain
         accent == Wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        accent.isNotEmpty() && seed != Color.Unspecified ->
+        accent.isNotEmpty() && seed != null ->
             rememberDynamicColorScheme(seedColor = seed, isDark = dark, style = PaletteStyle.TonalSpot)
-        else -> if (dark) Dark else Light
+        else -> plain
     }
     MaterialExpressiveTheme(
         colorScheme = target.animated(),
         motionScheme = MotionScheme.expressive(),
         typography = Type,
-        content = content
+        content = { CompositionLocalProvider(LocalCoverColours provides (accent == CoverColours), content = content) }
     )
 }
 

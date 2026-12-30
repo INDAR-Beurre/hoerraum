@@ -52,9 +52,11 @@ class Pane(val bounds: Rect, val radius: Float, val tint: Color, val merge: Floa
  * The page that floating glass looks through. Never put glass inside the content it samples. A [flat]
  * page is a single colour: there is nothing to blur, and glass over it only changes with its own shape.
  * An [open] one is a control on a page of its own, seen through a lens: where it is empty, so is the lens.
+ * Glass is drawn again whenever what [moves] reads changes, for a page that shifts without being drawn anew.
  */
 @Stable
-class GlassSource(internal val flat: Boolean = false, internal val open: Boolean = false) {
+class GlassSource(internal val flat: Boolean = false, internal val open: Boolean = false,
+    internal val moves: () -> Unit = {}) {
     internal var layer by mutableStateOf<GraphicsLayer?>(null)
     internal var coordinates: LayoutCoordinates? = null
 }
@@ -235,6 +237,7 @@ private class RefractNode(var source: GlassSource, var look: GlassLook, var ligh
     }
 
     private fun DrawScope.refract(shapes: List<Pane>): Boolean {
+        source.moves()
         val page = source.layer?.takeIf { !it.isReleased && it.size.width > 0 && it.size.height > 0 } ?: return false
         val root = source.coordinates?.takeIf { it.isAttached } ?: return false
         val here = coordinates?.takeIf { it.isAttached } ?: return false

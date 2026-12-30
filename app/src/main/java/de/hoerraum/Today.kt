@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -96,44 +97,78 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
 @Composable
 private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
     if (ep == null) return
-    val saved = ep.id in lib.saved
-    val response = rememberAcknowledgement(saved)
-    val viewed = rememberAcknowledgement(ep.id == lib.currentId)
-    val playing = ep.id == lib.currentId && lib.playing
-    fun position() = if (ep.id == lib.currentId) lib.position else lib.progress(ep.id)
-    val started by remember(ep) { derivedStateOf { position() > 0 && ep.duration > 0 } }
-    val left by remember(ep) { derivedStateOf { lengthLabel(ep.duration - position()) } }
-    Row(Modifier.fillMaxWidth().gutter().padding(top = 6.dp, bottom = 8.dp)
-        .clip(SmoothShape(26.dp)).background(ink.primaryContainer.copy(alpha = .62f)).glassEdge(SmoothShape(26.dp))
-        .clickable { Haptics.play(Buzz.Tap); nav.listen(lib, ep) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.graphicsLayer { scaleX = viewed.value; scaleY = scaleX }, contentAlignment = Alignment.Center) {
-            Artwork(ep.artwork(lib), ep.show, 92, 17)
-            SoftIconButton(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                if (playing) "Pausieren" else "Abspielen", style = SoftButtonStyle.Primary) {
-                if (playing) lib.pause() else nav.listen(lib, ep)
+    val art = ep.artwork(lib)
+    CoverTheme(art, ep.show) {
+        val saved = ep.id in lib.saved
+        val response = rememberAcknowledgement(saved)
+        val viewed = rememberAcknowledgement(ep.id == lib.currentId)
+        val playing = ep.id == lib.currentId && lib.playing
+        fun position() = if (ep.id == lib.currentId) lib.position else lib.progress(ep.id)
+        val started by remember(ep) { derivedStateOf { position() > 0 && ep.duration > 0 } }
+        val left by remember(ep) { derivedStateOf { lengthLabel(ep.duration - position()) } }
+        val shape = SmoothShape(30.dp)
+        Column(Modifier.fillMaxWidth().gutter().padding(top = 6.dp, bottom = 8.dp)
+            .clip(shape).background(ink.primaryContainer).glassEdge(shape)
+            .clickable { Haptics.play(Buzz.Tap); nav.listen(lib, ep) }.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Box(Modifier.graphicsLayer { scaleX = viewed.value; scaleY = scaleX }) { Artwork(art, ep.show, 112, 22) }
+                Column(Modifier.weight(1f)) {
+                    Text(if (started) "Weiterhören" else "Neueste Folge", color = ink.onPrimaryContainer.copy(alpha = .78f),
+                        style = type.labelMedium)
+                    Text(ep.title, Modifier.padding(top = 3.dp), style = type.titleMedium, maxLines = 4,
+                        overflow = TextOverflow.Ellipsis, color = ink.onPrimaryContainer)
+                }
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                SoftButton(onClick = { if (playing) lib.pause() else nav.listen(lib, ep) }) {
+                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pausieren" else "Abspielen", Modifier.size(22.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (started) "Noch $left" else lengthLabel(ep.duration).ifEmpty { "Abspielen" }, maxLines = 1)
+                }
+                Box(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                    if (started) LinearProgressIndicator(progress = { (position().toFloat() / ep.duration).coerceIn(0f, 1f) },
+                        Modifier.fillMaxWidth().height(4.dp), color = ink.primary, trackColor = ink.primary.copy(alpha = .18f), gapSize = 0.dp,
+                        drawStopIndicator = {})
+                }
+                IconButton(onClick = {
+                    Haptics.play(if (saved) Buzz.Off else Buzz.On)
+                    lib.save(ep)
+                }) {
+                    Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        if (saved) "Von Merkliste entfernen" else "Folge merken",
+                        Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX }, tint = ink.onPrimaryContainer)
+                }
             }
         }
-        Column(Modifier.weight(1f).padding(start = 15.dp)) {
-            Text(if (started) "Weiterhören" else "Neueste Folge", color = ink.onPrimaryContainer.copy(alpha = .78f),
-                style = type.labelMedium)
-            Text(ep.title, Modifier.padding(top = 3.dp), style = type.titleMedium, maxLines = 2,
-                overflow = TextOverflow.Ellipsis, color = ink.onPrimaryContainer)
-            if (started) {
-                LinearProgressIndicator(progress = { (position().toFloat() / ep.duration).coerceIn(0f, 1f) },
-                    Modifier.fillMaxWidth().padding(top = 9.dp).height(3.dp),
-                    color = ink.primary, trackColor = ink.primary.copy(alpha = .16f), gapSize = 0.dp,
-                    drawStopIndicator = {})
-                Text("Noch $left", Modifier.padding(top = 5.dp),
-                    style = type.labelMedium, color = ink.onPrimaryContainer.copy(alpha = .78f))
+    }
+}
+
+/** The cover on a stage of its own colours, and the two things to do with a show. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ShowHead(lib: Library, nav: Pages, show: Show, newest: Episode?, leave: () -> Unit) {
+    val follows = show.name in lib.following
+    Column(Modifier.fillMaxWidth().gutter().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.shadow(18.dp, SmoothShape(34.dp), clip = false)) { Artwork(show.art, show.name, 188, 34) }
+        // Long German names are divided where a dictionary would.
+        Text(show.name, Modifier.padding(top = 18.dp), style = type.headlineMedium.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
+            localeList = androidx.compose.ui.text.intl.LocaleList("de")), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
+            if (newest != null) {
+                val playing = newest.id == lib.currentId && lib.playing
+                SoftButton(onClick = { if (playing) lib.pause() else nav.listen(lib, newest) },
+                    style = if (follows) SoftButtonStyle.Primary else SoftButtonStyle.Tonal) {
+                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(21.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(if (playing) "Pausieren" else "Neueste")
+                }
             }
-        }
-        IconButton(onClick = {
-            Haptics.play(if (saved) Buzz.Off else Buzz.On)
-            lib.save(ep)
-        }) {
-            Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                if (saved) "Von Merkliste entfernen" else "Folge merken",
-                Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX }, tint = ink.onPrimaryContainer)
+            SoftButton(onClick = { if (show.custom && follows) leave() else lib.follow(show) },
+                style = if (follows) SoftButtonStyle.Tonal else SoftButtonStyle.Primary) {
+                Icon(if (follows) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(19.dp))
+                Spacer(Modifier.width(5.dp))
+                Text(if (follows) "Abonniert" else "Abonnieren")
+            }
         }
     }
 }
@@ -169,7 +204,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                 }
             } else {
                 item {
-                    if (LocalFloatingChrome.current) Spacer(Modifier.height(62.dp))
+                    if (LocalFloatingChrome.current) Spacer(Modifier.height(22.dp))
                     else Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", click = nav::closeShow)
                         Spacer(Modifier.weight(1f))
@@ -179,21 +214,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                             Icon(Icons.Rounded.Headphones, null, Modifier.size(18.dp))
                         }
                     }
-                    Row(Modifier.fillMaxWidth().gutter().padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Artwork(show.art, show.name, 112, 20)
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            // Long German names are divided where a dictionary would.
-                            Text(show.name, style = type.titleLarge.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
-                                localeList = androidx.compose.ui.text.intl.LocaleList("de")), letterSpacing = (-.5).sp)
-                            val follows = name in lib.following
-                            SoftButton(onClick = { if (show.custom && follows) removing = true else lib.follow(show) }) {
-                                Icon(if (follows) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(19.dp))
-                                Spacer(Modifier.width(5.dp))
-                                Text(if (follows) "Abonniert" else "Abonnieren")
-                            }
-                        }
-                    }
+                    ShowHead(lib, nav, show, episodes.firstOrNull { it.audio.isNotBlank() }) { removing = true }
                     ShowDownloads(lib, episodes)
                     HorizontalDivider(Modifier.gutter().padding(top = 10.dp), color = ink.outlineVariant)
                     if (show.custom && name in lib.errors && !lib.syncing) {

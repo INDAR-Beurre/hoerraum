@@ -66,6 +66,12 @@ internal class PlayerStage(open: Boolean) {
     val progress get() = glide.value
     val shown by derivedStateOf { glide.value > 0f }
 
+    /**
+     * How far the card has grown. It first covers the mini player where that stands, and only then moves.
+     * It is there a little before the spring is, whose last pixels would be seen creeping.
+     */
+    val reach get() = ((progress - Cover) / (Arrived - Cover)).coerceIn(0f, 1f)
+
     /** The page behind is neither drawn, touched nor read aloud while this is true. */
     val covering by derivedStateOf { glide.value >= 1f }
 
@@ -137,11 +143,16 @@ internal fun Modifier.playerDock(stage: PlayerStage, enabled: Boolean = true, op
         })
 }
 
+/** What is written on the mini player is there once: the moment the card is on its way, only the card has it. */
+internal fun Modifier.handedOver(stage: PlayerStage) = graphicsLayer { alpha = if (stage.shown) 0f else 1f }
+
 private class Window(private val bounds: Rect, private val radius: Float) : Shape {
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density) =
         Outline.Rounded(RoundRect(bounds, CornerRadius(radius)))
 }
 
+private const val Cover = .012f
+private const val Arrived = .992f
 private const val ThumbSide = 42
 private const val ThumbStart = 11
 private const val ThumbRadius = 15f
@@ -152,9 +163,19 @@ private fun Density.thumb(dock: Rect): Rect {
     return Rect(Offset(dock.left + ThumbStart.dp.toPx(), dock.center.y - side / 2f), Size(side, side))
 }
 
+/**
+ * The cover on its way from the mini player to [rest]. It has its full size well before the page is there,
+ * and from then on only moves with it, so nothing on the open player is still growing at the end.
+ */
+internal fun travelling(from: Rect, rest: Rect, reach: Float): Rect {
+    val grown = reach + reach * reach * reach * (1f - reach)
+    return Rect(Offset(lerp(from.left, rest.left, grown), lerp(from.top, rest.top, reach)),
+        lerp(from.size, rest.size, grown))
+}
+
 private fun Density.window(stage: PlayerStage, size: Size): Rect =
     lerp(stage.dock.takeIf { it.width > 0f } ?: Rect(0f, size.height - 180.dp.toPx(), size.width, size.height - 100.dp.toPx()),
-        Rect(Offset.Zero, size), stage.progress.coerceIn(0f, 1f))
+        Rect(Offset.Zero, size), stage.reach)
 
 /**
  * Opens [content] out of the mini player and folds it back in. The cover travels between both places.
@@ -217,8 +238,9 @@ internal fun PlayerHost(stage: PlayerStage, open: Boolean, art: String, show: St
         scope.launch { stage.release(velocity, isOpen, change) }
     })
     val ground = ink.background
-    val wash = rememberCoverWash(art)
-    val dockColor = if (de.hoerraum.glass.isLightSurface()) ink.surfaceContainerLowest else ink.surfaceContainerHigh
+    val wash = rememberCoverWash(art, show)
+    // The mini player's own colour, so the card arrives in the one it is about to be.
+    val dockColor = de.hoerraum.glass.barColour()
     Box(Modifier.fillMaxSize().whileTrue { stage.shown }) {
         // The page behind steps back while the player is on its way.
         Box(Modifier.fillMaxSize().drawBehind {
@@ -227,11 +249,11 @@ internal fun PlayerHost(stage: PlayerStage, open: Boolean, art: String, show: St
         Box(Modifier.fillMaxSize().graphicsLayer {
             val p = stage.progress
             clip = p < 1f
-            if (p < 1f) shape = Window(window(stage, size), 32.dp.toPx() * (1f - p * p * p * p))
+            if (p < 1f) shape = Window(window(stage, size), 32.dp.toPx() * (1f - stage.reach.let { it * it * it * it }))
         }.pointerInput(Unit) { }
             .drawBehind {
                 val p = stage.progress.coerceIn(0f, 1f)
-                if (p < .07f) drawRect(dockColor, alpha = p / .07f)
+                if (p < Cover) drawRect(dockColor, alpha = p / Cover)
                 else drawWash(wash, androidx.compose.ui.graphics.lerp(dockColor, ground, (p * 2.5f).coerceAtMost(1f)), size,
                     ((p - .07f) * 3f).coerceIn(0f, 1f))
             }) {
@@ -254,16 +276,16 @@ internal fun PlayerHost(stage: PlayerStage, open: Boolean, art: String, show: St
 private fun TravellingCover(stage: PlayerStage, art: String, show: String) {
     val side = with(LocalDensity.current) { stage.coverSide.toDp() }
     Box(Modifier.whileTrue { !stage.covering }.size(side).graphicsLayer {
-        val p = stage.progress.coerceIn(0f, 1f)
+        val p = stage.reach
         val from = thumb(stage.dock)
         val rest = stage.coverRect() ?: from
-        val at = lerp(from, rest, p)
+        val at = travelling(from, rest, p)
         transformOrigin = TransformOrigin(0f, 0f)
         scaleX = at.width / size.width
         scaleY = scaleX
         translationX = at.left
         translationY = at.top
-        shadowElevation = p * coverShadow(rest.width / size.width).toPx()
+        shadowElevation = p * CoverShadow.toPx()
         // The shadow has to be cast by the same corners the cover is cut to, or it shows around them.
         val shrink = from.width / size.width
         shape = SmoothShape(lerp(ThumbRadius / shrink.coerceAtLeast(.05f), CoverRadius.toFloat(), p).dp)
@@ -277,7 +299,7 @@ private fun TravellingRow(stage: PlayerStage, content: @Composable RowScope.() -
     Row(Modifier.whileTrue { stage.progress < RowGone }.clearAndSetSemantics { }.layout { measurable, constraints ->
         val p = stage.progress.coerceIn(0f, 1f)
         val from = thumb(stage.dock)
-        val cover = lerp(from, stage.coverRect() ?: from, p)
+        val cover = travelling(from, stage.coverRect() ?: from, stage.reach)
         val all = window(stage, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()))
         val width = (all.right - cover.right).toInt().coerceAtLeast(0)
         val placeable = measurable.measure(Constraints(minWidth = width, maxWidth = width, maxHeight = constraints.maxHeight))
@@ -294,12 +316,12 @@ private const val RowGone = .42f
 
 /** What stands under the cover moves up with its lower edge, so the shrinking page never tears open. */
 internal fun Modifier.followCover(stage: PlayerStage) = graphicsLayer {
-    val p = stage.progress.coerceIn(0f, 1f)
+    val p = stage.reach
     if (p >= 1f) return@graphicsLayer
     val rest = stage.coverRect() ?: return@graphicsLayer
     val page = stage.pageSize ?: return@graphicsLayer
     val top = window(stage, Size(page.width.toFloat(), page.height.toFloat())).top
-    translationY = lerp(thumb(stage.dock), rest, p).bottom - top - rest.bottom
+    translationY = travelling(thumb(stage.dock), rest, p).bottom - top - rest.bottom
 }
 
 /** The bar and the keys over the cover give way before the shrinking cover gets to them. */
@@ -307,7 +329,7 @@ internal fun Modifier.goneBy(stage: PlayerStage, from: Float, to: Float) = graph
     alpha = ((stage.progress - to) / (from - to)).coerceIn(0f, 1f)
 }
 
-internal fun coverShadow(scale: Float) = ((scale - .91f) * 130f).coerceAtLeast(0f).dp
+internal val CoverShadow = 11.dp
 
 /** Whether any finger is on the app's window. Set by the activity, after a lifted finger was handled. */
 internal object Touch {

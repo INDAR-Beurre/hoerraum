@@ -29,7 +29,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import de.hoerraum.glass.*
-import de.hoerraum.ui.GlassTransport
+import de.hoerraum.ui.LocalLowPlayer
+import de.hoerraum.ui.Transport
 import android.os.SystemClock
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,31 +41,43 @@ internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStag
     val saved = ep.id in lib.saved
     val art = ep.artwork(lib)
     Column(Modifier.fillMaxSize().systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PlayerBar(handle, stage, { nav.player = false }) {
-            GlassIconButton(Icons.Rounded.MoreHoriz, "Episodendetails", size = 40.dp, width = 56.dp) { nav.info(ep) }
+        PlayerBar(handle, stage) { nav.player = false }
+        val keys: @Composable () -> Unit = {
+            Transport(lib.classicPlayer, lib.playing, lib.buffering, true, { lib.toggle(ep) },
+                { lib.seek(lib.position - 10_000) }, { lib.seek(lib.position + 30_000) })
         }
-        PlayerLayout(Modifier.weight(1f), stage, { side ->
-            CoverStage(art, ep.show, side, lib.playing, stage, wash) {
-                GlassTransport(lib.playing, lib.buffering, true, { lib.toggle(ep) },
-                    { lib.seek(lib.position - 10_000) }, { lib.seek(lib.position + 30_000) })
+        PlayerLayout(Modifier.weight(1f), stage, lib.classicPlayer, { side ->
+            CoverStage(art, ep.show, side, stage, wash, keys.takeIf { !lib.classicPlayer })
+        }, {
+            Tool(onClick = { nav.panel = Panel.Speed }, label = "Geschwindigkeit " + rateLabel(lib.speed), active = lib.speed != 1f) {
+                Text(rateLabel(lib.speed), style = type.titleMedium, maxLines = 1, softWrap = false)
             }
+            SleepButton(nav)
+            Tool({ lib.bookmark() }, "Zeitmarke speichern") { Icon(Icons.Rounded.Flag, null) }
+            if (ep.showNotes.isNotBlank()) Tool({ nav.detail = ep.id; nav.panel = Panel.Notes }, "Shownotes") { Icon(Icons.Rounded.Info, null) }
+            if (ep.transcript.isNotEmpty() || ep.local) Tool({ nav.detail = ep.id; nav.panel = Panel.Transcript },
+                if (ep.local) "KI-Transkript" else "Transkript") { Icon(Icons.Rounded.Subtitles, null) }
+            Tool({ nav.panel = Panel.Queue }, "Warteschlange") { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) }
+            Tool({ nav.info(ep) }, "Mehr zur Folge") { Icon(Icons.Rounded.MoreHoriz, null) }
         }) {
-            Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) {
+            Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(ep.title, Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) { Haptics.play(Buzz.Tap); nav.info(ep) },
+                    style = if (lib.classicPlayer) BoldTitle else type.titleLarge, maxLines = if (LocalLowPlayer.current) 1 else 3, lineHeight = if (lib.classicPlayer && !LocalLowPlayer.current) 30.sp else 27.sp, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(ep.title, Modifier.clickable(remember { MutableInteractionSource() }, null) { Haptics.play(Buzz.Tap); nav.info(ep) },
-                            style = type.titleLarge, maxLines = 3, lineHeight = 27.sp, overflow = TextOverflow.Ellipsis)
-                        Text(ep.show, Modifier.padding(top = 4.dp)
-                            .clickable(remember { MutableInteractionSource() }, null, enabled = !ep.local, role = Role.Button) {
+                    Box(Modifier.weight(1f)) {
+                        Text(ep.show, Modifier.clickable(remember { MutableInteractionSource() }, null, enabled = !ep.local, role = Role.Button) {
                                 Haptics.play(Buzz.Tap)
                                 nav.player = false
                                 nav.show = ep.show
-                            }, style = type.titleSmall, color = ink.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            }.padding(vertical = 10.dp), style = type.titleSmall, color = ink.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    DownloadButton(lib, ep)
-                    Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        if (saved) "Von Merkliste entfernen" else "Folge merken",
-                        if (saved) ink.primary else ink.onSurfaceVariant) { lib.save(ep) }
+                    // Its last symbol ends where the bar ends.
+                    Row(Modifier.offset(x = 14.dp)) {
+                        DownloadButton(lib, ep)
+                        Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                            if (saved) "Von Merkliste entfernen" else "Folge merken",
+                            if (saved) ink.primary else ink.onSurfaceVariant) { lib.save(ep) }
+                    }
                 }
                 lib.playbackError?.let {
                     Text(it, color = ink.error, style = type.bodyMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
@@ -72,28 +85,7 @@ internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStag
             }
             if (lib.duration > 0) SeekRow({ lib.position }, lib.duration, ep.id, lib::seek)
             else LinearProgressIndicator(Modifier.fillMaxWidth().padding(vertical = 20.dp))
-            Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ToolRow {
-                    val changed = lib.speed != 1f
-                    Tool(onClick = { nav.panel = Panel.Speed }, label = "Geschwindigkeit " + rateLabel(lib.speed), active = changed) {
-                        Text(rateLabel(lib.speed), style = type.titleMedium, maxLines = 1, softWrap = false)
-                    }
-                    VoiceBoostButton(lib)
-                    Tool({ lib.bookmark() }, "Zeitmarke speichern") { Icon(Icons.Rounded.Flag, null) }
-                    SleepButton(nav)
-                    Tool({ nav.panel = Panel.Queue }, "Warteschlange") { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) }
-                }
-                val notes = ep.showNotes.isNotBlank()
-                val text = ep.transcript.isNotEmpty() || ep.local
-                if (notes || text) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (notes) PageButton("Shownotes", Icons.Rounded.Info, Modifier.weight(1f)) {
-                        nav.detail = ep.id; nav.panel = Panel.Notes
-                    }
-                    if (text) PageButton(if (ep.local) "KI-Transkript" else "Transkript", Icons.Rounded.Subtitles, Modifier.weight(1f)) {
-                        nav.detail = ep.id; nav.panel = Panel.Transcript
-                    }
-                }
-            }
+            if (lib.classicPlayer) keys()
         }
     }
 }
@@ -106,28 +98,16 @@ internal fun Tool(onClick: () -> Unit, label: String, active: Boolean = false, c
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val give = animateFloatAsState(if (pressed) .88f else 1f, spring(.6f, 560f), label = "Werkzeug")
-    Box(Modifier.heightIn(min = 48.dp).widthIn(min = 56.dp)
+    Box(Modifier.heightIn(min = 48.dp).widthIn(min = 46.dp)
         .clickable(source, null, onClickLabel = label, role = Role.Button) { Haptics.play(Buzz.Tap); onClick() }
         .semantics { contentDescription = label }
         .graphicsLayer { scaleX = give.value; scaleY = scaleX }
         .drawBehind {
-            val pill = Size(size.width - 4.dp.toPx(), 38.dp.toPx())
+            val pill = Size(size.width - 2.dp.toPx(), 36.dp.toPx())
             drawRoundRect(ground, Offset((size.width - pill.width) / 2, (size.height - pill.height) / 2), pill,
-                CornerRadius(19.dp.toPx()))
-        }.padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+                CornerRadius(18.dp.toPx()))
+        }.padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
         CompositionLocalProvider(LocalContentColor provides if (active) ink.onPrimaryContainer else ink.onSurface, content = content)
-    }
-}
-
-@Composable
-internal fun PageButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, click: () -> Unit) {
-    Row(modifier.clip(SmoothShape(18.dp)).background(ink.onSurface.copy(alpha = .05f)).glassEdge(SmoothShape(18.dp)).clickable(role = Role.Button, onClick = Haptics.with(action = click))
-        .heightIn(min = 48.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically) {
-        // Very large text needs the room more than the icon does.
-        if (androidx.compose.ui.platform.LocalDensity.current.fontScale < 1.25f)
-            Icon(icon, null, Modifier.padding(end = 8.dp).size(19.dp), tint = ink.onSurfaceVariant)
-        Text(text, style = type.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -155,12 +135,3 @@ internal fun TimerTool(deadline: Long, open: () -> Unit) {
 
 /** Two decimals at most: 1×, 1,2×, 1,25×. */
 fun rateLabel(speed: Float) = (Math.round(speed * 100) / 100.0).toString().removeSuffix(".0").replace('.', ',') + "×"
-
-@Composable
-private fun VoiceBoostButton(lib: Library) {
-    val active = lib.voiceBoost
-    val scale = de.hoerraum.ui.rememberAcknowledgement(active)
-    Tool({ lib.toggleVoiceBoost() }, if (active) "Voice Boost ausschalten" else "Voice Boost einschalten", active) {
-        Icon(Icons.Rounded.GraphicEq, null, Modifier.graphicsLayer { scaleX = scale.value; scaleY = scaleX })
-    }
-}

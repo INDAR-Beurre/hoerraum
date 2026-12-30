@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, an adjustable liquid glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.0.2 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.0.2) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.5 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.5) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
@@ -20,15 +20,19 @@ The player controls, tab bar and mini player are liquid glass: they bend and blu
 
 With Liquid Glass on, sheets, dialogs and the buttons at the top of a page are glass too, and the handle of a held slider becomes a lens. Switched off, they are the plain surfaces of earlier versions. **Wackeln der Regler** on the same page sets how far a held slider gives way up and down.
 
+## Colours
+
+**Einstellungen → Farben** has three sources. **Cover** gives every show, card and player the colour of its own artwork, including your RSS subscriptions. **Telefon** uses the system palette on Android 12 and later. **Eigene** uses a colour you pick. The last two keep one colour throughout the app. A show without artwork gets a fixed colour and its initials.
+
 ## Vibration
 
 Sliders, tabs, switches and buttons can be felt. **Einstellungen → Vibration** switches this off or sets it to soft, medium or strong. The strength is only shown on phones whose motor can play composed effects. Other phones use their own click. The system setting for touch vibration still applies.
 
-The mini player grows into the full player under your finger and can be caught at any point. On wide or low screens the tab bar becomes a side rail, and the player puts the cover beside the controls. Eight accent colours follow the system, light or dark appearance.
+The mini player grows into the full player under your finger and can be caught at any point. On wide or low screens the tab bar becomes a side rail, and the player puts the cover beside the controls. The large controls sit either as glass over the lower edge of the cover or as solid keys under the bar: **Einstellungen → Player** switches between **Glas** and **Klassisch**. Tap or pull the grip at the top to fold the player away.
 
 ## Add a podcast by RSS
 
-Open **Mediathek → RSS-Feed hinzufügen**, paste a public or personal HTTPS podcast feed and tap **Abonnieren**. The same action is available under **Abos**. Hörraum opens the show and checks it alongside the catalogue when you refresh. Hörraum takes the first 30 distinct playable entries and sorts them by date. Saved and downloaded episodes stay available when you remove the subscription via **Abonniert**.
+Open **Mediathek → RSS-Feed**, paste a public or personal HTTPS podcast feed and tap **Abonnieren**. The same action is available under **Abos**. Hörraum opens the show and checks it alongside the catalogue when you refresh. Hörraum takes the first 30 distinct playable entries and sorts them by date. Saved and downloaded episodes stay available when you remove the subscription via **Abonniert**.
 
 Use the podcast’s RSS URL with HTTPS audio enclosures. A [personal Podigee feed](https://hilfe.podigee.com/article/408-welche-podcast-apps-unterstutzen-geschutzte-podcasts) includes an access token. Keep it private. The entry field masks the link. Feed hosts and their media providers receive the requests directly from your device. Feed addresses are stored in the app’s local library. FAZ+ sign-in is separate.
 
@@ -46,7 +50,7 @@ Open **Shownotes** from the player or hold an episode and choose **Shownotes**. 
 
 ## Voice Boost
 
-Tap the equalizer icon beside playback speed or use **Einstellungen → Voice Boost**. The switch is off by default and remembers your choice. It works during native playback of streams, downloads and imported audio. Hearing the original mix again takes one tap.
+Tap the playback speed in the player or use **Einstellungen → Voice Boost**. The switch is off by default and remembers your choice. It works during native playback of streams, downloads and imported audio. Hearing the original mix again takes one tap.
 
 Voice Boost reduces low rumble, emphasizes speech frequencies, evens out voice levels and softens peaks. In stereo it also attenuates the side channel so centered voices stand out. The result depends on the mix. It cannot isolate a voice from music already mixed into the same channel. The filter runs locally and leaves the original audio intact. The separate FAZ+ web player uses its own audio output.
 

@@ -2,15 +2,20 @@ package de.hoerraum
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.unit.Dp
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
 import de.hoerraum.glass.GlassSource
 import de.hoerraum.glass.LocalGlassSource
 import de.hoerraum.glass.glassSource
-import de.hoerraum.ui.GlassTransport
+import de.hoerraum.ui.LocalLowPlayer
+import de.hoerraum.ui.Transport
 import de.hoerraum.ui.TransportHeight
 import de.hoerraum.ui.GlassSlider
 import androidx.compose.animation.core.animateFloatAsState
@@ -27,6 +32,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import de.hoerraum.glass.GlassIconButton
 import de.hoerraum.glass.LiquidSheet
 import de.hoerraum.glass.SheetSize
@@ -42,37 +59,34 @@ import de.hoerraum.ui.glassEdge
 /**
  * The cover with the transport over its lower edge, the one place in the player where the glass has
  * something to bend. The cover and the page colours behind it are what the glass looks through.
+ * The classic player has no [transport] here but its keys under the bar.
  */
 @Composable
-internal fun CoverStage(art: String, show: String, side: Int, playing: Boolean, stage: PlayerStage, wash: CoverWash,
-    transport: @Composable () -> Unit) {
-    val scale = animateFloatAsState(if (playing) 1f else .93f,
-        spring(dampingRatio = .79f, stiffness = 360f), label = "cover")
-    val source = remember { GlassSource() }
+internal fun CoverStage(art: String, show: String, side: Int, stage: PlayerStage, wash: CoverWash,
+    transport: (@Composable () -> Unit)?) {
+    // The cover moves with the opening player, and the glass has to look where it is now.
+    val source = remember(stage) { GlassSource(moves = { stage.progress }) }
     val ground = ink.background
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     val goneBy = Modifier.followCover(stage).goneBy(stage, .95f, .66f)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.fillMaxWidth().padding(bottom = TransportHeight / 2).onGloballyPositioned { place[0] = it }
+        Box(Modifier.fillMaxWidth().padding(bottom = if (transport == null) 0.dp else TransportHeight / 2).onGloballyPositioned { place[0] = it }
             // While the player opens or folds, the travelling copy stands in for this one.
             .glassSource(source, { stage.covering }) {
                 val page = stage.pageSize ?: return@glassSource drawRect(ground)
                 val at = place[0]?.let(stage::onPage) ?: Offset.Zero
                 translate(-at.x, -at.y) { drawWash(wash, ground, Size(page.width.toFloat(), page.height.toFloat())) }
             }.padding(horizontal = 4.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
-            Box(Modifier.graphicsLayer {
-                scaleX = scale.value
-                scaleY = scaleX
-            }.onSizeChanged { stage.coverMeasured(it.width) }.onGloballyPositioned(stage::coverAt)) {
+            Box(Modifier.onSizeChanged { stage.coverMeasured(it.width) }.onGloballyPositioned(stage::coverAt)) {
                 androidx.compose.animation.Crossfade(art to show, label = "Cover") { (url, name) ->
                     Artwork(url, name, side, CoverRadius, Modifier.graphicsLayer {
-                        shadowElevation = coverShadow(scale.value).toPx()
+                        shadowElevation = CoverShadow.toPx()
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(CoverRadius.dp)
                     })
                 }
             }
         }
-        CompositionLocalProvider(LocalGlassSource provides source) {
+        if (transport != null) CompositionLocalProvider(LocalGlassSource provides source) {
             Box(Modifier.align(Alignment.BottomCenter).then(goneBy)) { transport() }
         }
     }
@@ -81,8 +95,6 @@ internal fun CoverStage(art: String, show: String, side: Int, playing: Boolean, 
 @Composable
 internal fun PublisherControls(lib: Library, session: PublisherSession, stage: PlayerStage, handle: Modifier, wash: CoverWash) {
     val episode = session.episode ?: return
-    val saved = episode.page in lib.links
-    val response = rememberAcknowledgement(saved)
     val feed = remember(episode, lib.episodes) { matchingFeedEpisode(episode, lib.episodes) }
     val transcript = remember(episode, lib.episodes) { matchingTranscript(episode, lib.episodes) }
     // What this player's own sheet looks through. It is part of the page the other sheets see.
@@ -94,12 +106,7 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
     }
     Box(Modifier.fillMaxSize().then(if (session.sheet != null) Modifier.clearAndSetSemantics { } else Modifier).glassSource(own, needed = { session.sheet != null || closing.value }) { }) {
         Column(Modifier.systemBarsPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PlayerBar(handle, stage, { session.showControls = false }) {
-                GlassIconButton(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    if (saved) "Von Merkliste entfernen" else "FAZ+ merken",
-                    Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX },
-                    size = 40.dp, width = 56.dp, selected = saved) { lib.toggleLink(episode) }
-            }
+            PlayerBar(handle, stage) { session.showControls = false }
             PublisherBody(lib, session, episode, stage, wash, feed, transcript != null)
         }
     }
@@ -124,43 +131,51 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
 @Composable
 private fun PublisherBody(lib: Library, session: PublisherSession, episode: PublisherEpisode, stage: PlayerStage, wash: CoverWash,
     feed: Episode?, hasTranscript: Boolean) {
-    PlayerLayout(Modifier, stage, { side ->
-        CoverStage(episode.art, episode.show, side, session.playing, stage, wash) {
-            GlassTransport(session.playing, session.preparing, session.durationMs > 0, { session.request(!session.playing) },
-                { session.skip(-10_000) }, { session.skip(30_000) })
+    val keys: @Composable () -> Unit = {
+        Transport(lib.classicPlayer, session.playing, session.preparing, session.durationMs > 0, { session.request(!session.playing) },
+            { session.skip(-10_000) }, { session.skip(30_000) })
+    }
+    PlayerLayout(Modifier, stage, lib.classicPlayer, { side ->
+        CoverStage(episode.art, episode.show, side, stage, wash, keys.takeIf { !lib.classicPlayer })
+    }, {
+        Tool({ session.sheet = PublisherSheet.Speed }, "Geschwindigkeit " + rateLabel(session.rate), active = session.rate != 1f) {
+            Text(rateLabel(session.rate), style = type.titleMedium, maxLines = 1, softWrap = false)
         }
+        TimerTool(session.sleepUntil) { session.sheet = PublisherSheet.Timer }
+        if (session.durationMs > 0) Tool({ session.seek(0) }, "Von vorn beginnen") { Icon(Icons.Rounded.Refresh, null) }
+        if (feed != null && feed.showNotes.isNotBlank()) Tool({ session.sheet = PublisherSheet.Notes }, "Shownotes") { Icon(Icons.Rounded.Info, null) }
+        if (hasTranscript) Tool({ session.sheet = PublisherSheet.Transcript }, "Transkript") { Icon(Icons.Rounded.Subtitles, null) }
     }) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
-            Text(episode.title, style = type.titleLarge, maxLines = 4, overflow = TextOverflow.Ellipsis)
-            Text(fields("FAZ+", episode.show), Modifier.padding(top = 4.dp), color = ink.primary, style = type.titleSmall)
+        val saved = episode.page in lib.links
+        Text(episode.title, Modifier.fillMaxWidth().padding(top = 8.dp), style = if (lib.classicPlayer) BoldTitle else type.titleLarge, maxLines = if (LocalLowPlayer.current) 1 else 4, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(fields("FAZ+", episode.show), Modifier.weight(1f), color = ink.primary, style = type.titleSmall)
+            Row(Modifier.offset(x = 14.dp)) {
+                if (feed != null) DownloadButton(lib, feed, publicEdition = true)
+                Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                    if (saved) "Von Merkliste entfernen" else "FAZ+ merken",
+                    if (saved) ink.primary else ink.onSurfaceVariant) { lib.toggleLink(episode) }
+            }
         }
         if (session.durationMs > 0) PublisherTimeline(session)
-        Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ToolRow {
-                Tool({ session.sheet = PublisherSheet.Speed }, "Geschwindigkeit " + rateLabel(session.rate), active = session.rate != 1f) {
-                    Text(rateLabel(session.rate), style = type.titleMedium, maxLines = 1, softWrap = false)
-                }
-                if (session.durationMs > 0) Tool({ session.seek(0) }, "Von vorn beginnen") { Icon(Icons.Rounded.Refresh, null) }
-                TimerTool(session.sleepUntil) { session.sheet = PublisherSheet.Timer }
-                if (feed != null) DownloadButton(lib, feed, publicEdition = true)
-            }
-            val notes = feed != null && feed.showNotes.isNotBlank()
-            if (notes || hasTranscript) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (notes) PageButton("Shownotes", Icons.Rounded.Info, Modifier.weight(1f)) { session.sheet = PublisherSheet.Notes }
-                if (hasTranscript) PageButton("Transkript", Icons.Rounded.Subtitles, Modifier.weight(1f)) { session.sheet = PublisherSheet.Transcript }
-            }
-        }
+        if (lib.classicPlayer) keys()
     }
 }
 
 internal enum class PublisherSheet(val title: String) { Notes("Shownotes"), Transcript("Transkript"), Speed("Geschwindigkeit"), Timer("Schlaftimer") }
 
-/** The small controls of both players, on one quiet strip. */
+/** The classic player speaks up: a heavier, tighter title. */
+internal val BoldTitle @Composable get() = type.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
+    fontSize = if (LocalLowPlayer.current) 22.sp else 25.sp, lineHeight = 30.sp, letterSpacing = (-.6).sp)
+
+/** The small controls of both players: one line straight on the page, its outer symbols in line with the bar. */
 @Composable
 internal fun ToolRow(content: @Composable RowScope.() -> Unit) =
-    Row(Modifier.fillMaxWidth().clip(SmoothShape(22.dp)).background(ink.onSurface.copy(alpha = .05f)).glassEdge(SmoothShape(22.dp))
-        .padding(horizontal = 6.dp, vertical = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, content = content)
+    Row(Modifier.layout { measurable, constraints ->
+        val over = 11.dp.roundToPx()
+        val row = measurable.measure(constraints.copy(minWidth = constraints.maxWidth + 2 * over, maxWidth = constraints.maxWidth + 2 * over))
+        layout(constraints.maxWidth, row.height) { row.place(-over, 0) }
+    }.padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically, content)
 
 @Composable
 private fun PublisherTimeline(session: PublisherSession) =
@@ -192,31 +207,45 @@ internal fun SeekRow(position: () -> Long, durationMs: Long, key: Any, seek: (Lo
 
 /** The cover above everything else, or beside it on a phone held sideways. */
 @Composable
-internal fun PlayerLayout(modifier: Modifier, stage: PlayerStage, cover: @Composable (Int) -> Unit, rest: @Composable ColumnScope.() -> Unit) {
+internal fun PlayerLayout(modifier: Modifier, stage: PlayerStage, classic: Boolean, cover: @Composable (Int) -> Unit,
+    tools: @Composable RowScope.() -> Unit, rest: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val height = maxHeight
+        // How far the transport reaches below the cover.
+        val under = if (classic) 0.dp else TransportHeight / 2
         if (maxWidth >= 620.dp && height < 430.dp) {
             Row(Modifier.widthIn(max = 920.dp).fillMaxSize().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 // As wide as the transport with a key pressed, so nothing reaches over the edge.
                 Box(Modifier.width(288.dp).padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
-                    cover((height - TransportHeight / 2 - 44.dp).value.toInt().coerceIn(120, 300))
+                    cover((height - under - 44.dp).value.toInt().coerceIn(120, 300))
                 }
                 Spacer(Modifier.width(20.dp))
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).heightIn(min = height).padding(bottom = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center, content = rest)
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                    CompositionLocalProvider(LocalLowPlayer provides true) { rest() }
+                    ToolRow(tools)
+                }
             }
         } else {
-            val side = coverSide(minOf(maxWidth, 520.dp), height)
+            // What stands below keeps its room. The cover is as large as that leaves it, so nothing slides off the screen.
+            var words by remember { mutableIntStateOf(0) }
+            var line by remember { mutableIntStateOf(0) }
+            val room = height - 18.dp - 24.dp - under - 12.dp - with(LocalDensity.current) { (words + line).toDp() }
+            val side = minOf(coverSide(minOf(maxWidth, 520.dp), height), room.value.toInt()).coerceAtLeast(150)
             Column(Modifier.widthIn(max = 520.dp).fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = height)
                 .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-                cover(side)
+                // What is left over goes above the cover, over the title and over the tools, not into one hole.
+                val spare = (room - side.dp).coerceIn(0.dp, 160.dp)
+                Box(Modifier.padding(top = spare * .25f)) { cover(side) }
                 // One group below the cover, so it can move with it. At least as tall as what the cover leaves.
-                val left = height - 18.dp - side.dp - 24.dp - TransportHeight / 2
+                val left = height - 18.dp - side.dp - 24.dp - under - spare * .25f
                 Column(Modifier.fillMaxWidth().followCover(stage).heightIn(min = left.coerceAtLeast(0.dp)),
                     Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
                     Spacer(Modifier)
-                    rest()
+                    Column(Modifier.fillMaxWidth().onSizeChanged { words = it.height },
+                        horizontalAlignment = Alignment.CenterHorizontally, content = rest)
+                    Box(Modifier.onSizeChanged { line = it.height }) { ToolRow(tools) }
                 }
             }
         }
@@ -224,15 +253,26 @@ internal fun PlayerLayout(modifier: Modifier, stage: PlayerStage, cover: @Compos
 }
 
 internal fun coverSide(width: Dp, height: Dp) =
-    minOf(width - 48.dp, height * .47f, 420.dp).value.toInt().coerceAtLeast(150)
+    minOf(width - 48.dp, height * .54f, 420.dp).value.toInt().coerceAtLeast(150)
 
-/** Two wide glass keys and a grip between them. The whole bar pulls the player down. */
+/** One grip in the middle. The whole bar pulls the player down, and a tap on the grip folds it away. */
 @Composable
-internal fun PlayerBar(handle: Modifier, stage: PlayerStage, minimize: () -> Unit, trailing: @Composable () -> Unit) {
-    Box(handle.fillMaxWidth().goneBy(stage, .9f, .78f).padding(horizontal = 16.dp, vertical = 4.dp)) {
-        GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren", size = 40.dp, width = 56.dp, onClick = minimize)
-        Box(Modifier.align(Alignment.Center).size(36.dp, 4.dp)
-            .background(ink.onSurface.copy(alpha = .22f), CircleShape))
-        Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
+internal fun PlayerBar(handle: Modifier, stage: PlayerStage, minimize: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
+    val pressed by source.collectIsPressedAsState()
+    // Bends downwards while it is touched or pulled, pointing where the player goes.
+    val bend = animateFloatAsState(if (pressed) 1f else 0f, spring(.5f, 420f), label = "grip")
+    val color = ink.onSurface.copy(alpha = .38f)
+    Box(handle.fillMaxWidth().goneBy(stage, .9f, .78f), contentAlignment = Alignment.TopCenter) {
+        Canvas(Modifier.clickable(source, null, onClickLabel = "Schließen", role = Role.Button) { Haptics.play(Buzz.Tap); minimize() }
+            .semantics { contentDescription = "Player minimieren" }.size(120.dp, 44.dp)) {
+            val wide = 21.dp.toPx()
+            val deep = (3.5.dp.toPx() + 6.dp.toPx() * bend.value.coerceAtLeast(0f) +
+                26.dp.toPx() * (1f - stage.progress).coerceIn(0f, .2f))
+            val top = center.y - deep / 2f
+            drawPath(Path().apply {
+                moveTo(center.x - wide, top); lineTo(center.x, top + deep); lineTo(center.x + wide, top)
+            }, color, style = Stroke(4.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
     }
 }

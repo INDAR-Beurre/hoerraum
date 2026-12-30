@@ -86,15 +86,20 @@ val LocalLensHeld = compositionLocalOf { false }
 
 /**
  * The body of floating glass: Material's container colour, as strong as the person set it. Painted
- * glass has to hide what scrolls under it by itself, so it stays nearly solid.
+ * glass has to hide what scrolls under it by itself, so it is solid.
  */
 @Composable
 fun glassTint(): Color = with(MaterialTheme.colorScheme) {
     // Inside a page there is nothing to look through: a plain surface, not a coloured one.
     if (LocalGlassSource.current == null) return if (LocalOnGlass.current) fillOf(surfaceContainerHigh) else if (isLightSurface()) surfaceContainerLowest else surfaceContainerHigh
     val look = LocalGlassLook.current
-    val color = if (isLightSurface()) lerp(surfaceContainerLowest, primaryContainer, .55f) else lerp(surfaceContainerHigh, primaryContainer, .45f)
-    color.copy(alpha = if (look.refracts) .16f + .80f * look.tint else .9f + .1f * look.tint)
+    barColour().copy(alpha = if (look.refracts) .16f + .80f * look.tint else 1f)
+}
+
+/** The colour of the floating bars before any of it is seen through. */
+@Composable
+internal fun barColour(): Color = with(MaterialTheme.colorScheme) {
+    if (isLightSurface()) lerp(surfaceContainerLowest, primaryContainer, .55f) else lerp(surfaceContainerHigh, primaryContainer, .45f)
 }
 
 /** True on a sheet or dialog that is glass itself. What lies on it is a lighter layer, not a second solid. */

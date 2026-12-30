@@ -16,6 +16,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import de.hoerraum.ai.deleteTranscript
 import de.hoerraum.glass.GlassLook
+import de.hoerraum.theme.CoverColours
+import de.hoerraum.theme.Wallpaper
 import de.hoerraum.ui.Buzz
 import de.hoerraum.ui.Haptics
 import java.util.UUID
@@ -240,6 +242,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         return resolveHeard(id, done(id), heard, unheard, olderIds, autoHeard, started)
     }
     fun byId(ids: Collection<String>) = ids.mapNotNull(::find)
+    suspend fun offlineBytes() = withContext(Dispatchers.IO) { offline.sumOf { store.file(it).length() } }
     suspend fun captions(ep: Episode) = withContext(Dispatchers.IO) { store.captions(ep) }
 
     fun plusPosition(page: String) = prefs.getLong("plus.time.$page", 0L)
@@ -395,10 +398,15 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             batch.filter { it.feed.isNotEmpty() }.sortedBy { it.name !in following }.forEach { show ->
                 launch {
                     try {
+                        var art = show.art
                         val entries = withContext(fetchers) {
-                            if (show.custom) readRss(show).episodes else readFeed(show)
+                            if (show.custom) readRss(show).also { art = it.show.art.ifBlank { art } }.episodes else readFeed(show)
                         }
                         if (show.custom && show !in subscriptions) return@launch
+                        if (art != show.art) {
+                            subscriptions = subscriptions.map { if (it == show) it.copy(art = art) else it }
+                            saveSubscriptions()
+                        }
                         if (entries.isEmpty()) throw java.io.IOException()
                         if (fresh.isEmpty() && episodes.none { !it.local }) {
                             episodes = mergeFeeds(episodes, entries, emptySet())
@@ -594,12 +602,40 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             .putFloat("glass.sway", value.sway).apply()
     }
 
-    var accent by mutableStateOf(prefs.getString("accent", null).orEmpty())
+    /** The full player with its keys under the bar, instead of as glass over the cover. */
+    var classicPlayer by mutableStateOf(prefs.getBoolean("player.classic", false))
         private set
 
-    fun chooseAccent(id: String) {
+    fun choosePlayer(classic: Boolean) {
+        classicPlayer = classic
+        prefs.edit().putBoolean("player.classic", classic).apply()
+    }
+
+    /** Where the colours come from: the covers, the phone, or one chosen by hand. */
+    var accent by mutableStateOf(prefs.getString("accent", null) ?: CoverColours)
+        private set
+    /** The last colour chosen by hand, for the way back to it. */
+    val ownAccent get() = prefs.getString("accent.own", null) ?: accent.takeIf { it != CoverColours && it != Wallpaper }.orEmpty()
+    /** Cover and name of what the FAZ+ player shows. */
+    var plusShow by mutableStateOf<Pair<String, String>?>(null)
+    /** The cover the whole app takes its colour from: what plays, or the first show that is followed. */
+    val colourCover: Pair<String, String> get() = if (!restored && plusShow == null) lastCover else plusShow
+        ?: current?.let { it.artwork(this) to it.show }
+        ?: shows.firstOrNull { it.name in following }?.let { it.art to it.name } ?: ("" to "")
+
+    /** The one from last time, so the app does not start in another colour while everything is read. */
+    private val lastCover = prefs.getString("colour.cover", null).orEmpty().let { it.substringBefore('\n') to it.substringAfter('\n', "") }
+
+    fun keepColour() {
+        if (restored) prefs.edit().putString("colour.cover", colourCover.let { it.first + "\n" + it.second }).apply()
+    }
+
+    fun chooseAccent(id: String, keep: Boolean = true) {
         accent = id
-        prefs.edit().putString("accent", id).apply()
+        if (!keep) return
+        prefs.edit().putString("accent", id).apply {
+            if (id != CoverColours && id != Wallpaper) putString("accent.own", id)
+        }.apply()
     }
 
     private fun item(ep: Episode): MediaItem {

@@ -1,5 +1,9 @@
 package de.hoerraum
 
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +33,23 @@ import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.*
 import de.hoerraum.theme.Wallpaper
 import de.hoerraum.theme.accents
+import de.hoerraum.theme.CoverColours
+import de.hoerraum.theme.Wallpaper
+import de.hoerraum.theme.accentColor
+import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.horizontalDrag
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
 import de.hoerraum.ui.*
 
 @Composable
@@ -37,8 +58,9 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
         Group("Darstellung") {
             Card {
                 Options(listOf("System", "Hell", "Dunkel"), lib.night, inset = 12.dp, click = lib::appearance)
-                AccentRow(lib)
+                ColourRows(lib)
             }
+            Card { PlayerChoice(lib) }
             if (Haptics.available) VibrationRows(lib)
             LinkRow("Glas", if (lib.glass.refracts) "Liquid Glass" else "Schlicht") { nav.deeper(Panel.Glass) }
         }
@@ -68,6 +90,42 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
     }
 }
 
+/** Both players as small pictures of themselves. */
+@Composable
+private fun PlayerChoice(lib: Library) {
+    Text("Player", Modifier.padding(start = 16.dp, top = 12.dp), style = type.titleSmall)
+    Row(Modifier.fillMaxWidth().padding(12.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(false to "Glas", true to "Klassisch").forEach { (classic, name) ->
+            val chosen = lib.classicPlayer == classic
+            val shape = SmoothShape(18.dp)
+            val ground by animateColorAsState(if (chosen) ink.primaryContainer else ink.onSurface.copy(alpha = .05f), label = "Player")
+            val line = if (chosen) ink.onPrimaryContainer else ink.onSurfaceVariant
+            val key = if (chosen) ink.primary else ink.onSurfaceVariant
+            Column(Modifier.weight(1f).clip(shape).background(ground).glassEdge(shape)
+                .selectable(chosen, role = Role.RadioButton) { Haptics.play(Buzz.On); lib.choosePlayer(classic) }
+                .padding(top = 14.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Canvas(Modifier.size(76.dp, 104.dp)) {
+                    fun bar(x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f, color: Color = line, round: Float = h / 2) =
+                        drawRoundRect(color, Offset(x.dp.toPx(), y.dp.toPx()), Size(w.dp.toPx(), h.dp.toPx()), CornerRadius(round.dp.toPx()), alpha = alpha)
+                    if (classic) {
+                        bar(12f, 0f, 52f, 48f, .3f, round = 10f)
+                        bar(4f, 56f, 44f, 5f, .8f)
+                        bar(4f, 70f, 68f, 3f, .3f); bar(4f, 70f, 24f, 3f, color = key)
+                        bar(4f, 82f, 16f, 18f, .45f); bar(23f, 82f, 30f, 18f, color = key, round = 7f); bar(56f, 82f, 16f, 18f, .45f)
+                    } else {
+                        bar(6f, 0f, 64f, 60f, .3f, round = 12f)
+                        bar(10f, 50f, 13f, 19f, color = ground.copy(alpha = 1f)); bar(53f, 50f, 13f, 19f, color = ground.copy(alpha = 1f))
+                        bar(10f, 50f, 13f, 19f, .55f); bar(26f, 50f, 24f, 19f, color = key, round = 7f); bar(53f, 50f, 13f, 19f, .55f)
+                        bar(4f, 80f, 44f, 5f, .8f)
+                        bar(4f, 96f, 68f, 3f, .3f); bar(4f, 96f, 24f, 3f, color = key)
+                    }
+                }
+                Text(name, Modifier.padding(top = 10.dp), style = type.labelLarge, color = line)
+            }
+        }
+    }
+}
+
 /** The strength is only offered where the motor can play it. */
 @Composable
 private fun VibrationRows(lib: Library) {
@@ -78,28 +136,86 @@ private fun VibrationRows(lib: Library) {
     }
 }
 
+/** Three sources of colour. The palette belongs to the last one and is only there with it. */
 @Composable
-private fun AccentRow(lib: Library) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 6.dp)) {
-        accents.forEach { (id, color) ->
-            val on = lib.accent == id
-            val name = when (id) {
-                "" -> "Violett"; Wallpaper -> "Farben des Hintergrundbilds"; "blue" -> "Blau"; "teal" -> "Petrol"
-                "green" -> "Grün"; "amber" -> "Gelb"; "coral" -> "Koralle"; else -> "Pink"
+private fun ColourRows(lib: Library) {
+    val sources = listOfNotNull(CoverColours to "Cover", (Wallpaper to "Telefon").takeIf { Build.VERSION.SDK_INT >= 31 }, "" to "Eigene")
+    val chosen = sources.indexOfFirst { it.first == lib.accent }.let { if (it < 0) sources.lastIndex else it }
+    Text("Farben", Modifier.padding(start = 16.dp, top = 6.dp), style = type.titleSmall)
+    Options(sources.map { it.second }, chosen, inset = 12.dp) { lib.chooseAccent(sources[it].first.ifEmpty { lib.ownAccent }) }
+    AnimatedVisibility(chosen == sources.lastIndex) {
+        Column {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                accents.filter { it.first != Wallpaper }.forEach { (id, color) -> Swatch(names[id] ?: id, color, lib.accent == id) { lib.chooseAccent(id) } }
             }
-            Box(Modifier.weight(1f).height(48.dp).selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { Haptics.play(Buzz.Tap); lib.chooseAccent(id) }
-                .semantics { contentDescription = name }.wrapContentSize().size(36.dp)
-                .border(2.dp, if (on) ink.onSurface else Color.Transparent, CircleShape).padding(5.dp), contentAlignment = Alignment.Center) {
-                if (id == Wallpaper) {
-                    val parts = listOf(ink.primary, ink.primaryContainer, ink.tertiary)
-                    Canvas(Modifier.fillMaxSize()) {
-                        parts.forEachIndexed { i, part -> drawArc(part, -90f + i * 120f, 120f, true) }
-                    }
-                } else Box(Modifier.fillMaxSize().background(color, CircleShape))
-            }
+            HueSlider(lib)
         }
     }
 }
+
+private val names = mapOf("" to "Violett", "blue" to "Blau", "teal" to "Petrol", "green" to "Grün", "amber" to "Gelb", "coral" to "Koralle", "pink" to "Pink")
+
+@Composable
+private fun RowScope.Swatch(name: String, color: Color, on: Boolean, click: () -> Unit) {
+    Box(Modifier.weight(1f).height(48.dp).selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { Haptics.play(Buzz.Tap); click() }
+        .semantics { contentDescription = name }.wrapContentSize().size(36.dp)
+        .border(2.dp, if (on) ink.onSurface else Color.Transparent, CircleShape).padding(5.dp)) {
+        Box(Modifier.fillMaxSize().background(color, CircleShape))
+    }
+}
+
+/** Any other colour. The whole app follows the finger; the choice is kept when it lifts. */
+@Composable
+private fun HueSlider(lib: Library) {
+    val now = accentColor(lib.accent) ?: accents.first().second
+    var hue by remember { mutableFloatStateOf(hueOf(now)) }
+    var held by remember { mutableStateOf(false) }
+    LaunchedEffect(now) { if (!held) hue = hueOf(now) }
+    fun id(at: Float) = "#%06X".format(Color.hsv(at, .74f, .84f).toArgb() and 0xFFFFFF)
+    fun move(x: Float, width: Int) {
+        val next = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f) * 359f
+        if ((next / 15f).toInt() != (hue / 15f).toInt()) Haptics.play(Buzz.Detent)
+        hue = next
+        lib.chooseAccent(id(next), keep = false)
+    }
+    val rainbow = remember { Brush.horizontalGradient(List(13) { Color.hsv((it * 30f).coerceAtMost(359f), .74f, .84f) }) }
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(44.dp)
+        .semantics {
+            contentDescription = "Farbton"
+            progressBarRangeInfo = ProgressBarRangeInfo(hue, 0f..359f)
+            setProgress { hue = it.coerceIn(0f, 359f); lib.chooseAccent(id(hue)); true }
+        }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                val down = awaitFirstDown()
+                // A swipe up or down over it is the sheet being scrolled.
+                val start = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() }
+                if (start == null) {
+                    if (currentEvent.changes.none { it.pressed || it.isConsumed }) { move(down.position.x, size.width); lib.chooseAccent(id(hue)) }
+                    return@awaitEachGesture
+                }
+                held = true
+                Haptics.play(Buzz.Grab)
+                move(start.position.x, size.width)
+                horizontalDrag(start.id) { move(it.position.x, size.width); it.consume() }
+                held = false
+                Haptics.play(Buzz.Drop)
+                lib.chooseAccent(id(hue))
+            }
+        }, contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth().height(26.dp).background(rainbow, CircleShape))
+        val grown = animateFloatAsState(if (held) 1.2f else 1f, spring(.6f, 500f), label = "Farbton")
+        Canvas(Modifier.fillMaxSize()) {
+            val r = 15.dp.toPx() * grown.value
+            val at = Offset((hue / 359f * size.width).coerceIn(15.dp.toPx(), size.width - 15.dp.toPx()), center.y)
+            drawCircle(Color.Black.copy(alpha = .16f), r + 1.5.dp.toPx(), at + Offset(0f, 1.dp.toPx()))
+            drawCircle(Color.White, r, at)
+            drawCircle(Color.hsv(hue, .74f, .84f), r - 4.dp.toPx(), at)
+        }
+    }
+}
+
+private fun hueOf(color: Color): Float = FloatArray(3).also { android.graphics.Color.colorToHSV(color.toArgb(), it) }[0].coerceIn(0f, 359f)
 
 /** A scrap of page under a real bar: every slider shows its effect at once. */
 @Composable

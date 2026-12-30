@@ -4,6 +4,13 @@ import de.hoerraum.ui.QuietButton
 import de.hoerraum.ui.GlassDialog
 import androidx.compose.animation.*
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.animation.core.spring
@@ -233,6 +240,8 @@ fun Hoerraum(library: Library) {
         askForNews()
     }
     val session = nav.publisher
+    // The colours follow whatever is heard, the web player included.
+    LaunchedEffect(session?.episode) { library.plusShow = session?.episode?.let { it.art to it.show } }
     LaunchedEffect(library.playing, session) {
         if (session != null) {
             if (session.minimized && library.playing) nav.publisher = null else library.pause()
@@ -345,29 +354,31 @@ fun Hoerraum(library: Library) {
                     }
                 }
                 PushPage(one, nav.show.takeIf { it.isNotEmpty() && it != "*" }, true, nav::closeShow) {
-                    Pushed(railSpace) {
-                        CompositionLocalProvider(LocalPageActive provides { !covered.value }) { ShowsPage(library, nav, pad, it) }
+                    CoverPage(library.showArt(it), it) {
+                        Pushed(railSpace) {
+                            CompositionLocalProvider(LocalPageActive provides { !covered.value }) { ShowsPage(library, nav, pad, it) }
+                        }
                     }
                 }
                 // Just enough to keep the bars apart from the text that passes under them.
-                ScrollFade(bg, Modifier.fillMaxWidth().statusBarsPadding().height(10.dp))
+                ScrollFade(bg, Modifier.graphicsLayer { alpha = 1f - one.progress.coerceIn(0f, 1f) }.fillMaxWidth().statusBarsPadding().height(10.dp))
                 // With a mini player the list ends behind it, so no half line is left over between the two bars.
                 val under = with(density) { bars.toDp() } - MiniHeight
                 Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    ScrollFade(bg.copy(alpha = if (mini) .97f else .88f), Modifier.fillMaxWidth()
+                    ScrollFade(bg.copy(alpha = if (mini) 1f else .88f), Modifier.fillMaxWidth()
                         .height(if (mini) MiniHeight else (under + MiniHeight) * .8f), fromTop = false)
-                    if (mini) Box(Modifier.fillMaxWidth().height(under.coerceAtLeast(0.dp)).background(bg.copy(alpha = .97f)))
+                    if (mini) Box(Modifier.fillMaxWidth().height(under.coerceAtLeast(0.dp)).background(bg))
                 }
             }
             CompositionLocalProvider(LocalGlassSource provides source) {
                 Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { bars = it.height }.navigationBarsPadding()
                     .padding(start = railSpace, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     if (session != null && session.compact) {
-                        PublisherMiniPlayer(session, Modifier.playerDock(plusStage, !session.preparing) {
+                        PublisherMiniPlayer(session, plusStage, Modifier.playerDock(plusStage, !session.preparing) {
                             session.showControls = true
                         }) { nav.publisher = null }
                     } else current?.let {
-                        MiniPlayer(library, nav, it, Modifier.miniPlayer().playerDock(stage) { nav.player = true })
+                        MiniPlayer(library, nav, it, stage, Modifier.miniPlayer().playerDock(stage) { nav.player = true })
                     }
                     if (!wide) {
                         Spacer(Modifier.height(8.dp))
@@ -454,6 +465,33 @@ fun Hoerraum(library: Library) {
 
 private val MiniHeight = 64.dp
 
+/** A page that wears the colours of the cover at [url], from under the status bar to the end. */
+@Composable
+private fun CoverPage(url: String, name: String, content: @Composable () -> Unit) {
+    val wash = rememberCoverWash(url, name)
+    val ground = ink.background
+    val page = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val paint: DrawScope.(LayoutCoordinates?) -> Unit = remember(wash, ground) { { part ->
+        val all = page[0]?.takeIf { it.isAttached }
+        if (all == null) drawRect(ground) else {
+            val at = if (part?.isAttached == true) all.localPositionOf(part, androidx.compose.ui.geometry.Offset.Zero) else androidx.compose.ui.geometry.Offset.Zero
+            translate(-at.x, -at.y) { drawWash(wash, ground, Size(all.size.width.toFloat(), all.size.height.toFloat())) }
+        }
+    } }
+    CoverTheme(url, name) {
+        Box(Modifier.fillMaxSize().onGloballyPositioned { page[0] = it }.drawBehind { drawWash(wash, ground, size) }) {
+            CompositionLocalProvider(LocalPageGround provides paint, content = content)
+            // The list ends softly under the status bar, on the same colours.
+            val edge = remember { arrayOfNulls<LayoutCoordinates>(1) }
+            Box(Modifier.statusBarsPadding().fillMaxWidth().height(10.dp).onGloballyPositioned { edge[0] = it }
+                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.drawBehind {
+                    paint(edge[0])
+                    drawRect(Brush.verticalGradient(listOf(Color.Black, Color.Transparent)), blendMode = BlendMode.DstIn)
+                })
+        }
+    }
+}
+
 /** The room of a page that lies over the tabs, under the status bar and beside a side rail. */
 @Composable
 private fun Pushed(railSpace: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) =
@@ -474,7 +512,7 @@ private fun MiniKey(icon: androidx.compose.ui.graphics.vector.ImageVector) =
 internal fun Modifier.miniPlayer() = padding(horizontal = 16.dp).widthIn(max = 548.dp).fillMaxWidth()
 
 @Composable
-private fun MiniPlayer(lib: Library, nav: Pages, episode: Episode, modifier: Modifier) {
+private fun MiniPlayer(lib: Library, nav: Pages, episode: Episode, stage: PlayerStage, modifier: Modifier) {
     val shape = RoundedCornerShape(32.dp)
     val line = ink.primary
     // The glass stays where it is. Only what is written on it changes with the episode.
@@ -491,7 +529,7 @@ private fun MiniPlayer(lib: Library, nav: Pages, episode: Episode, modifier: Mod
             drawLine(line, Offset(from, y), Offset(from + width * (lib.position.toFloat() / total).coerceIn(0f, 1f), y),
                 2.dp.toPx(), StrokeCap.Round)
         }
-        .padding(start = 11.dp, end = 6.dp).heightIn(min = MiniHeight),
+        .handedOver(stage).padding(start = 11.dp, end = 6.dp).heightIn(min = MiniHeight),
         verticalAlignment = Alignment.CenterVertically) {
         AnimatedContent(episode, Modifier.weight(1f), transitionSpec = {
             (slideInVertically { height -> height / 2 } + fadeIn(tween(180))) togetherWith

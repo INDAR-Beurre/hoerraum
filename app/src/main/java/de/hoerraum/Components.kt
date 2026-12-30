@@ -1,5 +1,7 @@
 package de.hoerraum
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.platform.LocalFocusManager
@@ -114,17 +116,31 @@ fun Wave(color: Color, modifier: Modifier, playing: Boolean = false) {
     }
 }
 
+/** "Lage der Nation" becomes LN: the first and the last word that carry a capital or a digit. */
+internal fun initials(name: String): String {
+    val words = name.split(' ', '-', '–', ':', '&', '|', '/').filter { it.isNotEmpty() && it[0].isLetterOrDigit() }
+    val strong = words.filter { it[0].isUpperCase() || it[0].isDigit() }.ifEmpty { words }
+    return listOfNotNull(strong.firstOrNull(), strong.drop(1).lastOrNull()).joinToString("") { it.take(1).uppercase() }
+}
+
 @Composable
 fun Artwork(url: String, description: String, side: Int, radius: Int = 16, modifier: Modifier = Modifier) {
     // At thumbnail size nobody sees the finer curve, but a list pays for clipping it on every frame.
     val shape = if (side <= 64) androidx.compose.foundation.shape.RoundedCornerShape(radius.dp) else SmoothShape(radius.dp)
-    Box(modifier.size(side.dp).clip(shape).background(ink.primaryContainer)
+    // A show without a picture, or with one that does not load, stands there with its letters in its own colour.
+    var failed by remember(url) { mutableStateOf(url.isBlank()) }
+    val named = if (failed && description.isNotBlank() && LocalCoverColours.current)
+        CoverSeeds.of(nameSeed(description).toArgb(), !de.hoerraum.glass.isLightSurface()) else ink
+    Box(modifier.size(side.dp).clip(shape).background(named.primaryContainer)
         .rim(1.dp, ink.onSurface.copy(alpha = .085f), shape), contentAlignment = Alignment.Center) {
         // Gone once there is a cover, or it would show through while a page fades.
         var covered by remember(url) { mutableStateOf(false) }
-        if (!covered) Wave(ink.primary, Modifier.fillMaxSize(.46f))
+        if (failed && description.isNotBlank()) Text(initials(description), Modifier.clearAndSetSemantics { }, color = named.primary,
+            fontSize = with(androidx.compose.ui.platform.LocalDensity.current) { (side * .4f).dp.toSp() }, maxLines = 1, softWrap = false,
+            style = type.titleLarge, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+        else if (!covered) Wave(ink.primary, Modifier.fillMaxSize(.46f))
         if (url.isNotBlank()) AsyncImage(url, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
-            onSuccess = { covered = true })
+            onSuccess = { covered = true; failed = false }, onError = { failed = true })
     }
 }
 
@@ -193,9 +209,11 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
     val response = rememberAcknowledgement(active)
     Box(contentAlignment = Alignment.Center) {
         Box(Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX }) {
-            SoftIconButton(if (ep.audio.isEmpty()) Icons.Rounded.Headphones else if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                if (ep.audio.isEmpty()) "In Hörraum öffnen" else if (active) "Pausieren" else "Abspielen",
-                style = if (current) SoftButtonStyle.Primary else SoftButtonStyle.Tonal, size = 42.dp, onClick = onClick)
+            CoverTheme(ep.artwork(lib), ep.show) {
+                SoftIconButton(if (ep.audio.isEmpty()) Icons.Rounded.Headphones else if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    if (ep.audio.isEmpty()) "In Hörraum öffnen" else if (active) "Pausieren" else "Abspielen",
+                    style = if (current) SoftButtonStyle.Primary else SoftButtonStyle.Tonal, size = 42.dp, onClick = onClick)
+            }
         }
         if (active && lib.buffering) CircularProgressIndicator(Modifier.size(42.dp), strokeWidth = 2.dp)
     }

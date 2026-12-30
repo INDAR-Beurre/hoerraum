@@ -130,7 +130,13 @@ class PlaybackService : MediaSessionService(), Player.Listener {
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession = session
 
+    /** When the running stretch of listening was last counted, or 0 while nothing plays. */
+    private var heardAt = 0L
+
     private fun checkpoint() {
+        val now = SystemClock.elapsedRealtime()
+        if (heardAt > 0) ListeningWeek.add(this, now - heardAt)
+        heardAt = if (player.isPlaying) now else 0L
         val id = player.currentMediaItem?.mediaId ?: return
         val ended = player.playbackState == Player.STATE_ENDED
         archive.prefs.edit().putLong("time.$id", if (ended) 0 else player.currentPosition)

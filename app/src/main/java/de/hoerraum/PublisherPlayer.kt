@@ -179,12 +179,12 @@ internal fun RowScope.PublisherWords(session: PublisherSession, ep: PublisherEpi
 }
 
 @Composable
-internal fun PublisherMiniPlayer(session: PublisherSession, dock: Modifier, close: () -> Unit) {
+internal fun PublisherMiniPlayer(session: PublisherSession, stage: PlayerStage, dock: Modifier, close: () -> Unit) {
     val ep = session.episode ?: return
     Row(Modifier.miniPlayer().then(dock).liquidTug(maxX = 10.dp, maxY = 6.dp)
         .liquidGlass(32.dp, glassTint()).clip(RoundedCornerShape(32.dp))
         .clickable(enabled = !session.preparing) { Haptics.play(Buzz.Tap); session.showControls = true }
-        .padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
+        .handedOver(stage).padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Artwork(ep.art, ep.show, 42, 15)
         PublisherWords(session, ep)
@@ -290,6 +290,7 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
         var waiting = 0
         var clicks = 0
         var lastSaved = 0L
+        var heardAt = 0L
         var resumeChecked = false
         var seekAttempts = 0
         // The article may already be interactive while secondary resources are loading.
@@ -327,6 +328,9 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
             session.positionMs = state.optLong("position").coerceAtLeast(0L)
             session.durationMs = duration
             session.playing = playing
+            val now = android.os.SystemClock.elapsedRealtime()
+            if (playing && heardAt > 0) ListeningWeek.add(view.context.applicationContext, now - heardAt)
+            heardAt = if (playing) now else 0L
             if (playing) session.started = true
             val sought = state.optBoolean("sought")
             if (seek != null && (sought || ++seekAttempts >= 4)) {

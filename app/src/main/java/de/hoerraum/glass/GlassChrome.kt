@@ -16,9 +16,15 @@ import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 
 /** True inside [GlassChrome] while it floats: the page's own title row then leaves its buttons out. */
 val LocalFloatingChrome = compositionLocalOf { false }
+
+/** What lies under the whole page if it is not plain: the glass has to see it too. */
+val LocalPageGround = compositionLocalOf<(DrawScope.(LayoutCoordinates?) -> Unit)?> { null }
 
 /**
  * A page whose buttons float over it as liquid glass and stay at hand while the list runs on beneath
@@ -30,16 +36,19 @@ fun GlassChrome(actions: List<ToolbarAction>, back: (() -> Unit)? = null, conten
     val floats = LocalGlassLook.current.refracts
     val page = remember { GlassSource() }
     val ground = MaterialTheme.colorScheme.background
+    val under = LocalPageGround.current
+    val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().then(if (floats) Modifier.glassSource(page) { drawRect(ground) } else Modifier)) {
+        Box(Modifier.fillMaxSize().then(if (floats) Modifier.onGloballyPositioned { place[0] = it }
+            .glassSource(page) { if (under != null) under(place[0]) else drawRect(ground) } else Modifier)) {
             CompositionLocalProvider(LocalFloatingChrome provides floats, content = content)
         }
         if (floats) CompositionLocalProvider(LocalGlassSource provides page) {
             // Drawn last, but read out first, as the buttons stand at the top of the page.
-            val place = Modifier.padding(start = 14.dp, end = 20.dp, top = 6.dp).semantics { isTraversalGroup = true; traversalIndex = -1f }
+            val spot = Modifier.padding(start = 14.dp, end = 20.dp, top = 6.dp).semantics { isTraversalGroup = true; traversalIndex = -1f }
             if (back != null) LiquidToolbar(listOf(ToolbarAction(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", onClick = back)),
-                Modifier.align(Alignment.TopStart).then(place))
-            if (actions.isNotEmpty()) LiquidToolbar(actions, Modifier.align(Alignment.TopEnd).then(place))
+                Modifier.align(Alignment.TopStart).then(spot))
+            if (actions.isNotEmpty()) LiquidToolbar(actions, Modifier.align(Alignment.TopEnd).then(spot))
         }
     }
 }

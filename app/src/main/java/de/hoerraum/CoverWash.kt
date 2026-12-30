@@ -7,6 +7,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -68,14 +69,18 @@ private val washes = object : LinkedHashMap<String, ImageBitmap>(16, .75f, true)
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>) = size > 24
 }
 
+/** The field of the cover at [url]. Where covers give no colour, or there is none, it is one even field instead. */
 @Composable
-internal fun rememberCoverWash(url: String): CoverWash {
+internal fun rememberCoverWash(url: String, name: String): CoverWash {
+    val covers = LocalCoverColours.current
     val light = de.hoerraum.glass.isLightSurface()
     val context = LocalContext.current
     val wash = remember { CoverWash() }
-    LaunchedEffect(url, light) {
+    val even = if (!covers) ink.primaryContainer else CoverSeeds.scheme(context, "", name, !light)?.primaryContainer ?: ink.primaryContainer
+    LaunchedEffect(url, light, covers, even) {
+        fun plain() = IntArray(4) { even.toArgb() }.let { Bitmap.createBitmap(it, 2, 2, Bitmap.Config.ARGB_8888).asImageBitmap() }
         val key = "$light $url"
-        val image = washes[key] ?: if (url.isBlank()) null else {
+        val image = if (!covers || url.isBlank()) plain() else washes[key] ?: run {
             // Kept out of the memory cache, where it would take the place of the real cover.
             val result = SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url)
                 .size(64).allowHardware(false).memoryCachePolicy(CachePolicy.DISABLED).build())
@@ -86,7 +91,7 @@ internal fun rememberCoverWash(url: String): CoverWash {
                     small.getPixels(pixels, 0, WashSide, 0, 0, WashSide, WashSide)
                     Bitmap.createBitmap(washPixels(pixels, light), WashSide, WashSide, Bitmap.Config.ARGB_8888).asImageBitmap()
                 }
-            }?.also { washes[key] = it }
+            }?.also { washes[key] = it } ?: plain()
         }
         if (image === wash.now) return@LaunchedEffect
         wash.old = wash.now

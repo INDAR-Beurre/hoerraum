@@ -66,7 +66,8 @@ class MainActivity : ComponentActivity() {
                 // Shows for a moment when the window turns or resizes, which no longer starts the activity anew.
                 window.setBackgroundDrawable(ColorDrawable(if (dark) 0xFF141218.toInt() else 0xFFFDF7FF.toInt()))
             }
-            HoerraumTheme(dark, library.accent) {
+            LaunchedEffect(library.restored, library.colourCover) { library.keepColour() }
+            HoerraumTheme(dark, library.accent, library.colourCover) {
                 // Building the glass shader would hold up the very first frame, so the bars start out painted.
                 var settled by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { delay(450); settled = true }
