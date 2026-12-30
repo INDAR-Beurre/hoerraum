@@ -16,4 +16,4 @@ Android 13 emulator · 720 × 1600 · public app views
 
 The captures show public views without an account. The login state, saved listening data and playback position stay on the device.
 
-[Website](https://indar-beurre.github.io/hoerraum/) · [Verification](../verification.md) · [Project](../../README.md)
+[Website](https://xbeurre.github.io/hoerraum/) · [Verification](../verification.md) · [Project](../../README.md)

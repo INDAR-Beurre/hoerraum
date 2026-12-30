@@ -2,10 +2,10 @@
 
 Kostenlose Android-App für F.A.Z.-Podcasts, FAZ+ und eigene RSS-Feeds. Ohne eigenes Konto und ohne eigenen Server.
 
-<a href="https://indar-beurre.github.io/hoerraum/#film-ton"><img src="docs/hoerraum-showcase.webp" alt="Hörraum in 30 seconds: the home page, the glass player, the seek bar, a colour for every show, Voice Boost and the library" width="100%"></a>
-<p align="center"><a href="https://indar-beurre.github.io/hoerraum/#film-ton">▶ Mit Ton ansehen · Watch with sound</a></p>
+<a href="https://xbeurre.github.io/hoerraum/#film-ton"><img src="docs/hoerraum-showcase.webp" alt="Hörraum in 30 seconds: the home page, the glass player, the seek bar, a colour for every show, Voice Boost and the library" width="100%"></a>
+<p align="center"><a href="https://xbeurre.github.io/hoerraum/#film-ton">▶ Mit Ton ansehen · Watch with sound</a></p>
 
-**[APK herunterladen](https://github.com/INDAR-Beurre/hoerraum/releases/latest)** · Android 8 oder neuer
+**[APK herunterladen](https://github.com/xBeurre/hoerraum/releases/latest)** · Android 8 oder neuer
 
 - Neue Folgen auf einen Blick, einzeln oder alle zusammen zum Offline-Hören
 - Shownotes und Transkripte zum Mitlesen, soweit die Sendung sie anbietet
@@ -13,13 +13,13 @@ Kostenlose Android-App für F.A.Z.-Podcasts, FAZ+ und eigene RSS-Feeds. Ohne eig
 - FAZ+ mit deinem bestehenden Abo, direkt über FAZ.NET
 - Abos, Downloads und Verlauf bleiben auf deinem Gerät
 
-Hörraum ist ein unabhängiges Projekt ohne Verbindung zur F.A.Z. Fehler und Wünsche gern als [Issue](https://github.com/INDAR-Beurre/hoerraum/issues).
+Hörraum ist ein unabhängiges Projekt ohne Verbindung zur F.A.Z. Fehler und Wünsche gern als [Issue](https://github.com/xBeurre/hoerraum/issues).
 
 ---
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, an adjustable liquid glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.5 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.5) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://xbeurre.github.io/hoerraum/)** · [Hörraum 2.5 release](https://github.com/xBeurre/hoerraum/releases/tag/v2.5) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
