@@ -2,14 +2,14 @@
 
 Static German landing page for Hörraum, published with GitHub Pages at <https://indar-beurre.github.io/hoerraum/>.
 
-The page presents the current release, real Android captures, the player tools and the integrated FAZ+ sign-in flow. It uses Plus Jakarta Sans, the typeface of the app, public show artwork and the app's public screenshots. Version 1.7.1 adds one-step downloads from Heute, complete cleanup when a download is removed, Voice Boost and formatted Shownotes. The site leads with real captures from the app.
+The page presents the current release, real Android captures, the player tools and the integrated FAZ+ sign-in flow. It uses Plus Jakarta Sans, the typeface of the app, public show artwork and the app's public screenshots. Version 2.0 brings adjustable liquid glass, a player that grows out of the mini player, touch vibration and eight accent colours. The site leads with real captures from the app.
 
 The site has no framework, analytics, cookies or remote scripts. It loads its font, styles and images from this repository.
 
 - index.html contains the page and release details.
 - styles.css contains the responsive layout and reduced-motion rules.
 - app.js handles the hero scroll movement, the pinned feature images on wide screens and checksum copying.
-- assets/images contains the 1.7.1 screenshots, the detail crops used in the feature section and the social card.
+- assets/images contains the 2.0 screenshots, the detail crops used in the feature section and the social card.
 
 Preview the page by opening index.html in a browser. No build step is required.
 
