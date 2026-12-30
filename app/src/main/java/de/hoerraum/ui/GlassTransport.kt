@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -79,6 +78,12 @@ internal fun GlassTransport(playing: Boolean, buffering: Boolean, canSkip: Boole
     val scheme = MaterialTheme.colorScheme
     val sources = remember { List(3) { MutableInteractionSource() } }
     val presses = sources.map { rememberGlassPress(it) }
+    // The keys give under the finger, and click when they are let go.
+    LaunchedEffect(sources) {
+        for (source in sources) launch {
+            source.interactions.collect { if (it is androidx.compose.foundation.interaction.PressInteraction.Press) Haptics.play(Buzz.Press) }
+        }
+    }
     // Starting and stopping draws the skip buttons in for a moment and lets them spring out again.
     val out = remember { Animatable(if (canSkip) 1f else 0f, .0005f) }
     var last by remember { mutableStateOf(playing) }
@@ -118,11 +123,10 @@ internal fun GlassTransport(playing: Boolean, buffering: Boolean, canSkip: Boole
                 lerp(corner, pressed, presses[i].squished), if (i == 1) playTint else sideTint, merge)
         }
     }) {
-        val view = LocalView.current
         @Composable
         fun Key(index: Int, start: Dp, width: Dp, enabled: Boolean, label: String, click: () -> Unit, content: @Composable () -> Unit) {
             Box(Modifier.offset(x = start).width(width).fillMaxHeight()
-                .clickable(sources[index], null, enabled, onClickLabel = label, role = Role.Button) { view.tactile(); click() }
+                .clickable(sources[index], null, enabled, onClickLabel = label, role = Role.Button) { Haptics.play(if (index != 1) Buzz.Tap else if (playing) Buzz.Pause else Buzz.Play); click() }
                 .graphicsLayer {
                     val at = shape()
                     val home = start.toPx() + size.width / 2f

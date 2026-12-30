@@ -35,6 +35,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.liquidTouch
+import de.hoerraum.glass.LocalGlassLook
+import de.hoerraum.glass.isLightSurface
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 
 /**
  * A rectangle whose corners ease into its sides (a squircle). A plain rounded corner jumps from
@@ -70,15 +75,33 @@ data class SmoothShape(private val radius: Dp, private val bottom: Dp = radius) 
  * A line along the inside of a clipped [shape], over its content. A regular border draws a free shape
  * into a picture of its own first; here the clip cuts off the outer half.
  */
-fun Modifier.rim(width: Dp, color: Color, shape: Shape): Modifier = drawWithCache {
+fun Modifier.rim(width: Dp, color: Color, shape: Shape): Modifier = rim(width, SolidColor(color), shape)
+
+fun Modifier.rim(width: Dp, brush: Brush, shape: Shape): Modifier = drawWithCache {
     val outline = shape.createOutline(size, layoutDirection, this)
     val stroke = Stroke(width.toPx() * 2f)
-    onDrawWithContent { drawContent(); drawOutline(outline, color, style = stroke) }
+    onDrawWithContent { drawContent(); drawOutline(outline, brush, style = stroke) }
 }
 
 /** The one line that draws every solid surface apart from the page. */
 @Composable
-fun softBorder(): BorderStroke = BorderStroke(1.dp, softLine())
+fun softBorder(): BorderStroke = if (LocalGlassLook.current.refracts) BorderStroke(1.dp, glassLine()) else BorderStroke(1.dp, softLine())
+
+/** Light along the upper left and lower right edge, as the shader puts it on real glass. */
+@Composable
+private fun glassLine(): Brush {
+    val light = isLightSurface()
+    val line = MaterialTheme.colorScheme.outlineVariant
+    return remember(light, line) {
+        val bright = Color.White.copy(alpha = if (light) .95f else .30f)
+        val quiet = if (light) line.copy(alpha = .55f) else Color.White.copy(alpha = .07f)
+        Brush.linearGradient(0f to bright, .32f to quiet, .68f to quiet, 1f to bright.copy(alpha = bright.alpha * .65f))
+    }
+}
+
+/** The lit edge of a pane of glass, for blocks that lie on the page. Nothing without real glass. */
+@Composable
+fun Modifier.glassEdge(shape: Shape): Modifier = if (LocalGlassLook.current.refracts) rim(1.dp, glassLine(), shape) else this
 
 @Composable
 private fun softLine() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
@@ -95,13 +118,13 @@ fun SoftCard(
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val line = softLine()
+    val line = if (LocalGlassLook.current.refracts) glassLine() else SolidColor(softLine())
     val body: @Composable () -> Unit = { Column(Modifier.rim(1.dp, line, shape), content = content) }
     if (onClick == null) {
         Surface(modifier = modifier, shape = shape, color = color, content = body)
     } else {
         Surface(
-            onClick = onClick,
+            onClick = Haptics.with(action = onClick),
             modifier = modifier.liquidTouch(shape, pull = false),
             shape = shape,
             color = color,

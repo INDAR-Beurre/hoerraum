@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Job
@@ -56,7 +55,6 @@ fun SwipeRow(
     var passed by remember(key) { mutableStateOf(false) }
     var settling by remember(key) { mutableStateOf<Job?>(null) }
     val scope = rememberCoroutineScope()
-    val view = LocalView.current
     val startVisual by rememberUpdatedState(start)
     val endVisual by rememberUpdatedState(end)
     val startAction by rememberUpdatedState(onStart)
@@ -112,7 +110,7 @@ fun SwipeRow(
                 val now = abs(offset) >= threshold
                 if (now != passed) {
                     passed = now
-                    if (now) view.tactile()
+                    Haptics.play(if (now) Buzz.Tap else Buzz.Detent)
                 }
             }
         )

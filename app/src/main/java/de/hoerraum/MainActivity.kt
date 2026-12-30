@@ -7,6 +7,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -24,6 +25,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import de.hoerraum.glass.LocalGlassLook
 import de.hoerraum.theme.HoerraumTheme
+import de.hoerraum.ui.Haptics
+import androidx.compose.ui.platform.LocalHapticFeedback
 
 class MainActivity : ComponentActivity() {
     private val library by viewModels<Library>()
@@ -67,11 +70,18 @@ class MainActivity : ComponentActivity() {
                 // Building the glass shader would hold up the very first frame, so the bars start out painted.
                 var settled by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { delay(450); settled = true }
-                CompositionLocalProvider(LocalGlassLook provides
+                CompositionLocalProvider(LocalHapticFeedback provides Haptics.feedback, LocalGlassLook provides
                     if (settled) library.glass else library.glass.copy(liquid = false)) {
                     Surface(color = MaterialTheme.colorScheme.background) { Hoerraum(library) }
                 }
             }
+        }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) Touch.down = true
+        return try { super.dispatchTouchEvent(event) } finally {
+            if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) Touch.down = false
         }
     }
 

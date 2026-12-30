@@ -1,5 +1,8 @@
 package de.hoerraum.ai
 
+import de.hoerraum.ui.QuietIcon
+import de.hoerraum.ui.QuietButton
+import de.hoerraum.ui.GlassDialog
 import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -23,16 +26,15 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -88,7 +90,7 @@ fun Transcription(audio: Uri, id: String, positionMs: Long, seek: (Long) -> Unit
                 }
                 if (cues.isNotEmpty()) {
                     Export(cues)
-                    IconButton(onClick = { confirmDelete = true }) {
+                    QuietIcon(onClick = { confirmDelete = true }) {
                         Icon(Icons.Rounded.DeleteOutline, "Transkript löschen")
                     }
                 }
@@ -103,7 +105,7 @@ fun Transcription(audio: Uri, id: String, positionMs: Long, seek: (Long) -> Unit
                         "Du kannst diese Ansicht schließen. Lass die App bis zum Abschluss geöffnet.",
                         style = MaterialTheme.typography.bodySmall,
                     )
-                    TextButton(onClick = { SpeechJob.cancel(id) }) { Text("Abbrechen") }
+                    QuietButton(onClick = { SpeechJob.cancel(id) }) { Text("Abbrechen") }
                 }
                 entries == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 cues.isNotEmpty() -> TranscriptList(cues, positionMs, seek)
@@ -129,12 +131,12 @@ fun Transcription(audio: Uri, id: String, positionMs: Long, seek: (Long) -> Unit
                 }
             }
         }
-        if (confirmDelete) AlertDialog(
+        if (confirmDelete) GlassDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Transkript löschen?") },
             text = { Text("Die Audiodatei bleibt erhalten.") },
             confirmButton = {
-                TextButton(onClick = {
+                QuietButton(onClick = {
                     confirmDelete = false
                     scope.launch {
                         runCatching { deleteTranscript(context, id) }
@@ -143,7 +145,7 @@ fun Transcription(audio: Uri, id: String, positionMs: Long, seek: (Long) -> Unit
                     }
                 }) { Text("Löschen") }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
+            dismissButton = { QuietButton(onClick = { confirmDelete = false }) { Text("Abbrechen") } },
         )
     }
 }
@@ -167,7 +169,7 @@ private fun TranscriptList(cues: List<Cue>, position: Long, seek: (Long) -> Unit
             placeholder = { Text("Im Text suchen") },
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             trailingIcon = {
-                if (query.isNotEmpty()) IconButton(onClick = { query = "" }) {
+                if (query.isNotEmpty()) QuietIcon(onClick = { query = "" }) {
                     Icon(Icons.Rounded.Close, "Suche löschen")
                 }
             },
@@ -175,7 +177,7 @@ private fun TranscriptList(cues: List<Cue>, position: Long, seek: (Long) -> Unit
             modifier = Modifier.weight(1f),
             shape = RoundedCornerShape(24.dp),
         )
-        IconButton(onClick = {
+        QuietIcon(onClick = {
             query = ""
             focus.clearFocus()
             scope.launch { list.scrollToItem(current) }
@@ -193,6 +195,7 @@ private fun TranscriptList(cues: List<Cue>, position: Long, seek: (Long) -> Unit
                 shape = RoundedCornerShape(16.dp),
                 color = if (highlighted) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
                 modifier = Modifier.fillMaxWidth().clickable {
+                    Haptics.play(Buzz.Tap)
                     focus.clearFocus()
                     seek(cue.startMs)
                 },
@@ -241,7 +244,7 @@ private fun Export(cues: List<Cue>) {
             ).show()
         }
     }
-    IconButton(onClick = { destination.launch("hoerraum.vtt") }) {
+    QuietIcon(onClick = { destination.launch("hoerraum.vtt") }) {
         Icon(Icons.Rounded.Download, "Als WebVTT speichern")
     }
 }

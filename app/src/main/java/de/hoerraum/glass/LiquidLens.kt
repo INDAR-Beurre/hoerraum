@@ -11,6 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.ClipOp
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -36,12 +41,27 @@ fun rememberLift(held: Boolean): () -> Float {
             lift.animateTo(0f, spring(dampingRatio = 1f, stiffness = 700f))
         }
     }
-    return { lift.value }
+    return remember { { lift.value } }
 }
 
+/**
+ * The lens over a control that [source] records: it magnifies and bends what it slides over. Without
+ * real glass it is a washed droplet with a line around it.
+ */
 @Composable
-fun BoxScope.LiquidLens(lift: () -> Float, shape: Density.(Size) -> LensShape) {
+internal fun BoxScope.LiquidLens(lift: () -> Float, source: GlassSource? = null, shape: Density.(Size) -> LensShape) {
     val accent = MaterialTheme.colorScheme.primary
+    if (source != null && LocalGlassLook.current.refracts) {
+        val wash = if (isLightSurface()) accent.copy(alpha = .07f) else Color.White.copy(alpha = .09f)
+        val optic = remember(lift) { Optic(dome = true, formed = lift) }
+        Box(Modifier.matchParentSize().glassPanes(source, optic) {
+            if (lift() <= 0f) emptyList() else {
+                val lens = shape(size)
+                listOf(Pane(lens.rect, lens.radius, wash))
+            }
+        })
+        return
+    }
     Box(Modifier.matchParentSize().drawBehind {
         val amount = lift().coerceIn(0f, 1f)
         if (amount == 0f) return@drawBehind
@@ -52,4 +72,22 @@ fun BoxScope.LiquidLens(lift: () -> Float, shape: Density.(Size) -> LensShape) {
         drawRoundRect(Color.White.copy(.58f * amount), bounds.topLeft, bounds.size, radius,
             style = Stroke(1.dp.toPx()))
     })
+}
+
+/**
+ * Records a control for the lens that slides over it, and leaves out what the lens stands on: that part
+ * is only seen through the glass. Nothing changes while there is no real glass.
+ */
+@Composable
+internal fun Modifier.underLens(source: GlassSource, lift: () -> Float, shape: Density.(Size) -> LensShape): Modifier {
+    if (!LocalGlassLook.current.refracts) return this
+    val hole = remember { Path() }
+    return drawWithContent {
+        if (lift() <= 0f) drawContent() else {
+            val lens = shape(size)
+            hole.rewind()
+            hole.addRoundRect(RoundRect(lens.rect, CornerRadius(lens.radius)))
+            clipPath(hole, ClipOp.Difference) { this@drawWithContent.drawContent() }
+        }
+    }.glassSource(source) { }
 }

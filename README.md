@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, an adjustable liquid glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 1.9 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v1.9) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.0 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.0) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
@@ -17,6 +17,12 @@ Pull down on **Heute** or **FAZ+** to check for shows and episodes. **Einstellun
 ## Glass
 
 The player controls, tab bar and mini player are liquid glass: they bend and blur what lies behind them, and the skip buttons melt out of the play button when playback pauses. **Einstellungen → Glas** adjusts opacity, refraction, blur and colour fringe with a live preview, or switches the effect off. Refraction needs Android 13. Earlier versions show a painted surface.
+
+With Liquid Glass on, sheets, dialogs and the buttons at the top of a page are glass too, and the handle of a held slider becomes a lens. Switched off, they are the plain surfaces of earlier versions. **Wackeln der Regler** on the same page sets how far a held slider gives way up and down.
+
+## Vibration
+
+Sliders, tabs, switches and buttons can be felt. **Einstellungen → Vibration** switches this off or sets it to soft, medium or strong. The strength is only shown on phones whose motor can play composed effects. Other phones use their own click. The system setting for touch vibration still applies.
 
 The mini player grows into the full player under your finger and can be caught at any point. On wide or low screens the tab bar becomes a side rail, and the player puts the cover beside the controls. Eight accent colours follow the system, light or dark appearance.
 

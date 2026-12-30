@@ -1,4 +1,4 @@
-# Hörraum 1.6.1
+# Hörraum 2.0
 
 Android 14 emulator · 720 × 1600 · public app views
 

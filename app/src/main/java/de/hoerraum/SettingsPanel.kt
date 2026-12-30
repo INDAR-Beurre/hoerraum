@@ -39,6 +39,7 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
                 Options(listOf("System", "Hell", "Dunkel"), lib.night, inset = 12.dp, click = lib::appearance)
                 AccentRow(lib)
             }
+            if (Haptics.available) VibrationRows(lib)
             LinkRow("Glas", if (lib.glass.refracts) "Liquid Glass" else "Schlicht") { nav.deeper(Panel.Glass) }
         }
         Group("Wiedergabe") {
@@ -61,6 +62,16 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
     }
 }
 
+/** The strength is only offered where the motor can play it. */
+@Composable
+private fun VibrationRows(lib: Library) {
+    val on = lib.haptics > Haptics.Off
+    SwitchRow("Vibration", on) { lib.changeHaptics(if (on) Haptics.Off else 2) }
+    if (on && Haptics.adjustable) Card {
+        Options(listOf("Sanft", "Mittel", "Stark"), lib.haptics - 1, inset = 12.dp) { lib.changeHaptics(it + 1) }
+    }
+}
+
 @Composable
 private fun AccentRow(lib: Library) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 6.dp)) {
@@ -70,7 +81,7 @@ private fun AccentRow(lib: Library) {
                 "" -> "Violett"; Wallpaper -> "Farben des Hintergrundbilds"; "blue" -> "Blau"; "teal" -> "Petrol"
                 "green" -> "Grün"; "amber" -> "Gelb"; "coral" -> "Koralle"; else -> "Pink"
             }
-            Box(Modifier.weight(1f).height(48.dp).selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { lib.chooseAccent(id) }
+            Box(Modifier.weight(1f).height(48.dp).selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { Haptics.play(Buzz.Tap); lib.chooseAccent(id) }
                 .semantics { contentDescription = name }.wrapContentSize().size(36.dp)
                 .border(2.dp, if (on) ink.onSurface else Color.Transparent, CircleShape).padding(5.dp), contentAlignment = Alignment.Center) {
                 if (id == Wallpaper) {
@@ -97,9 +108,10 @@ internal fun GlassPanel(lib: Library) {
                 Measure("Brechung", look.bend, look.refracts, { lib.changeGlass(lib.glass.copy(bend = it), false) }) { lib.changeGlass(lib.glass) }
                 Measure("Unschärfe", look.blur, look.refracts, { lib.changeGlass(lib.glass.copy(blur = it), false) }) { lib.changeGlass(lib.glass) }
                 Measure("Farbsaum", look.fringe, look.refracts, { lib.changeGlass(lib.glass.copy(fringe = it), false) }) { lib.changeGlass(lib.glass) }
+                Measure("Wackeln der Regler", look.sway, true, { lib.changeGlass(lib.glass.copy(sway = it), false) }) { lib.changeGlass(lib.glass) }
             }
         }
-        TextButton(onClick = { lib.changeGlass(GlassLook(liquid = lib.glass.liquid)) }, Modifier.gutter(),
+        QuietButton(onClick = { lib.changeGlass(GlassLook(liquid = lib.glass.liquid)) }, Modifier.gutter(),
             enabled = look != GlassLook(liquid = look.liquid)) { Text("Zurücksetzen") }
     }
 }
@@ -146,19 +158,19 @@ internal fun PanelColumn(content: @Composable ColumnScope.() -> Unit) {
 internal fun Group(name: String, content: @Composable ColumnScope.() -> Unit) {
     if (name.isEmpty()) Spacer(Modifier.height(12.dp))
     else Text(name, Modifier.gutter().padding(start = 4.dp, top = 18.dp, bottom = 8.dp), style = type.labelLarge, color = ink.onSurfaceVariant)
-    Column(Modifier.fillMaxWidth().gutter().clip(SmoothShape(22.dp)), Arrangement.spacedBy(2.dp), content = content)
+    Column(Modifier.fillMaxWidth().gutter().clip(SmoothShape(22.dp)).glassEdge(SmoothShape(22.dp)), Arrangement.spacedBy(2.dp), content = content)
 }
 
 private val RowShape = SmoothShape(6.dp)
 
 @Composable
 internal fun Card(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(RowShape).background(ink.surfaceContainerHigh).padding(vertical = 4.dp), content = content)
+    Column(Modifier.fillMaxWidth().clip(RowShape).background(fillOf(ink.surfaceContainerHigh)).padding(vertical = 4.dp), content = content)
 
 @Composable
 internal fun SwitchRow(text: String, checked: Boolean, change: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RowShape).background(ink.surfaceContainerHigh)
-        .toggleable(checked, role = Role.Switch) { change() }.padding(start = 16.dp, end = 10.dp).heightIn(min = 56.dp),
+    Row(Modifier.fillMaxWidth().clip(RowShape).background(fillOf(ink.surfaceContainerHigh))
+        .toggleable(checked, role = Role.Switch) { Haptics.play(if (it) Buzz.On else Buzz.Off); change() }.padding(start = 16.dp, end = 10.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f).padding(vertical = 8.dp), style = type.titleSmall)
         // The row already says what it is and whether it is on.
@@ -168,8 +180,8 @@ internal fun SwitchRow(text: String, checked: Boolean, change: () -> Unit) {
 
 @Composable
 internal fun LinkRow(text: String, value: String, click: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RowShape).background(ink.surfaceContainerHigh)
-        .clickable(role = Role.Button, onClick = click).padding(start = 16.dp, end = 12.dp).heightIn(min = 56.dp),
+    Row(Modifier.fillMaxWidth().clip(RowShape).background(fillOf(ink.surfaceContainerHigh))
+        .clickable(role = Role.Button, onClick = Haptics.with(action = click)).padding(start = 16.dp, end = 12.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(text, Modifier.weight(1f).padding(vertical = 8.dp), style = type.titleSmall)
         if (value.isNotEmpty()) Text(value, Modifier.widthIn(max = 170.dp), style = type.bodyMedium, color = ink.onSurfaceVariant,
@@ -190,7 +202,7 @@ internal fun SpeedPanel(lib: Library) {
             Text(rateLabel(shown), style = type.displaySmall)
             SoftIconButton(Icons.Rounded.Add, "Schneller", style = SoftButtonStyle.Tonal) { lib.setRate(step(lib.speed + .05f)) }
         }
-        GlassSlider(shown, { moving = step(it) }, "Geschwindigkeit", Modifier.gutter().padding(top = 6.dp), range = .5f..3f) {
+        GlassSlider(shown, { moving = step(it) }, "Geschwindigkeit", Modifier.gutter().padding(top = 6.dp), range = .5f..3f, marks = 25) {
             moving?.let(lib::setRate)
             moving = null
         }
@@ -249,8 +261,8 @@ internal fun PublisherSpeed(session: PublisherSession) {
 
 @Composable
 private fun Choice(text: String, on: Boolean, modifier: Modifier, tall: Boolean = false, click: () -> Unit) {
-    val ground by androidx.compose.animation.animateColorAsState(if (on) ink.primary else ink.surfaceContainerHigh, label = "Auswahl")
-    Box(modifier.clip(SmoothShape(16.dp)).background(ground).selectable(on, role = Role.Button, onClick = click)
+    val ground by androidx.compose.animation.animateColorAsState(if (on) ink.primary else fillOf(ink.surfaceContainerHigh), label = "Auswahl")
+    Box(modifier.clip(SmoothShape(16.dp)).background(ground).glassEdge(SmoothShape(16.dp)).selectable(on, role = Role.Button, onClick = Haptics.with(action = click))
         .heightIn(min = if (tall) 56.dp else 48.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
         Text(text, style = type.labelLarge, color = if (on) ink.onPrimary else ink.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }

@@ -1,5 +1,7 @@
 package de.hoerraum
 
+import de.hoerraum.ui.QuietButton
+import de.hoerraum.ui.GlassDialog
 import androidx.compose.animation.*
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -8,6 +10,8 @@ import androidx.compose.animation.core.spring
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -29,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.*
+import de.hoerraum.ui.*
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -137,8 +142,15 @@ fun Hoerraum(library: Library) {
     val pager = rememberPagerState { places.size }
     val dragged by pager.interactionSource.collectIsDraggedAsState()
     var swiped by remember { mutableStateOf(false) }
+    var gripped by remember { mutableStateOf(false) }
     LaunchedEffect(dragged) { if (dragged) swiped = true }
-    LaunchedEffect(pager.currentPage) { focus.clearFocus() }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.currentPage }.drop(1).collect {
+            focus.clearFocus()
+            // Under a finger the pages can be felt changing over. A tapped tab has answered already.
+            if (swiped && !gripped) Haptics.play(Buzz.Press)
+        }
+    }
     val jump = remember { Animatable(0f) }
     val select: (Int) -> Unit = {
         swiped = false
@@ -154,6 +166,15 @@ fun Hoerraum(library: Library) {
                 jump.snapTo(0f)
                 pager.animateScrollToPage(it, animationSpec = tween(250, easing = FastOutSlowInEasing))
             }
+        }
+    }
+    // Whatever broke off a swipe or a jump: with no finger on them, the pages come to rest on one.
+    LaunchedEffect(pager) {
+        snapshotFlow { !gripped && !pager.isScrollInProgress && abs(pager.currentPageOffsetFraction) > .001f }.collectLatest {
+            if (!it) return@collectLatest
+            kotlinx.coroutines.delay(90)
+            // On its own, as this animation itself ends the condition it was started for.
+            scope.launch { pager.animateScrollToPage(pager.currentPage) }
         }
     }
     LaunchedEffect(nav.goTo) {
@@ -200,12 +221,24 @@ fun Hoerraum(library: Library) {
     var bars by remember { mutableIntStateOf(0) }
     // A sheet is the only thing on screen for a screen reader while it is open.
     val modal = nav.panel != Panel.None
+    // Everything below the sheets, as their glass sees it.
+    val behind = remember { GlassSource() }
+    val refracts = LocalGlassLook.current.refracts
+    // Only recorded while something stands over it, and a little longer, for a sheet on its way out.
+    val looked = remember { mutableStateOf(false) }
+    val modalNow = rememberUpdatedState(modal || library.lastChange != null)
+    val over = modalNow.value
+    LaunchedEffect(over) {
+        if (!over) kotlinx.coroutines.delay(1200)
+        looked.value = over
+    }
     BoxWithConstraints(Modifier.fillMaxSize().then(if (modal) Modifier.clearAndSetSemantics { } else Modifier).graphicsLayer {
         translationY = (1f - entrance.value) * 16.dp.toPx()
         scaleX = .985f + .015f * entrance.value
         scaleY = scaleX
     }.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-        .onGloballyPositioned { stage.rootAt(it); plusStage.rootAt(it) }) {
+        .onGloballyPositioned { stage.rootAt(it); plusStage.rootAt(it) }
+        .then(if (refracts) Modifier.glassSource(behind, needed = { looked.value || modalNow.value }) { drawRect(bg) } else Modifier)) {
         // A phone on its side has no height to give to two bars.
         val wide = maxWidth >= 600.dp || maxWidth >= 480.dp && maxHeight < 430.dp
         val rail = if (maxHeight >= 430.dp) RailStyle.Labelled else RailStyle.Icons
@@ -286,7 +319,8 @@ fun Hoerraum(library: Library) {
                             LiquidTabBar(places, pager.targetPage, select,
                                 Modifier.widthIn(max = 580.dp).fillMaxWidth().padding(horizontal = 16.dp),
                                 position = if (swiped) ({ pager.currentPage + pager.currentPageOffsetFraction }) else null,
-                                onDrag = { at -> pager.scrollToPage(at.roundToInt(), at - at.roundToInt()) })
+                                onDrag = { at -> pager.scrollToPage(at.roundToInt(), at - at.roundToInt()) },
+                                onHold = { gripped = it })
                         }
                     }
                 }
@@ -307,19 +341,22 @@ fun Hoerraum(library: Library) {
         }
     }
     session?.let { key(it) { PublisherPlayer(library, nav, it) } }
-    Panels(library, nav)
+    CompositionLocalProvider(LocalGlassSource provides behind) { Panels(library, nav) }
     // Over the bars, where nothing is covered but the end of the list. Over a sheet it moves to the top.
     val above = nav.panel == Panel.None
     Box(Modifier.fillMaxSize().then(if (above) Modifier.padding(bottom = with(LocalDensity.current) { bars.toDp() } + 10.dp)
         else Modifier.systemBarsPadding().padding(top = 8.dp)),
-        contentAlignment = if (above) Alignment.BottomCenter else Alignment.TopCenter) { ListeningFeedback(library) }
+        contentAlignment = if (above) Alignment.BottomCenter else Alignment.TopCenter) {
+        // Over a sheet it would look through to the page below, so there it stays solid.
+        CompositionLocalProvider(LocalGlassSource provides behind.takeIf { above }) { ListeningFeedback(library) }
+    }
     val access = library.access
     if (access in listOf(Access.Free, Access.SignedOut, Access.Unavailable) && session == null) {
         fun dismissCheck() {
             library.access = Access.Unknown
             nav.pendingEpisode = null
         }
-        AlertDialog(onDismissRequest = ::dismissCheck,
+        GlassDialog(onDismissRequest = ::dismissCheck,
             title = { Text(when (access) {
                 Access.Free -> "Kein FAZ+ Abonnement"
                 Access.SignedOut -> "Noch nicht angemeldet"
@@ -330,24 +367,24 @@ fun Hoerraum(library: Library) {
                 Access.SignedOut -> "Bitte schließe die Anmeldung bei FAZ.NET ab."
                 else -> "Der Zugriff ließ sich gerade nicht bestätigen. Bitte versuche es erneut."
             }) },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { QuietButton(onClick = {
                 library.access = Access.Unknown
                 nav.publisher = PublisherSession(FAZ_ACCOUNT, null)
             }) { Text(if (access == Access.Free) "Anderes Konto" else "Erneut versuchen") } },
-            dismissButton = { TextButton(onClick = ::dismissCheck) { Text("Schließen") } })
+            dismissButton = { QuietButton(onClick = ::dismissCheck) { Text("Schließen") } })
     }
     library.sharedUrl?.let { url ->
-        AlertDialog(onDismissRequest = { library.sharedUrl = null },
+        GlassDialog(onDismissRequest = { library.sharedUrl = null },
             title = { Text("Bei FAZ+ speichern?") },
             text = { Text(linkLabel(url)) },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { QuietButton(onClick = {
                 library.saveLink(url)
                 library.sharedUrl = null
                 nav.panel = Panel.None
                 nav.player = false
                 nav.goTo = 2
             }) { Text("Speichern") } },
-            dismissButton = { TextButton(onClick = { library.sharedUrl = null }) { Text("Abbrechen") } })
+            dismissButton = { QuietButton(onClick = { library.sharedUrl = null }) { Text("Abbrechen") } })
     }
 }
 
@@ -362,7 +399,7 @@ private fun MiniPlayer(lib: Library, nav: Pages, episode: Episode, modifier: Mod
     val line = ink.primary
     // The glass stays where it is. Only what is written on it changes with the episode.
     Row(modifier.liquidTug(maxX = 10.dp, maxY = 6.dp)
-        .liquidGlass(32.dp, glassTint()).clip(shape).clickable { nav.player = true }
+        .liquidGlass(32.dp, glassTint()).clip(shape).clickable { Haptics.play(Buzz.Tap); nav.player = true }
         .drawBehind {
             // Progress runs along the bottom edge, between the round ends, and only this line is redrawn.
             val total = lib.duration

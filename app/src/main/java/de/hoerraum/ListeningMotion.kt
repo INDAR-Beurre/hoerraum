@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import de.hoerraum.ui.QuietButton
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.Canvas
@@ -7,6 +8,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
+import androidx.compose.ui.graphics.Color
+import de.hoerraum.glass.LocalGlassLook
+import de.hoerraum.glass.LocalGlassSource
+import de.hoerraum.glass.liquidGlass
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,12 +45,14 @@ internal fun ListeningFeedback(lib: Library, modifier: Modifier = Modifier) {
                 .using(null)
         }, label = "Hörstatus") { event ->
         if (event == null) return@AnimatedContent
-        Surface(shape = CircleShape, color = ink.inverseSurface, shadowElevation = 5.dp) {
+        val glass = LocalGlassSource.current != null && LocalGlassLook.current.refracts
+        Surface(if (glass) Modifier.liquidGlass(26.dp, ink.inverseSurface.copy(alpha = .74f)) else Modifier, shape = CircleShape,
+            color = if (glass) Color.Transparent else ink.inverseSurface, shadowElevation = if (glass) 0.dp else 5.dp) {
             Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(start = 14.dp, end = 7.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ListeningGlyph(event.heard)
                 Text(if (event.heard) "Gehört" else "Ungehört", style = type.titleSmall, color = ink.inverseOnSurface)
-                TextButton(onClick = { lib.undoListening(event) }) { Text("Rückgängig", color = ink.inversePrimary) }
+                QuietButton(onClick = { lib.undoListening(event) }) { Text("Rückgängig", color = ink.inversePrimary) }
             }
         }
     }

@@ -10,6 +10,7 @@ import android.graphics.Shader
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -50,9 +51,10 @@ class Pane(val bounds: Rect, val radius: Float, val tint: Color, val merge: Floa
 /**
  * The page that floating glass looks through. Never put glass inside the content it samples. A [flat]
  * page is a single colour: there is nothing to blur, and glass over it only changes with its own shape.
+ * An [open] one is a control on a page of its own, seen through a lens: where it is empty, so is the lens.
  */
 @Stable
-class GlassSource(internal val flat: Boolean = false) {
+class GlassSource(internal val flat: Boolean = false, internal val open: Boolean = false) {
     internal var layer by mutableStateOf<GraphicsLayer?>(null)
     internal var coordinates: LayoutCoordinates? = null
 }
@@ -62,23 +64,25 @@ val LocalGlassSource = compositionLocalOf<GlassSource?> { null }
 
 /**
  * Records this content for [source] and draws it as usual. [ground] fills the recording behind it, so
- * the glass never samples an empty pixel. While [visible] is false it is recorded but not drawn.
+ * the glass never samples an empty pixel. While [visible] is false it is recorded but not drawn, and
+ * while it is not [needed] it is drawn as if this were not here.
  */
-fun Modifier.glassSource(source: GlassSource, visible: () -> Boolean = { true }, ground: DrawScope.() -> Unit): Modifier =
-    this then SourceElement(source, visible, ground)
+fun Modifier.glassSource(source: GlassSource, visible: () -> Boolean = { true }, needed: () -> Boolean = { true },
+    ground: DrawScope.() -> Unit): Modifier = this then SourceElement(source, visible, needed, ground)
 
-private data class SourceElement(val source: GlassSource, val visible: () -> Boolean, val ground: DrawScope.() -> Unit) :
+private data class SourceElement(val source: GlassSource, val visible: () -> Boolean, val needed: () -> Boolean, val ground: DrawScope.() -> Unit) :
     ModifierNodeElement<SourceNode>() {
-    override fun create() = SourceNode(source, visible, ground)
+    override fun create() = SourceNode(source, visible, needed, ground)
     override fun update(node: SourceNode) {
         if (node.source !== source) node.move(source)
         node.visible = visible
+        node.needed = needed
         node.ground = ground
         node.invalidateDraw()
     }
 }
 
-private class SourceNode(var source: GlassSource, var visible: () -> Boolean, var ground: DrawScope.() -> Unit) :
+private class SourceNode(var source: GlassSource, var visible: () -> Boolean, var needed: () -> Boolean, var ground: DrawScope.() -> Unit) :
     Modifier.Node(), DrawModifierNode, LayoutAwareModifierNode, CompositionLocalConsumerModifierNode {
     private var layer: GraphicsLayer? = null
     private var placed: LayoutCoordinates? = null
@@ -113,7 +117,7 @@ private class SourceNode(var source: GlassSource, var visible: () -> Boolean, va
 
     override fun ContentDrawScope.draw() {
         val page = layer
-        if (page == null) { drawContent(); return }
+        if (page == null || !needed()) { drawContent(); return }
         page.record {
             // It may paint a whole page. Only this part of it belongs here.
             clipRect { ground() }
@@ -123,14 +127,25 @@ private class SourceNode(var source: GlassSource, var visible: () -> Boolean, va
     }
 }
 
+/** How one piece of glass differs from the others. */
+@Immutable
+internal class Optic(
+    /** A lens that draws in what it slides over towards its rim, not a pane with a bevelled edge. */
+    val dome: Boolean = false,
+    /** 0 to 1, read while drawing: how far the glass has formed. */
+    val formed: () -> Float = { 1f },
+)
+
+private val Plain = Optic()
+
 /** Glass made of [panes], which are read while drawing: moving them never recomposes or measures. */
 @Composable
-fun Modifier.glassPanes(panes: DrawScope.() -> List<Pane>): Modifier {
+internal fun Modifier.glassPanes(source: GlassSource? = LocalGlassSource.current, optic: Optic = Plain,
+    panes: DrawScope.() -> List<Pane>): Modifier {
     val look = LocalGlassLook.current
-    val source = LocalGlassSource.current
     val light = isLightSurface()
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && look.refracts && source != null) {
-        return this then RefractElement(source, look, light, panes)
+        return this then RefractElement(source, look, light, optic, panes)
     }
     return this then PaintedElement(light, panes)
 }
@@ -164,12 +179,13 @@ internal fun DrawScope.paintPane(pane: Pane, light: Boolean) {
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private data class RefractElement(val source: GlassSource, val look: GlassLook, val light: Boolean,
-    val panes: DrawScope.() -> List<Pane>) : ModifierNodeElement<RefractNode>() {
-    override fun create() = RefractNode(source, look, light, panes)
+    val optic: Optic, val panes: DrawScope.() -> List<Pane>) : ModifierNodeElement<RefractNode>() {
+    override fun create() = RefractNode(source, look, light, optic, panes)
     override fun update(node: RefractNode) {
         node.source = source
         node.look = look
         node.light = light
+        node.optic = optic
         node.panes = panes
         node.invalidateDraw()
     }
@@ -190,7 +206,8 @@ internal fun edgeFor(height: Float): Pair<Float, Float> {
 }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private class RefractNode(var source: GlassSource, var look: GlassLook, var light: Boolean, var panes: DrawScope.() -> List<Pane>) :
+private class RefractNode(var source: GlassSource, var look: GlassLook, var light: Boolean, var optic: Optic,
+    var panes: DrawScope.() -> List<Pane>) :
     Modifier.Node(), DrawModifierNode, LayoutAwareModifierNode, CompositionLocalConsumerModifierNode {
     private var layer: GraphicsLayer? = null
     private var coordinates: LayoutCoordinates? = null
@@ -222,19 +239,20 @@ private class RefractNode(var source: GlassSource, var look: GlassLook, var ligh
         val root = source.coordinates?.takeIf { it.isAttached } ?: return false
         val here = coordinates?.takeIf { it.isAttached } ?: return false
         val at = root.localPositionOf(here, Offset.Zero)
-        val strength = (4f + 64f * look.bend).dp.toPx()
-        val fringe = (24f * look.fringe).dp.toPx() * (.35f + .65f * look.bend)
-        val blur = if (source.flat) 0f else (14f * look.blur * look.blur).dp.toPx()
+        val formed = optic.formed().coerceIn(0f, 1f)
+        val strength = if (optic.dome) 0f else (4f + 64f * look.bend).dp.toPx() * formed
+        val fringe = (if (optic.dome) 1.8f else 24f).dp.toPx() * look.fringe * (.35f + .65f * look.bend) * formed
+        val blur = if (source.flat || optic.dome) 0f else (14f * look.blur * look.blur).dp.toPx()
         val merge = shapes.maxOf { it.merge }
         var area = shapes.first().bounds
         for (shape in shapes) area = Rect(minOf(area.left, shape.bounds.left), minOf(area.top, shape.bounds.top),
             maxOf(area.right, shape.bounds.right), maxOf(area.bottom, shape.bounds.bottom))
         area = area.inflate(merge / 4f + (strength + fringe) * .6f + blur * 1.2f)
-        // Whole pixels, and only where the page was recorded.
-        val left = floor(maxOf(area.left, -at.x))
-        val top = floor(maxOf(area.top, -at.y))
-        val right = ceil(minOf(area.right, page.size.width - at.x))
-        val bottom = ceil(minOf(area.bottom, page.size.height - at.y))
+        // Whole pixels, and only where the page was recorded. Around an open one there is simply nothing.
+        val left = floor(if (source.open) area.left else maxOf(area.left, -at.x))
+        val top = floor(if (source.open) area.top else maxOf(area.top, -at.y))
+        val right = ceil(if (source.open) area.right else minOf(area.right, page.size.width - at.x))
+        val bottom = ceil(if (source.open) area.bottom else minOf(area.bottom, page.size.height - at.y))
         val size = IntSize((right - left).toInt(), (bottom - top).toInt())
         if (size.width <= 0 || size.height <= 0) return false
         val glass = layer ?: requireGraphicsContext().createGraphicsLayer().also { layer = it }
@@ -244,7 +262,11 @@ private class RefractNode(var source: GlassSource, var look: GlassLook, var ligh
             if (now == drawn) { translate(left, top) { drawLayer(glass) }; return true }
             drawn = now
         } else drawn = null
-        val (bevel, extrusion) = edgeFor(shapes.minOf { it.bounds.height }.toDp().value)
+        val height = shapes.minOf { it.bounds.height }.toDp().value
+        val fitting = edgeFor(height)
+        // A lens over words and symbols keeps its middle flat, so they stay readable. A small one is all dome.
+        val bevel = if (optic.dome) (if (height <= 50f) height * .5f else 13f) else fitting.first
+        val extrusion = if (optic.dome) bevel * .6f else fitting.second
         shapes.forEachIndexed { i, pane ->
             centers[i * 2] = pane.bounds.center.x - left
             centers[i * 2 + 1] = pane.bounds.center.y - top
@@ -268,8 +290,10 @@ private class RefractNode(var source: GlassSource, var look: GlassLook, var ligh
         shader.setFloatUniform("bevel", bevel.dp.toPx())
         shader.setFloatUniform("strength", strength)
         shader.setFloatUniform("fringe", fringe)
-        shader.setFloatUniform("rim", if (light) .85f else .55f)
-        shader.setFloatUniform("edge", if (light) .10f else 0f)
+        // Never so much that the same spot is seen twice, or a thin track would flood the whole rim.
+        shader.setFloatUniform("dome", if (optic.dome) .08f * formed else 0f, if (optic.dome) (.22f + .40f * look.bend) * formed else 0f)
+        shader.setFloatUniform("rim", (if (light) .85f else .55f) * formed)
+        shader.setFloatUniform("edge", (if (light) .10f else 0f) * formed)
         val bend = RenderEffect.createRuntimeShaderEffect(shader, "background")
         glass.renderEffect = (if (blur < .5f) bend else RenderEffect.createChainEffect(bend,
             RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP))).asComposeRenderEffect()
@@ -298,6 +322,7 @@ private val GlassShader = """
     uniform float bevel;
     uniform float strength;
     uniform float fringe;
+    uniform float2 dome;
     uniform float rim;
     uniform float edge;
 
@@ -329,8 +354,12 @@ private val GlassShader = """
         return extrusion * sqrt(1.0 - (1.0 - t) * (1.0 - t));
     }
 
-    half3 look(float2 at) {
-        return background.eval(clamp(at, float2(0.5), page - 0.5)).rgb;
+    half4 look(float2 at) {
+        return background.eval(clamp(at, float2(0.5), page - 0.5));
+    }
+
+    half4 tinted(half4 seen, float4 tint) {
+        return half4(mix(seen.rgb, half3(tint.rgb), half(tint.a)), mix(seen.a, 1.0, half(tint.a)));
     }
 
     half4 main(float2 point) {
@@ -346,24 +375,38 @@ private val GlassShader = """
         }
         float mask = smoothstep(-0.75, 0.75, d);
         if (mask <= 0.0) return half4(0.0);
-        if (d > bevel + eps) return half4(mix(look(point), half3(tint.rgb), half(tint.a)), 1.0);
+        if (d > bevel + eps) return tinted(look(point), tint);
 
         float3 n = normalize(float3(
             height(point - float2(eps, 0.0)) - height(point + float2(eps, 0.0)),
             height(point - float2(0.0, eps)) - height(point + float2(0.0, eps)),
             2.0 * eps));
-        float3 bent = refract(float3(0.0, 0.0, 1.0), n, 1.0 / 1.5);
-        float2 offset = bent.xy * strength;
-        float2 split = bent.xy * fringe;
-        half3 seen = half3(look(point + offset + split).r, look(point + offset).g, look(point + offset - split).b);
-        half3 color = mix(seen, half3(tint.rgb), half(tint.a));
+        float2 facing = normalize(n.xy + float2(1.0e-5, 0.0));
+        float2 offset;
+        float2 split;
+        if (dome.x + dome.y > 0.0) {
+            // A lens: magnified in the middle, and drawn in more and more towards the rim.
+            float far = clamp(1.0 - d / bevel, 0.0, 1.0);
+            offset = -facing * bevel * far * (dome.x + dome.y * far);
+            split = -facing * fringe * far * far;
+        } else {
+            float3 bent = refract(float3(0.0, 0.0, 1.0), n, 1.0 / 1.5);
+            offset = bent.xy * strength;
+            split = bent.xy * fringe;
+        }
+        half4 red = look(point + offset + split);
+        half4 green = look(point + offset);
+        half4 blue = look(point + offset - split);
+        // Where one of the split looks finds nothing, there is no colour to split.
+        half4 color = tinted(half4(mix(green.r, red.r, red.a), green.g, mix(green.b, blue.b, blue.a), green.a), tint);
 
         float slope = 1.0 - n.z;
-        float2 facing = normalize(n.xy + float2(1.0e-5, 0.0));
         float along = pow(abs(dot(facing, float2(0.7071, 0.7071))), 4.0);
-        color += half3(slope * (0.15 + 0.85 * along) * rim);
+        // Light and shade cover what is behind an open lens as much as they show themselves.
+        half glow = half(slope * (0.15 + 0.85 * along) * rim);
+        half shade = half(edge * (1.0 - smoothstep(0.0, 2.5, d)));
+        half alpha = min(color.a + glow + shade, 1.0);
         // On a white page light alone cannot show an edge.
-        color -= half3(edge * (1.0 - smoothstep(0.0, 2.5, d)));
-        return half4(clamp(color, 0.0, 1.0), 1.0) * half(mask);
+        return half4(clamp(color.rgb + glow - shade, 0.0, alpha), alpha) * half(mask);
     }
 """.trimIndent()

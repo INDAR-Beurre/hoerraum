@@ -1,5 +1,8 @@
 package de.hoerraum
 
+import de.hoerraum.ui.QuietIcon
+import de.hoerraum.ui.QuietButton
+import de.hoerraum.ui.GlassDialog
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -46,7 +49,7 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
         Transfer.Ready -> if (publicEdition) "Öffentliche Fassung herunterladen" else "Herunterladen"
     }
     val glyph = if (quiet) 20.dp else 24.dp
-    IconButton(modifier = if (quiet) Modifier.width(40.dp) else Modifier, onClick = {
+    QuietIcon(modifier = if (quiet) Modifier.width(40.dp) else Modifier, onClick = {
         when {
             state == Transfer.Saved -> remove = true
             publicEdition && state != Transfer.Active -> confirm = true
@@ -70,23 +73,23 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
             }
         }
     }
-    if (confirm) AlertDialog(onDismissRequest = { confirm = false },
+    if (confirm) GlassDialog(onDismissRequest = { confirm = false },
         title = { Text("Öffentliche Fassung laden?") },
         text = { Text("Die RSS-Folge kann von der FAZ+-Fassung abweichen.") },
-        confirmButton = { TextButton(onClick = { confirm = false; lib.downloadAll(listOf(ep)) }) { Text("Laden") } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Abbrechen") } })
+        confirmButton = { QuietButton(onClick = { confirm = false; lib.downloadAll(listOf(ep)) }) { Text("Laden") } },
+        dismissButton = { QuietButton(onClick = { confirm = false }) { Text("Abbrechen") } })
     if (remove) RemoveDownloadDialog(lib, ep) { remove = false }
 }
 
 @Composable
 internal fun RemoveDownloadDialog(lib: Library, ep: Episode, dismiss: () -> Unit) {
-    AlertDialog(onDismissRequest = dismiss, title = { Text("Download entfernen?") },
+    GlassDialog(onDismissRequest = dismiss, title = { Text("Download entfernen?") },
         text = {
             val pause = if (lib.currentId == ep.id && lib.playing) "Die Wiedergabe pausiert. " else ""
             Text(pause + "Audio und gespeicherte Untertitel werden gelöscht. Dein Hörstand bleibt erhalten.")
         },
-        confirmButton = { TextButton(onClick = { dismiss(); lib.deleteDownload(ep) }) { Text("Entfernen", color = ink.error) } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("Abbrechen") } })
+        confirmButton = { QuietButton(onClick = { dismiss(); lib.deleteDownload(ep) }) { Text("Entfernen", color = ink.error) } },
+        dismissButton = { QuietButton(onClick = dismiss) { Text("Abbrechen") } })
 }
 
 @Composable
@@ -105,7 +108,7 @@ internal fun ShowDownloads(lib: Library, episodes: List<Episode>, today: Boolean
             fontSize = 19.sp, letterSpacing = (-.4).sp)
         else Text("$saved von ${available.size} offline", Modifier.weight(1f), style = type.bodySmall,
             color = ink.onSurfaceVariant)
-        if (pending.isNotEmpty()) TextButton(onClick = { confirm = pending }) {
+        if (pending.isNotEmpty()) QuietButton(onClick = { confirm = pending }) {
             Icon(Icons.Rounded.Download, null, Modifier.size(18.dp))
             Spacer(Modifier.width(5.dp))
             Text("Alle herunterladen")
@@ -117,20 +120,20 @@ internal fun ShowDownloads(lib: Library, episodes: List<Episode>, today: Boolean
     }
     confirm?.let { batch ->
         val scope = if (today) "die angezeigten Folgen auf „Heute“" else "die hier gelisteten RSS-Folgen"
-        AlertDialog(onDismissRequest = { confirm = null }, title = {
+        GlassDialog(onDismissRequest = { confirm = null }, title = {
             Text(if (batch.size == 1) "Eine Folge laden?" else "${batch.size} Folgen laden?")
         }, text = { Text("Hörraum lädt $scope auch über mobile Daten. Das kann viel Speicher belegen.") },
-            confirmButton = { TextButton(onClick = {
+            confirmButton = { QuietButton(onClick = {
                 confirm = null
                 // New arrivals during confirmation were never part of the agreed batch.
                 val confirmed = batch.mapTo(hashSetOf()) { it.id }
                 lib.downloadAll(pending.filter { it.id in confirmed })
             }) { Text("Herunterladen") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Abbrechen") } })
+            dismissButton = { QuietButton(onClick = { confirm = null }) { Text("Abbrechen") } })
     }
 }
 
 @Composable
 private fun CancelBatch(lib: Library, ids: List<String>) {
-    TextButton(onClick = { lib.cancelDownloads(ids) }) { Text("Abbrechen (${ids.size})") }
+    QuietButton(onClick = { lib.cancelDownloads(ids) }) { Text("Abbrechen (${ids.size})") }
 }

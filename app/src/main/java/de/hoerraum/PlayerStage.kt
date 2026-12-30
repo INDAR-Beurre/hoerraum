@@ -1,5 +1,8 @@
 package de.hoerraum
 
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.LayoutModifierNode
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.gestures.Orientation
@@ -29,7 +32,9 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -39,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import de.hoerraum.motion.Glide
 import de.hoerraum.motion.Motion
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
 import de.hoerraum.ui.SmoothShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -104,7 +111,7 @@ internal class PlayerStage(open: Boolean) {
         val projected = progress + speed * .12f
         val stay = if (open) projected > .82f else projected > .14f
         if (stay == open) glide.glideTo(if (open) 1f else 0f, Motion.player(), speed)
-        else { handoff = speed; setOpen(stay) }
+        else { handoff = speed; Haptics.play(Buzz.Drop); setOpen(stay) }
     }
 
     suspend fun settle(open: Boolean) {
@@ -260,8 +267,33 @@ private fun TravellingCover(stage: PlayerStage, art: String, show: String) {
 
 internal fun coverShadow(scale: Float) = ((scale - .91f) * 130f).coerceAtLeast(0f).dp
 
-/** Keeps its content composed and measured, but places it only while [visible]: not drawn, touched or read. */
-internal fun Modifier.whileTrue(visible: () -> Boolean) = layout { measurable, constraints ->
-    val placeable = measurable.measure(constraints)
-    layout(placeable.width, placeable.height) { if (visible()) placeable.place(0, 0) }
+/** Whether any finger is on the app's window. Set by the activity, after a lifted finger was handled. */
+internal object Touch {
+    var down by mutableStateOf(false)
+}
+
+/**
+ * Keeps its content composed and measured, but places it only while [visible]: not drawn, touched or read.
+ *
+ * Compose sends nothing to a part that is not placed, not even that the finger on it was lifted. A list or
+ * pager under that finger would then wait for it for good and ignore everything else, so what is in place
+ * stays there until the last finger is up.
+ */
+internal fun Modifier.whileTrue(visible: () -> Boolean) = this then WhileTrue(visible)
+
+private data class WhileTrue(val visible: () -> Boolean) : ModifierNodeElement<WhileTrueNode>() {
+    override fun create() = WhileTrueNode(visible)
+    override fun update(node: WhileTrueNode) { node.visible = visible }
+}
+
+private class WhileTrueNode(var visible: () -> Boolean) : Modifier.Node(), LayoutModifierNode {
+    private var there = false
+
+    override fun MeasureScope.measure(measurable: Measurable, constraints: Constraints): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) {
+            there = visible() || there && Touch.down
+            if (there) placeable.place(0, 0)
+        }
+    }
 }

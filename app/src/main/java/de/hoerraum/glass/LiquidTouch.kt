@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -37,7 +38,7 @@ import kotlin.math.sign
 
 /** Resisted travel: follows the finger at first, then gives less and less, never past [max]. */
 fun rubber(distance: Float, max: Float): Float =
-    sign(distance) * max * (1f - 1f / (abs(distance) / max * 0.55f + 1f))
+    if (max <= 0f) 0f else sign(distance) * max * (1f - 1f / (abs(distance) / max * 0.55f + 1f))
 
 /** A press this long is a hold: from then on the finger pulls the control about. */
 private const val HoldMillis = 150L
@@ -57,9 +58,12 @@ fun Modifier.liquidTug(
 ): Modifier {
     val scope = rememberCoroutineScope()
     val tug = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
+    // Not keys: the slider that sets the reach must not lose the finger while it does.
+    val reachX by rememberUpdatedState(maxX)
+    val reachY by rememberUpdatedState(maxY)
     return this
         // Read outside the layer it moves, so the control's own motion never feeds back into the finger.
-        .pointerInput(vertical, maxX, maxY, grab) {
+        .pointerInput(vertical, grab) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 var held = false
@@ -80,7 +84,7 @@ fun Modifier.liquidTug(
                             }
                         }
                         if (grab && moved.getDistance() > viewConfiguration.touchSlop) change.consume()
-                        val to = Offset(rubber(moved.x, maxX.toPx()), rubber(moved.y, maxY.toPx()))
+                        val to = Offset(rubber(moved.x, reachX.toPx()), rubber(moved.y, reachY.toPx()))
                         scope.launch { tug.animateTo(to, spring(dampingRatio = 0.75f, stiffness = 700f)) }
                     }
                 } finally {

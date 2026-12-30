@@ -5,6 +5,10 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import de.hoerraum.ui.Haptics
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,11 +75,12 @@ fun LiquidTabBar(
     labels: Boolean = true,
     /** See [LiquidSwitcher]: set both when the places are pages that can be swiped. */
     position: (() -> Float)? = null,
-    onDrag: (suspend (Float) -> Unit)? = null
+    onDrag: (suspend (Float) -> Unit)? = null,
+    onHold: ((Boolean) -> Unit)? = null
 ) {
     LiquidSwitcher(
         items.size, selected, onSelect, modifier, if (labels) 64.dp else 56.dp,
-        position = position, onDrag = onDrag
+        position = position, onDrag = onDrag, onHold = onHold
     ) { i, on ->
         val item = items[i]
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -129,12 +134,14 @@ fun LiquidToolbar(actions: List<ToolbarAction>, modifier: Modifier = Modifier) {
         actions.forEach { action ->
             val source = remember { MutableInteractionSource() }
             val corner = pressCorner(source, 24.dp, 12.dp)
+            val pressed by source.collectIsPressedAsState()
+            val touch by animateFloatAsState(if (pressed) 1f else 0f, tween(if (pressed) 60 else 240), label = "Berührung")
             Box(
                 Modifier
                     .size(48.dp)
                     .clip(RoundedCornerShape(corner))
-                    .background(if (action.on) MaterialTheme.colorScheme.primary else Color.Transparent)
-                    .clickable(source, indication = null, role = Role.Button, onClick = action.onClick),
+                    .background(if (action.on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = .10f * touch))
+                    .clickable(source, indication = null, role = Role.Button, onClick = Haptics.with(action = action.onClick)),
                 contentAlignment = Alignment.Center
             ) { Icon(action.icon, action.label, Modifier.size(22.dp), tint = inkOf(action.on)) }
         }
@@ -172,7 +179,7 @@ fun LiquidSearchField(
         if (query.isNotEmpty()) {
             Icon(
                 Icons.Rounded.Cancel, "Suche leeren",
-                Modifier.clip(CircleShape).clickable { onQueryChange("") },
+                Modifier.clip(CircleShape).clickable(onClick = Haptics.with { onQueryChange("") }),
                 tint = scheme.onSurfaceVariant
             )
         }

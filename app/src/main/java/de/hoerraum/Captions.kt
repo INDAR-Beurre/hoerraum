@@ -8,6 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
@@ -119,7 +121,7 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
                         val active = position in cue.start until cue.end
                         Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(8.dp))
                             .background(if (active) ink.primaryContainer else Color.Transparent)
-                            .clickable { focus.clearFocus(); seek(cue.start) }
+                            .clickable { Haptics.play(Buzz.Tap); focus.clearFocus(); seek(cue.start) }
                             .padding(horizontal = 10.dp, vertical = 13.dp),
                             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text(clock(cue.start), color = ink.primary, style = type.labelMedium)

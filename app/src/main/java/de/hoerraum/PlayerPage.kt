@@ -13,9 +13,10 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalView
 import de.hoerraum.ui.SmoothShape
-import de.hoerraum.ui.tactile
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
+import de.hoerraum.ui.glassEdge
 import androidx.compose.ui.semantics.Role
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
@@ -51,10 +52,11 @@ internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStag
             Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                        Text(ep.title, Modifier.clickable(remember { MutableInteractionSource() }, null) { nav.info(ep) },
+                        Text(ep.title, Modifier.clickable(remember { MutableInteractionSource() }, null) { Haptics.play(Buzz.Tap); nav.info(ep) },
                             style = type.titleLarge, maxLines = 3, lineHeight = 27.sp, overflow = TextOverflow.Ellipsis)
                         Text(ep.show, Modifier.padding(top = 4.dp)
                             .clickable(remember { MutableInteractionSource() }, null, enabled = !ep.local, role = Role.Button) {
+                                Haptics.play(Buzz.Tap)
                                 nav.player = false
                                 nav.show = ep.show
                             }, style = type.titleSmall, color = ink.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -104,9 +106,8 @@ internal fun Tool(onClick: () -> Unit, label: String, active: Boolean = false, c
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val give = animateFloatAsState(if (pressed) .88f else 1f, spring(.6f, 560f), label = "Werkzeug")
-    val view = LocalView.current
     Box(Modifier.heightIn(min = 48.dp).widthIn(min = 56.dp)
-        .clickable(source, null, onClickLabel = label, role = Role.Button) { view.tactile(); onClick() }
+        .clickable(source, null, onClickLabel = label, role = Role.Button) { Haptics.play(Buzz.Tap); onClick() }
         .semantics { contentDescription = label }
         .graphicsLayer { scaleX = give.value; scaleY = scaleX }
         .drawBehind {
@@ -120,7 +121,7 @@ internal fun Tool(onClick: () -> Unit, label: String, active: Boolean = false, c
 
 @Composable
 internal fun PageButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, click: () -> Unit) {
-    Row(modifier.clip(SmoothShape(18.dp)).background(ink.onSurface.copy(alpha = .05f)).clickable(role = Role.Button, onClick = click)
+    Row(modifier.clip(SmoothShape(18.dp)).background(ink.onSurface.copy(alpha = .05f)).glassEdge(SmoothShape(18.dp)).clickable(role = Role.Button, onClick = Haptics.with(action = click))
         .heightIn(min = 48.dp).padding(horizontal = 12.dp), horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically) {
         // Very large text needs the room more than the icon does.

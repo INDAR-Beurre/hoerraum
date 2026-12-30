@@ -37,6 +37,7 @@ import android.os.SystemClock
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import de.hoerraum.ui.SmoothShape
+import de.hoerraum.ui.glassEdge
 
 /**
  * The cover with the transport over its lower edge, the one place in the player where the glass has
@@ -83,7 +84,14 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
     val response = rememberAcknowledgement(saved)
     val feed = remember(episode, lib.episodes) { matchingFeedEpisode(episode, lib.episodes) }
     val transcript = remember(episode, lib.episodes) { matchingTranscript(episode, lib.episodes) }
-    Box(Modifier.fillMaxSize().then(if (session.sheet != null) Modifier.clearAndSetSemantics { } else Modifier)) {
+    // What this player's own sheet looks through. It is part of the page the other sheets see.
+    val own = remember { GlassSource(open = true) }
+    val closing = remember { mutableStateOf(false) }
+    LaunchedEffect(session.sheet != null) {
+        if (session.sheet == null) kotlinx.coroutines.delay(1200)
+        closing.value = session.sheet != null
+    }
+    Box(Modifier.fillMaxSize().then(if (session.sheet != null) Modifier.clearAndSetSemantics { } else Modifier).glassSource(own, needed = { session.sheet != null || closing.value }) { }) {
         Column(Modifier.systemBarsPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
             PlayerBar(handle, { session.showControls = false }) {
                 GlassIconButton(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
@@ -98,7 +106,7 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
     session.sheet?.let { open -> SideEffect { last = open } }
     val sheet = session.sheet ?: last
     val close = { session.sheet = null }
-    LiquidSheet(session.sheet != null, close, sheet.title,
+    CompositionLocalProvider(LocalGlassSource provides own) { LiquidSheet(session.sheet != null, close, sheet.title,
         if (sheet == PublisherSheet.Speed || sheet == PublisherSheet.Timer) SheetSize.Fit else SheetSize.Large) {
         when (sheet) {
             PublisherSheet.Notes -> if (feed != null) ShowNotes(lib, feed, if (session.durationMs > 0) session::seek else null)
@@ -109,7 +117,7 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
                 close()
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -149,7 +157,7 @@ internal enum class PublisherSheet(val title: String) { Notes("Shownotes"), Tran
 /** The small controls of both players, on one quiet strip. */
 @Composable
 internal fun ToolRow(content: @Composable RowScope.() -> Unit) =
-    Row(Modifier.fillMaxWidth().clip(SmoothShape(22.dp)).background(ink.onSurface.copy(alpha = .05f))
+    Row(Modifier.fillMaxWidth().clip(SmoothShape(22.dp)).background(ink.onSurface.copy(alpha = .05f)).glassEdge(SmoothShape(22.dp))
         .padding(horizontal = 6.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically, content = content)
 

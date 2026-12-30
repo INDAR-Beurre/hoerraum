@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import de.hoerraum.ui.QuietButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -19,14 +20,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import de.hoerraum.ui.tactile
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
 import kotlinx.coroutines.isActive
 
 /** Moves [from] to [to] without touching the rest of the order. */
@@ -36,7 +37,6 @@ internal fun <T> List<T>.moved(from: Int, to: Int): List<T> =
 @Composable
 internal fun QueuePanel(lib: Library, nav: Pages) {
     val list = rememberLazyListState()
-    val view = LocalView.current
     // While a row is held the order lives here. The player hears about it once, on release.
     var order by remember { mutableStateOf<List<String>?>(null) }
     var held by remember { mutableStateOf<String?>(null) }
@@ -61,7 +61,7 @@ internal fun QueuePanel(lib: Library, nav: Pages) {
         order = ids.moved(from, to)
         // The row jumps to its new slot in layout. Its pull changes by the same way, so it stays under the finger.
         pull += if (to > from) -(over.offset + over.size - own.offset - own.size).toFloat() else (own.offset - over.offset).toFloat()
-        view.tactile(android.view.HapticFeedbackConstants.CLOCK_TICK)
+        Haptics.play(Buzz.Tap)
     }
     // Held near an edge, the list moves on by itself.
     LaunchedEffect(held) {
@@ -89,7 +89,7 @@ internal fun QueuePanel(lib: Library, nav: Pages) {
             item(key = "head") {
                 Row(Modifier.fillMaxWidth().padding(start = Margin, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Als Nächstes", Modifier.weight(1f), style = type.titleMedium)
-                    TextButton(onClick = lib::clearQueue) { Text("Leeren") }
+                    QuietButton(onClick = lib::clearQueue) { Text("Leeren") }
                     Action(if (lib.current == null) Icons.Rounded.PlayArrow else Icons.Rounded.SkipNext,
                         if (lib.current == null) "Warteschlange abspielen" else "Nächste Folge", ink.primary) { lib.play(group.first()) }
                 }
@@ -120,7 +120,7 @@ internal fun QueuePanel(lib: Library, nav: Pages) {
                                 order = latest
                                 held = ep.id
                                 pull = 0f
-                                view.tactile()
+                                Haptics.play(Buzz.Grab)
                                 try {
                                     val dropped = drag(down.id) { change ->
                                         if (lib.queue !== before) return@drag
@@ -135,6 +135,7 @@ internal fun QueuePanel(lib: Library, nav: Pages) {
                                     if (dropped && to >= 0 && ids != latest && lib.queue === before)
                                         lib.moveQueue(ep.id, ids.getOrNull(to + 1))
                                 } finally {
+                                    Haptics.play(Buzz.Drop)
                                     held = null
                                     pull = 0f
                                     order = null

@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import de.hoerraum.ui.QuietButton
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
 import android.net.http.SslError
@@ -14,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -165,7 +168,7 @@ internal fun PublisherMiniPlayer(session: PublisherSession, dock: Modifier, clos
     val ep = session.episode ?: return
     Row(Modifier.miniPlayer().then(dock).liquidTug(maxX = 10.dp, maxY = 6.dp)
         .liquidGlass(32.dp, glassTint()).clip(RoundedCornerShape(32.dp))
-        .clickable(enabled = !session.preparing) { session.showControls = true }
+        .clickable(enabled = !session.preparing) { Haptics.play(Buzz.Tap); session.showControls = true }
         .padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Artwork(ep.art, ep.show, 42, 15)
@@ -372,7 +375,7 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                 Text(host ?: "FAZ.NET", Modifier.weight(1f), style = type.titleSmall, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 if (!checking && !failed && !canControl) {
-                    TextButton(onClick = ::confirm) { Text("Angemeldet") }
+                    QuietButton(onClick = ::confirm) { Text("Angemeldet") }
                 }
                 session.episode?.takeIf { canControl }?.let { ep ->
                     val saved = ep.page in lib.links

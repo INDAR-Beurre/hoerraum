@@ -9,6 +9,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.withContext
 import de.hoerraum.ui.*
+import de.hoerraum.glass.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -69,7 +70,7 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
                 Row(Modifier.gutter().fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { show ->
                         Box(Modifier.weight(1f).aspectRatio(1f)
-                            .clip(SmoothShape(16.dp)).clickable { nav.show = show.name }) {
+                            .clip(SmoothShape(16.dp)).clickable { Haptics.play(Buzz.Tap); nav.show = show.name }) {
                             Artwork(show.art, show.name, 260, 16, Modifier.fillMaxSize())
                             if (show.name in lib.following) {
                                 Icon(Icons.Rounded.Check, "Abonniert", Modifier.align(Alignment.BottomEnd)
@@ -110,18 +111,24 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
 fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
     val shows = remember(lib.shows, lib.following) { lib.catalogShows.sortedBy { it.name !in lib.following } }
     val catalog = lib.publisherEpisodes
+    val connected = lib.access == Access.Plus
+    val account = {
+        lib.access = Access.Unknown
+        nav.openFaz(FAZ_ACCOUNT)
+    }
+    GlassChrome(listOf(ToolbarAction(Icons.Rounded.Podcasts, "Podcast-Übersicht") { nav.openFaz(FAZ_PODCASTS) },
+        ToolbarAction(if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.AccountCircle,
+            if (connected) "FAZ+ verbunden" else "FAZ+ anmelden", onClick = account))) {
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(lib.manualRefresh, lib::refresh) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item {
                 Row(Modifier.fillMaxWidth().padding(start = Margin, end = 10.dp).heightIn(min = 68.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("FAZ+", Modifier.weight(1f), style = type.headlineMedium)
-                    Action(Icons.Rounded.Podcasts, "Podcast-Übersicht", ink.primary) { nav.openFaz(FAZ_PODCASTS) }
-                    val connected = lib.access == Access.Plus
-                    Action(if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.AccountCircle,
-                        if (connected) "FAZ+ verbunden" else "FAZ+ anmelden", ink.primary) {
-                        lib.access = Access.Unknown
-                        nav.openFaz(FAZ_ACCOUNT)
+                    if (!LocalFloatingChrome.current) {
+                        Action(Icons.Rounded.Podcasts, "Podcast-Übersicht", ink.primary) { nav.openFaz(FAZ_PODCASTS) }
+                        Action(if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.AccountCircle,
+                            if (connected) "FAZ+ verbunden" else "FAZ+ anmelden", ink.primary, account)
                     }
                 }
                 if (lib.publisherLoading.isNotEmpty() && catalog.values.all { it.isEmpty() }) {
@@ -149,7 +156,7 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -177,7 +184,8 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: () -> Bool
         else -> emptyList()
     }
     LaunchedEffect(mode) { list.scrollToItem(0) }
-    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = pad) {
+    GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }),
+        if (mode < 0) null else ({ mode = -1 })) { LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = pad) {
         if (mode < 0) {
             item { TitleRow("Mediathek", nav) }
             val icons = listOf(Icons.Rounded.BookmarkBorder, Icons.Rounded.Download, Icons.Rounded.History,
@@ -235,13 +243,13 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: () -> Bool
                 items(episodes, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it) } }
             }
         }
-    }
+    } }
 }
 
 @Composable
 fun MarkRow(lib: Library, nav: Pages, mark: Mark) {
     val ep = lib.find(mark.id) ?: return
-    Row(Modifier.fillMaxWidth().clickable { nav.listen(lib, ep, mark.time) }.padding(start = Margin, end = 8.dp, top = 8.dp, bottom = 8.dp),
+    Row(Modifier.fillMaxWidth().clickable { Haptics.play(Buzz.Tap); nav.listen(lib, ep, mark.time) }.padding(start = Margin, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(clock(mark.time), color = ink.primary, style = type.titleSmall)
         Text(ep.title, Modifier.weight(1f).padding(horizontal = 12.dp), style = type.bodyMedium,
@@ -278,7 +286,7 @@ private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
             }
         }
     }
-    AlertDialog(onDismissRequest = close, title = { Text("RSS-Feed hinzufügen") },
+    GlassDialog(onDismissRequest = close, title = { Text("RSS-Feed hinzufügen") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Öffentlicher oder persönlicher RSS-Link, etwa von Podigee.", style = type.bodyMedium)
@@ -291,6 +299,6 @@ private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
                 error?.let { Text(it, color = ink.error, style = type.bodySmall) }
             }
         },
-        confirmButton = { TextButton(enabled = url.isNotBlank() && !busy, onClick = ::submit) { Text("Abonnieren") } },
-        dismissButton = { TextButton(onClick = close) { Text("Abbrechen") } })
+        confirmButton = { QuietButton(enabled = url.isNotBlank() && !busy, onClick = ::submit) { Text("Abonnieren") } },
+        dismissButton = { QuietButton(onClick = close) { Text("Abbrechen") } })
 }

@@ -16,6 +16,8 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import de.hoerraum.ai.deleteTranscript
 import de.hoerraum.glass.GlassLook
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
 import java.util.UUID
 import java.util.concurrent.Executor
 import kotlinx.coroutines.*
@@ -91,8 +93,17 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     var glass by mutableStateOf(GlassLook().let { GlassLook.of(prefs.getBoolean("glass.liquid", it.liquid),
         prefs.getFloat("glass.tint", prefs.getFloat("glass", it.tint)), prefs.getFloat("glass.bend", it.bend),
-        prefs.getFloat("glass.blur", it.blur), prefs.getFloat("glass.fringe", it.fringe)) })
+        prefs.getFloat("glass.blur", it.blur), prefs.getFloat("glass.fringe", it.fringe),
+        prefs.getFloat("glass.sway", it.sway)) })
         private set
+    var haptics by mutableIntStateOf(prefs.getInt("haptics", 2))
+        private set
+    fun changeHaptics(level: Int) {
+        haptics = level
+        Haptics.choose(level)
+        prefs.edit().putInt("haptics", level).apply()
+        Haptics.play(Buzz.On)
+    }
     var speed by mutableFloatStateOf(prefs.getFloat("speed", 1f))
         private set
     var autoQueue by mutableStateOf(prefs.getBoolean("autoQueue", true))
@@ -146,6 +157,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     init {
+        Haptics.start(app, haptics)
         prefs.registerOnSharedPreferenceChangeListener(completionListener)
         connection.addListener({
             try {
@@ -558,7 +570,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun changeGlass(value: GlassLook, keep: Boolean = true) {
         glass = value
         if (keep) prefs.edit().putBoolean("glass.liquid", value.liquid).putFloat("glass.tint", value.tint)
-            .putFloat("glass.bend", value.bend).putFloat("glass.blur", value.blur).putFloat("glass.fringe", value.fringe).apply()
+            .putFloat("glass.bend", value.bend).putFloat("glass.blur", value.blur).putFloat("glass.fringe", value.fringe)
+            .putFloat("glass.sway", value.sway).apply()
     }
 
     var accent by mutableStateOf(prefs.getString("accent", null).orEmpty())

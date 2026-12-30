@@ -198,3 +198,19 @@ Release lint reported zero errors, 40 warnings and one hint. The non-debuggable 
 The static website was exercised locally at 320, 390, 768 and 1440 pixels with six real Android captures. All six gallery tabs, keyboard navigation, the interactive preview, checksum copying and all three APK links worked. There was no document overflow or browser console error, and both bundled font families loaded. Public deployment checks are performed after the site commit.
 
 No physical Android device or live paid account was used for this release. APK size: 54,565,500 bytes. APK SHA-256 `c336d337ebae3ce2f3ed673e01791899226f9ba7568be0fa66f3a6e5a60f6023`.
+
+## Hörraum 1.9 and 2.0
+
+Hörraum 1.9, version code 17, was a preview of 2.0. Stress tests on it found that touching the page while the player opened over it could lock every tab: Compose sends nothing to a part that is no longer placed, so the list under the finger waited for a release that never came. An interrupted swipe could also leave a page between two tabs. Both faults were reproduced on 1.9 and no longer occur with the same steps in 2.0.
+
+Version code 18 passed 88 JVM tests, 10 JavaScript access scenarios and four playback script scenarios. The Android 14 emulator ran the network instrumentation suite in an isolated debug installation: nine tests passed and the optional speech-model test was skipped. Release lint reported zero errors, 57 warnings and six hints.
+
+An installation of 1.7.1 with a bookmark, a download and a started episode was updated in place to 1.9 and then to 2.0. All three were kept and playback continued. The APK is signed with the certificate of 1.7.1 and is 16 KB zip aligned.
+
+The settings, queue, episode and glass sheets, a dialog, the floating page buttons and a held slider, switch, segmented control and tab bar were looked at on the emulator in light and dark, with Liquid Glass on and off. The system vibration log showed the composed effects for each touch and none after **Vibration** was switched off. How they feel was not judged, as the emulator has no motor.
+
+The release APK then took four runs of 2,200 random touches, swipes, rotations and key presses with different seeds, each followed by leaving and reopening the app several times. There was no crash and no ANR, one activity was left each time, and the tabs still responded. The app also came back after its process was killed in the background. During earlier runs on an overloaded computer Android logged ANRs for 1.9 and once for a debug build of 2.0; they did not recur with the same seed on an idle computer.
+
+No physical Android device or live paid account was used for this release. The tools of the FAZ+ player and Android versions other than 14 were not exercised.
+
+APK size: 44,103,855 bytes. APK SHA-256 `f42b512ffde774aa106b095c466ec9711419d7688275a49525736329b6b0eb80`.

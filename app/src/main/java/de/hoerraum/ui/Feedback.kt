@@ -1,7 +1,5 @@
 package de.hoerraum.ui
 
-import android.view.HapticFeedbackConstants
-import android.view.View
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
@@ -9,7 +7,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -18,11 +15,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
-
-/** Light, local touch feedback. No sound, no network and no vibration permission. */
-internal fun View.tactile(kind: Int = HapticFeedbackConstants.CONTEXT_CLICK) {
-    performHapticFeedback(kind)
-}
 
 /**
  * A spring acknowledgement for toggles: saving something should visibly stay put.
@@ -50,13 +42,12 @@ internal fun SeekResponseButton(
     degrees: Float,
     onClick: () -> Unit,
 ) {
-    val view = LocalView.current
     val turn = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     Box(Modifier.size(60.dp).clickable(
         interactionSource = remember { MutableInteractionSource() }, indication = null, role = Role.Button
     ) {
-        view.tactile()
+        Haptics.play(Buzz.Tap)
         onClick()
         scope.launch {
             turn.snapTo(1f)

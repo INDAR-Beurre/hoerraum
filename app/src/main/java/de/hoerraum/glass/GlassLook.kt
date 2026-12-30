@@ -17,16 +17,18 @@ data class GlassLook(
     val blur: Float = .55f,
     /** How far the colours split at the edge. */
     val fringe: Float = .3f,
+    /** How far a held slider gives way up and down. Also without glass. */
+    val sway: Float = .5f,
 ) {
     val refracts get() = liquid && canRefract
 
     companion object {
         val canRefract = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
-        fun of(liquid: Boolean, tint: Float, bend: Float, blur: Float, fringe: Float): GlassLook {
+        fun of(liquid: Boolean, tint: Float, bend: Float, blur: Float, fringe: Float, sway: Float = .5f): GlassLook {
             fun share(value: Float, or: Float) = if (value.isFinite()) value.coerceIn(0f, 1f) else or
             val base = GlassLook()
-            return GlassLook(liquid, share(tint, base.tint), share(bend, base.bend), share(blur, base.blur), share(fringe, base.fringe))
+            return GlassLook(liquid, share(tint, base.tint), share(bend, base.bend), share(blur, base.blur), share(fringe, base.fringe), share(sway, base.sway))
         }
     }
 }

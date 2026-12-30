@@ -21,8 +21,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
@@ -122,22 +120,31 @@ fun Artwork(url: String, description: String, side: Int, radius: Int = 16, modif
     val shape = if (side <= 64) androidx.compose.foundation.shape.RoundedCornerShape(radius.dp) else SmoothShape(radius.dp)
     Box(modifier.size(side.dp).clip(shape).background(ink.primaryContainer)
         .rim(1.dp, ink.onSurface.copy(alpha = .085f), shape), contentAlignment = Alignment.Center) {
-        Wave(ink.primary, Modifier.fillMaxSize(.46f))
-        if (url.isNotBlank()) AsyncImage(url, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        // Gone once there is a cover, or it would show through while a page fades.
+        var covered by remember(url) { mutableStateOf(false) }
+        if (!covered) Wave(ink.primary, Modifier.fillMaxSize(.46f))
+        if (url.isNotBlank()) AsyncImage(url, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
+            onSuccess = { covered = true })
     }
 }
 
 @Composable
 fun Action(icon: ImageVector, label: String, color: Color = ink.onSurface, click: () -> Unit) {
     val confirmation = rememberAcknowledgement(icon == Icons.Rounded.Bookmark)
-    val haptic = LocalHapticFeedback.current
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val settle = animateFloatAsState(if (pressed) .86f else 1f,
         spring(dampingRatio = .58f, stiffness = 540f), label = "action press")
     Box(Modifier.size(48.dp).graphicsLayer { scaleX = settle.value * confirmation.value; scaleY = scaleX }
         .clickable(source, null, role = Role.Button) {
-            haptic.performHapticFeedback(HapticFeedbackType.ContextClick); click()
+            Haptics.play(when (icon) {
+                Icons.Rounded.BookmarkBorder -> Buzz.On
+                Icons.Rounded.Bookmark -> Buzz.Off
+                Icons.Rounded.PlayArrow -> Buzz.Play
+                Icons.Rounded.Pause -> Buzz.Pause
+                else -> Buzz.Tap
+            })
+            click()
         }, contentAlignment = Alignment.Center) { Icon(icon, label, tint = color) }
 }
 
@@ -146,7 +153,7 @@ fun Section(label: String, more: String? = null, click: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = Margin, end = if (more == null) Margin else 8.dp, top = 10.dp)
         .heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = type.titleMedium, fontSize = 19.sp, letterSpacing = (-.4).sp)
-        if (more != null) TextButton(onClick = click) {
+        if (more != null) QuietButton(onClick = click) {
             Text(more, style = type.labelLarge)
             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp))
         }
@@ -155,12 +162,15 @@ fun Section(label: String, more: String? = null, click: () -> Unit = {}) {
 
 @Composable
 fun TitleRow(text: String, nav: Pages, back: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(start = if (back == null) Margin else 6.dp, end = 10.dp, top = 4.dp, bottom = 10.dp)
+    // The floating buttons stand in the same line. Only the room for them is kept.
+    val floating = LocalFloatingChrome.current
+    Row(Modifier.fillMaxWidth().padding(start = if (back == null) Margin else if (floating) 84.dp else 6.dp,
+        end = if (floating) 92.dp else 10.dp, top = if (floating) 6.dp else 4.dp, bottom = 10.dp)
         .heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (back != null) Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", click = back)
+        if (back != null && !floating) Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", click = back)
         Text(text, Modifier.weight(1f), style = type.headlineMedium, letterSpacing = (-.9).sp,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Action(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }
+        if (!floating) Action(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }
     }
 }
 
@@ -172,7 +182,7 @@ fun Note(icon: ImageVector, title: String, detail: String = "", action: String? 
         Icon(icon, null, Modifier.size(28.dp), tint = ink.primary)
         Text(title, style = type.titleMedium)
         if (detail.isNotEmpty()) Text(detail, style = type.bodyMedium, color = ink.onSurfaceVariant)
-        if (action != null) TextButton(onClick = click) { Text(action) }
+        if (action != null) QuietButton(onClick = click) { Text(action) }
     }
 }
 
@@ -222,7 +232,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, m
         onStart = { performEpisodeSwipe(lib, lib.swipeStart, ep) },
         onEnd = { performEpisodeSwipe(lib, lib.swipeEnd, ep) }, modifier) {
         Row(Modifier.fillMaxWidth().combinedClickable(
-            onClick = { if (ep.audio.isNotBlank()) nav.listen(lib, ep) else nav.openFaz(ep.page) },
+            onClick = { Haptics.play(Buzz.Tap); if (ep.audio.isNotBlank()) nav.listen(lib, ep) else nav.openFaz(ep.page) },
             onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
             .padding(start = Margin, end = 14.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             if (showArt) {
@@ -314,7 +324,7 @@ fun ShowRow(show: Show, subtitle: String, icon: ImageVector = Icons.Rounded.Chev
     val give = animateFloatAsState(if (pressed) .978f else 1f,
         spring(dampingRatio = .75f, stiffness = 430f), label = "row press")
     Row(Modifier.fillMaxWidth().graphicsLayer { scaleX = give.value; scaleY = give.value }
-        .clickable(source, null, onClick = click).gutter().padding(vertical = 9.dp),
+        .clickable(source, null, onClick = Haptics.with(action = click)).gutter().padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Artwork(show.art, show.name, 48, 7)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -342,7 +352,7 @@ fun Options(names: List<String>, selected: Int, inset: androidx.compose.ui.unit.
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         names.forEachIndexed { index, label ->
             val on = selected == index
-            Surface(selected = on, onClick = { click(index) }, shape = RoundedCornerShape(8.dp),
+            Surface(selected = on, onClick = { Haptics.play(Buzz.Tap); click(index) }, shape = RoundedCornerShape(8.dp),
                 color = if (on) ink.primaryContainer else Color.Transparent,
                 contentColor = if (on) ink.onPrimaryContainer else ink.onSurfaceVariant) {
                 Text(label, Modifier.padding(horizontal = 10.dp, vertical = 10.dp), style = type.labelLarge)

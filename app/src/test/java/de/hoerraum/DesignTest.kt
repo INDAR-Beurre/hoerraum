@@ -30,7 +30,9 @@ class DesignTest {
     }
 
     @Test fun glassSettingsSurviveBrokenValues() {
-        val look = GlassLook.of(true, Float.NaN, 9f, -4f, Float.POSITIVE_INFINITY)
+        val look = GlassLook.of(true, Float.NaN, 9f, -4f, Float.POSITIVE_INFINITY, Float.NaN)
+        assertEquals(GlassLook().sway, look.sway, 0f)
+        assertEquals(0f, de.hoerraum.glass.rubber(120f, 0f), 0f)
         assertEquals(GlassLook().tint, look.tint, 0f)
         assertEquals(1f, look.bend, 0f)
         assertEquals(0f, look.blur, 0f)

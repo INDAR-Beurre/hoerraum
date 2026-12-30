@@ -4,6 +4,8 @@
 package de.hoerraum.ui
 
 import de.hoerraum.glass.liquidTug
+import de.hoerraum.glass.LocalGlassLook
+import de.hoerraum.glass.fillOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.ui.Alignment
@@ -47,7 +49,7 @@ enum class SoftButtonStyle {
 /** Filled buttons stand on their colour alone. Only the quiet ones need a line. */
 @Composable
 private fun rimOf(style: SoftButtonStyle): BorderStroke? = when (style) {
-    SoftButtonStyle.Primary, SoftButtonStyle.Tonal -> null
+    SoftButtonStyle.Primary, SoftButtonStyle.Tonal -> if (LocalGlassLook.current.refracts) softBorder() else null
     else -> softBorder()
 }
 
@@ -72,13 +74,13 @@ fun SoftButton(
     val scheme = MaterialTheme.colorScheme
     val (container, ink) = when (style) {
         SoftButtonStyle.Primary -> scheme.primary to scheme.onPrimary
-        SoftButtonStyle.Neutral -> scheme.surfaceContainerHigh to scheme.onSurface
+        SoftButtonStyle.Neutral -> fillOf(scheme.surfaceContainerHigh) to scheme.onSurface
         SoftButtonStyle.Tonal -> scheme.primaryContainer to scheme.onPrimaryContainer
         SoftButtonStyle.Outline -> Color.Transparent to scheme.onSurface
     }
     val rim = rimOf(style)
     Still { Button(
-        onClick = onClick,
+        onClick = Haptics.with(action = onClick),
         shapes = ButtonDefaults.shapes(),
         modifier = modifier
             .liquidTug(maxX = 10.dp, maxY = 8.dp, grab = true).heightIn(min = 44.dp),
@@ -105,12 +107,12 @@ fun SoftIconButton(
     val (container, ink) = when (style) {
         SoftButtonStyle.Primary -> scheme.primary to scheme.onPrimary
         SoftButtonStyle.Tonal -> scheme.primaryContainer to scheme.onPrimaryContainer
-        SoftButtonStyle.Neutral -> scheme.surfaceContainerHigh to scheme.onSurface
+        SoftButtonStyle.Neutral -> fillOf(scheme.surfaceContainerHigh) to scheme.onSurface
         SoftButtonStyle.Outline -> Color.Transparent to scheme.onSurface
     }
     val rim = rimOf(style)
     Still { OutlinedIconButton(
-        onClick = onClick,
+        onClick = Haptics.with(action = onClick),
         shapes = IconButtonDefaults.shapes(),
         modifier = modifier
             .liquidTug(maxX = 8.dp, maxY = 8.dp, grab = true).size(size),

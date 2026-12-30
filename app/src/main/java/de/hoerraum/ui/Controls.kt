@@ -78,6 +78,10 @@ import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.liquidTug
 import de.hoerraum.glass.LensShape
 import de.hoerraum.glass.LiquidLens
+import de.hoerraum.glass.LocalGlassLook
+import de.hoerraum.glass.GlassSource
+import de.hoerraum.glass.underLens
+import de.hoerraum.glass.fillOf
 import de.hoerraum.glass.rememberLift
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -127,12 +131,15 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
         modifier
             .liquidTug(maxX = 6.dp, maxY = 5.dp)
             .semantics { contentDescription = label }
-            .toggleable(checked, source, indication = null, role = Role.Switch, onValueChange = onCheckedChange)
+            .toggleable(checked, source, indication = null, role = Role.Switch) { Haptics.play(if (it) Buzz.On else Buzz.Off); onCheckedChange(it) }
             .draggable(
                 orientation = Orientation.Horizontal,
                 interactionSource = source,
                 state = rememberDraggableState { delta ->
-                    finger = ((finger ?: 0f) + delta / travel).coerceIn(0f, 1f)
+                    val before = finger ?: 0f
+                    val now = (before + delta / travel).coerceIn(0f, 1f)
+                    if (before > 0.5f != now > 0.5f) Haptics.play(if (now > 0.5f) Buzz.On else Buzz.Off)
+                    finger = now
                 },
                 onDragStarted = { finger = if (checked) 1f else 0f },
                 onDragStopped = {
@@ -144,20 +151,22 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
             .size(64.dp, 48.dp),
         contentAlignment = Alignment.CenterStart
     ) {
-        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
-            Box(Modifier.size(64.dp, 30.dp).clip(CircleShape).background(track).border(softBorder(), CircleShape))
-        }
         // A track this tall would flood the droplet. Drawn smaller in the middle and full size at the
         // rim, it shows the glass at its edges, as the slider's does, and the middle stays light.
         fun Density.drop(): Size {
             val up = lift().coerceAtLeast(0f)
             return Size(36.dp.toPx() + 18.dp.toPx() * up, 26.dp.toPx() + 14.dp.toPx() * up)
         }
-        LiquidLens(lift) { size ->
+        val lens: Density.(Size) -> LensShape = { size ->
             val (w, h) = drop()
             val x = 20.dp.toPx() + travel * at.value
             LensShape(Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h)))
         }
+        val under = remember { GlassSource(open = true) }
+        Box(Modifier.matchParentSize().underLens(under, lift, lens), contentAlignment = Alignment.CenterStart) {
+            Box(Modifier.size(64.dp, 30.dp).clip(CircleShape).background(track).border(softBorder(), CircleShape))
+        }
+        LiquidLens(lift, under, lens)
         // Over the lens, which does not record it: under, it would stay hidden until the lens had gone.
         Box(
             Modifier
@@ -184,6 +193,7 @@ fun GlassSlider(
     modifier: Modifier = Modifier,
     range: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
+    marks: Int = 20,
     onFinished: () -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -191,6 +201,7 @@ fun GlassSlider(
     val finish by rememberUpdatedState(onFinished)
     var held by remember { mutableStateOf(false) }
     var dragging by remember { mutableStateOf(false) }
+    val sway = 12.dp * LocalGlassLook.current.sway
     val span = range.endInclusive - range.start
     val share = ((value - range.start) / span).coerceIn(0f, 1f)
     fun valueAt(fraction: Float): Float {
@@ -202,7 +213,7 @@ fun GlassSlider(
         modifier
             .fillMaxWidth()
             .height(44.dp)
-            .liquidTug(maxX = 8.dp, maxY = 6.dp)
+            .liquidTug(maxX = 8.dp, maxY = sway)
             .semantics {
                 contentDescription = label
                 progressBarRangeInfo = ProgressBarRangeInfo(value, range, steps)
@@ -215,6 +226,14 @@ fun GlassSlider(
         val halfPx = with(LocalDensity.current) { thumbWidth.toPx() / 2f }
         // The finger's place along the travel, kept apart from the value so steps do not swallow drags.
         var finger by remember { mutableStateOf(0f) }
+        // Twenty marks to feel on the way, and something firmer at both ends.
+        fun feel(from: Float, to: Float) {
+            val a = from.coerceIn(0f, 1f)
+            val b = to.coerceIn(0f, 1f)
+            if (a == b) return
+            if (b == 0f || b == 1f) Haptics.play(Buzz.Edge)
+            else if ((a * marks).toInt() != (b * marks).toInt()) Haptics.play(Buzz.Detent)
+        }
         val lift = rememberLift(held)
         // Where the thumb is drawn: on the tab bar's springs, close behind a finger and softer to rest.
         val at = remember { Animatable(share, 0.001f) }
@@ -243,16 +262,20 @@ fun GlassSlider(
                         val start = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
                         if (start != null) {
                             dragging = true
+                            Haptics.play(Buzz.Press)
                             finger = (start.position.x - halfPx) / travelPx
                             change(valueAt(finger))
                             horizontalDrag(start.id) {
+                                val before = finger
                                 finger += it.positionChange().x / travelPx
+                                feel(before, finger)
                                 it.consume()
                                 change(valueAt(finger))
                             }
                         } else {
                             val up = currentEvent.changes.firstOrNull { it.id == down.id }
                             if (up != null && !up.pressed && !up.isConsumed) {
+                                Haptics.play(Buzz.Tap)
                                 change(valueAt((up.position.x - halfPx) / travelPx))
                             }
                         }
@@ -262,7 +285,14 @@ fun GlassSlider(
                     }
                 }
         )
-        Box(Modifier.matchParentSize(), contentAlignment = Alignment.CenterStart) {
+        // A track this thin only reaches the rim if the rim bends hard; the middle stays flat.
+        val lens: Density.(Size) -> LensShape = { size ->
+            val (w, h) = drop()
+            val x = halfPx + travelPx * at.value
+            LensShape(Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h)))
+        }
+        val under = remember { GlassSource(open = true) }
+        Box(Modifier.matchParentSize().underLens(under, lift, lens), contentAlignment = Alignment.CenterStart) {
             Box(
                 Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
                     .background(scheme.onSurfaceVariant.copy(alpha = 0.32f))
@@ -275,12 +305,7 @@ fun GlassSlider(
                 )
             }
         }
-        // A track this thin only reaches the rim if the rim bends hard; the middle stays flat.
-        LiquidLens(lift) { size ->
-            val (w, h) = drop()
-            val x = halfPx + travelPx * at.value
-            LensShape(Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h)))
-        }
+        LiquidLens(lift, under, lens)
         // Over the lens, which does not record it: under, it would stay hidden until the lens had gone.
         Box(
             Modifier
@@ -307,6 +332,7 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
     val scheme = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val select by rememberUpdatedState(onSelect)
+    val chosen by rememberUpdatedState(selected)
     val count = options.size
     val at = remember { Animatable(selected.toFloat(), 0.001f) }
     var held by remember { mutableStateOf(false) }
@@ -326,12 +352,14 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
                     fun under(x: Float) = ((x - pad) / slot - 0.5f).coerceIn(0f, count - 1f)
                     var x = down.position.x
                     var travelled = 0f
+                    var passing = under(x).roundToInt()
                     fun follow() {
                         scope.launch { at.animateTo(under(x), spring(dampingRatio = 0.8f, stiffness = 700f)) }
                     }
                     val hold = scope.launch {
                         delay(100)
                         held = true
+                        Haptics.play(Buzz.Press)
                         follow()
                     }
                     val released = drag(down.id) { change ->
@@ -340,18 +368,35 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
                         if (travelled > viewConfiguration.touchSlop) held = true
                         if (held) {
                             change.consume()
+                            val now = under(x).roundToInt()
+                            if (now != passing) { passing = now; Haptics.play(Buzz.Detent) }
                             follow()
                         }
                     }
                     hold.cancel()
-                    if (released) select(under(x).roundToInt())
+                    if (released) {
+                        val choice = under(x).roundToInt()
+                        if (choice != chosen) Haptics.play(Buzz.Tap)
+                        select(choice)
+                    }
                     held = false
                 }
             }
     ) {
+        val lens: Density.(Size) -> LensShape = { size ->
+            val pad = 3.dp.toPx()
+            val slot = (size.width - pad * 2) / count
+            val up = lift().coerceAtLeast(0f)
+            val stretch = stretchOf(at)
+            val w = slot * (1f + 0.25f * stretch) + 18.dp.toPx() * up
+            val h = size.height - pad * 2 + 26.dp.toPx() * up
+            val x = pad + slot * (at.value + 0.5f)
+            LensShape(Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h)))
+        }
+        val under = remember { GlassSource(open = true) }
         Box(
-            Modifier.matchParentSize().clip(CircleShape)
-                .background(scheme.surfaceContainerHigh)
+            Modifier.matchParentSize().underLens(under, lift, lens).clip(CircleShape)
+                .background(fillOf(scheme.surfaceContainerHigh))
                 .border(softBorder(), CircleShape).padding(3.dp)
         ) {
             // The labels twice: in grey and primary on the track, and in the pill's ink, clipped to the
@@ -399,15 +444,6 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
                 }
             ) { labels(true) }
         }
-        LiquidLens(lift) { size ->
-            val pad = 3.dp.toPx()
-            val slot = (size.width - pad * 2) / count
-            val up = lift().coerceAtLeast(0f)
-            val stretch = stretchOf(at)
-            val w = slot * (1f + 0.25f * stretch) + 18.dp.toPx() * up
-            val h = size.height - pad * 2 + 26.dp.toPx() * up
-            val x = pad + slot * (at.value + 0.5f)
-            LensShape(Rect(Offset(x - w / 2f, (size.height - h) / 2f), Size(w, h)))
-        }
+        LiquidLens(lift, under, lens)
     }
 }

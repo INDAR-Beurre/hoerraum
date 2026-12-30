@@ -63,6 +63,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import de.hoerraum.motion.Glide
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.CompositingStrategy
 import de.hoerraum.motion.Motion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
@@ -102,6 +110,9 @@ private class SheetMotion {
 
     fun drag(delta: Float, screen: Float) {
         val next = shown.value - delta / screen
+        // The heights where letting go would lead somewhere else can be felt.
+        fun passed(at: Float) = shown.value > at != next > at
+        if (passed(top / 3f) || size != SheetSize.Fit && passed(Medium)) Haptics.play(Buzz.Press)
         // Past the top detent the sheet resists.
         shown.jump((if (next > top) shown.value - delta / screen * .15f else next).coerceAtLeast(0f))
     }
@@ -122,7 +133,7 @@ private class SheetMotion {
         val projected = shown.value - velocity / screen * .18f
         val target = (if (size == SheetSize.Fit) listOf(0f, top) else listOf(0f, Medium, Large))
             .minBy { abs(it - projected) }
-        if (target == 0f) dismiss() else arriveAt(target)
+        if (target == 0f) { Haptics.play(Buzz.Drop); dismiss() } else arriveAt(target)
         shown.glideTo(target, Motion.sheet(), -velocity / screen)
     }
 }
@@ -170,6 +181,11 @@ fun LiquidSheet(
         }
     }
     if (!present) return
+    val source = LocalGlassSource.current
+    val glass = source != null && LocalGlassLook.current.refracts
+    val body = sheetTint()
+    // The sheet has to look at another part of the page wherever it is.
+    val moved: () -> Unit = remember { { shown.value } }
 
     PredictiveBackHandler(enabled = visible) { events ->
         val start = shown.value
@@ -231,9 +247,10 @@ fun LiquidSheet(
                 .widthIn(max = 640.dp)
                 .fillMaxWidth()
                 .height(screenHeight * Large)
-                // Solid: words behind words are never decoration.
+                // Words behind words are never decoration: the glass blurs them away, and without it the sheet is solid.
+                .then(if (glass) Modifier.frosted(source, 20.dp, 30.dp, body, isLightSurface(), moved) else Modifier)
                 .clip(SheetShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                .then(if (glass) Modifier else Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow))
                 .nestedScroll(nested)
                 .draggable(
                     orientation = Orientation.Vertical,
@@ -247,7 +264,7 @@ fun LiquidSheet(
                     dismiss { dismissed(); true }
                 }
         ) {
-            Column(Modifier.layout { measurable, constraints ->
+            CompositionLocalProvider(LocalOnGlass provides glass, LocalGlassSource provides null) { Column(Modifier.layout { measurable, constraints ->
                 val fit = motion.size == SheetSize.Fit
                 val limit = (screen * if (fit) Large else shown.value.coerceIn(Medium, Large)).roundToInt()
                     .coerceAtMost(constraints.maxHeight)
@@ -279,7 +296,7 @@ fun LiquidSheet(
                 // Title at the start, the way out at the end.
                 Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp).height(56.dp)) {
                     val inside = onBack != null
-                    if (inside) IconButton(onClick = { back?.invoke() }, Modifier.align(Alignment.CenterStart).offset(x = (-12).dp)) {
+                    if (inside) IconButton(onClick = { Haptics.play(Buzz.Tap); back?.invoke() }, Modifier.align(Alignment.CenterStart).offset(x = (-12).dp)) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", tint = MaterialTheme.colorScheme.onSurface)
                     }
                     Text(
@@ -291,18 +308,29 @@ fun LiquidSheet(
                         overflow = TextOverflow.Ellipsis
                     )
                     GlassIconButton(Icons.Rounded.Close, "Schließen", Modifier.align(Alignment.CenterEnd),
-                        size = 44.dp, iconSize = 21.dp, tint = MaterialTheme.colorScheme.surfaceContainerHigh) { dismissed() }
+                        size = 44.dp, iconSize = 21.dp, tint = fillOf(MaterialTheme.colorScheme.surfaceContainerHigh)) { dismissed() }
                 }
                 Box {
-                    Column(Modifier.navigationBarsPadding()) { content() }
+                    Column((if (glass) Modifier.fadeUnderTitle { motion.scrolled } else Modifier).navigationBarsPadding()) { content() }
                     // Only once something has moved up under the title.
                     LaunchedEffect(title) { motion.scrolled = 0f }
-                    ScrollFade(MaterialTheme.colorScheme.surfaceContainerLow, Modifier.fillMaxWidth().height(12.dp)
+                    if (!glass) ScrollFade(MaterialTheme.colorScheme.surfaceContainerLow, Modifier.fillMaxWidth().height(12.dp)
                         .graphicsLayer { alpha = (motion.scrolled / 12.dp.toPx()).coerceIn(0f, 1f) })
                 }
-            }
+            } }
         }
     }
+}
+
+/** On glass there is no ground to fade into: what scrolls up under the title thins out by itself. */
+private fun Modifier.fadeUnderTitle(scrolled: () -> Float): Modifier = graphicsLayer {
+    compositingStrategy = if (scrolled() > 0f) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+}.drawWithContent {
+    drawContent()
+    val height = 14.dp.toPx()
+    val amount = (scrolled() / height).coerceIn(0f, 1f)
+    if (amount > 0f) drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 1f - amount), Color.Black), 0f, height),
+        size = Size(size.width, height), blendMode = BlendMode.DstIn)
 }
 
 private val SheetShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)

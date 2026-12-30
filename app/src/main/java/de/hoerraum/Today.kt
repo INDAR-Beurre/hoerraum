@@ -17,8 +17,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.graphics.graphicsLayer
 import de.hoerraum.glass.*
 import de.hoerraum.ui.*
@@ -45,7 +43,10 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
     }
     val latest = remember(remaining, lead) { remaining.filterNot { it.id == lead?.id } }
     val shows = remember(lib.shows, lib.following) { lib.shows.sortedBy { it.name !in lib.following } }
-    PullToRefreshBox(isRefreshing = lib.manualRefresh, onRefresh = lib::refresh) {
+    val actions = listOf(
+        ToolbarAction(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange") { nav.panel = Panel.Queue },
+        ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings })
+    GlassChrome(actions) { PullToRefreshBox(isRefreshing = lib.manualRefresh, onRefresh = lib::refresh) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item(key = "title", contentType = "title") {
                 Box(Modifier.fillMaxWidth().gutter().padding(vertical = 6.dp)) {
@@ -55,10 +56,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                         Text("Hörraum", Modifier.padding(start = 8.dp), style = type.headlineLarge,
                             letterSpacing = (-1.6).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    LiquidToolbar(listOf(
-                        ToolbarAction(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange") { nav.panel = Panel.Queue },
-                        ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }
-                    ), Modifier.align(Alignment.CenterEnd))
+                    if (!LocalFloatingChrome.current) LiquidToolbar(actions, Modifier.align(Alignment.CenterEnd))
                 }
             }
             item(key = "lead", contentType = "lead") {
@@ -70,7 +68,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(shows, key = { it.name }) { show ->
                         Artwork(show.art, show.name, 92, 18,
-                            Modifier.clip(SmoothShape(18.dp)).clickable { nav.show = show.name })
+                            Modifier.clip(SmoothShape(18.dp)).clickable { Haptics.play(Buzz.Tap); nav.show = show.name })
                     }
                 }
             }
@@ -84,15 +82,15 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                         action = "Gehörte zeigen", click = lib::toggleHideHeard)
                     else Note(Icons.Rounded.CloudOff, "Keine Folgen verfügbar", action = "Erneut laden", click = lib::refresh)
                 } else if (!lib.syncing && lib.errors.isNotEmpty()) {
-                    TextButton(onClick = lib::refresh, modifier = Modifier.gutter()) { Text("Fehlende Sendungen laden") }
+                    QuietButton(onClick = lib::refresh, modifier = Modifier.gutter()) { Text("Fehlende Sendungen laden") }
                 }
             }
             items(latest, key = { it.id }, contentType = { "episode" }) { MovingRow { EpisodeRow(lib, nav, it) } }
             if (remaining.isEmpty() && !lib.syncing) item {
-                TextButton(onClick = { nav.goTo = 3 }, modifier = Modifier.gutter()) { Text("Zur Mediathek") }
+                QuietButton(onClick = { nav.goTo = 3 }, modifier = Modifier.gutter()) { Text("Zur Mediathek") }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -102,13 +100,12 @@ private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
     val response = rememberAcknowledgement(saved)
     val viewed = rememberAcknowledgement(ep.id == lib.currentId)
     val playing = ep.id == lib.currentId && lib.playing
-    val haptic = LocalHapticFeedback.current
     fun position() = if (ep.id == lib.currentId) lib.position else lib.progress(ep.id)
     val started by remember(ep) { derivedStateOf { position() > 0 && ep.duration > 0 } }
     val left by remember(ep) { derivedStateOf { lengthLabel(ep.duration - position()) } }
     Row(Modifier.fillMaxWidth().gutter().padding(top = 6.dp, bottom = 8.dp)
-        .clip(SmoothShape(26.dp)).background(ink.primaryContainer.copy(alpha = .62f))
-        .clickable { nav.listen(lib, ep) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+        .clip(SmoothShape(26.dp)).background(ink.primaryContainer.copy(alpha = .62f)).glassEdge(SmoothShape(26.dp))
+        .clickable { Haptics.play(Buzz.Tap); nav.listen(lib, ep) }.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.graphicsLayer { scaleX = viewed.value; scaleY = scaleX }, contentAlignment = Alignment.Center) {
             Artwork(ep.artwork(lib), ep.show, 92, 17)
             SoftIconButton(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
@@ -131,7 +128,7 @@ private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
             }
         }
         IconButton(onClick = {
-            haptic.performHapticFeedback(if (saved) HapticFeedbackType.GestureEnd else HapticFeedbackType.SegmentFrequentTick)
+            Haptics.play(if (saved) Buzz.Off else Buzz.On)
             lib.save(ep)
         }) {
             Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
@@ -147,17 +144,22 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
     val episodes = remember(name, lib.episodes) { lib.episodes.filter { it.show == name } }
     val exclusive = remember(name, lib.publisherEpisodes) { lib.publisherEpisodes[name].orEmpty() }
     var removing by remember(name) { mutableStateOf(false) }
-    if (show != null && removing) AlertDialog(onDismissRequest = { removing = false },
+    if (show != null && removing) GlassDialog(onDismissRequest = { removing = false },
         title = { Text("RSS-Abo beenden?") },
         text = { Text("„${show.name}“ wird nicht mehr aktualisiert. Gemerkte und geladene Folgen bleiben erhalten.") },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { QuietButton(onClick = {
             removing = false
             nav.show = ""
             lib.removeSubscription(show)
         }) { Text("Entfernen", color = ink.error) } },
-        dismissButton = { TextButton(onClick = { removing = false }) { Text("Abbrechen") } })
+        dismissButton = { QuietButton(onClick = { removing = false }) { Text("Abbrechen") } })
     LaunchedEffect(show?.page) { show?.let { lib.loadPublisher(it) } }
-    key(name) {
+    val actions = when {
+        show == null -> listOf(ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings })
+        !show.custom && show.page != FAZ_PODCASTS -> listOf(ToolbarAction(Icons.Rounded.Headphones, "FAZ+") { nav.openFaz(show.page) })
+        else -> emptyList()
+    }
+    Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(actions, { nav.show = "" }) { key(name) {
         LazyColumn(Modifier.widthIn(max = 700.dp).fillMaxSize(), contentPadding = pad) {
             if (show == null) {
                 item { TitleRow("Sendungen", nav) { nav.show = "" } }
@@ -167,10 +169,11 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                 }
             } else {
                 item {
-                    Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (LocalFloatingChrome.current) Spacer(Modifier.height(62.dp))
+                    else Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") { nav.show = "" }
                         Spacer(Modifier.weight(1f))
-                        if (!show.custom && show.page != FAZ_PODCASTS) TextButton(onClick = { nav.openFaz(show.page) }) {
+                        if (!show.custom && show.page != FAZ_PODCASTS) QuietButton(onClick = { nav.openFaz(show.page) }) {
                             Text("FAZ+")
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.Rounded.Headphones, null, Modifier.size(18.dp))
@@ -219,7 +222,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                 items(episodes, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it, false) } }
             }
         }
-    }
+    } } }
 }
 
 @Composable
@@ -234,7 +237,7 @@ fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode,
     SwipeRow(episode.id, lib.swipeEnabled && (start != null || end != null), start, end,
         onStart = { performPublisherSwipe(lib, lib.swipeStart, episode) },
         onEnd = { performPublisherSwipe(lib, lib.swipeEnd, episode) }) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "FAZ+ abspielen") { nav.openFaz(episode.page, episode) }
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "FAZ+ abspielen") { Haptics.play(Buzz.Tap); nav.openFaz(episode.page, episode) }
             .padding(start = Margin, end = 8.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
             // `plus` and `show`: whatever the heading above already says is left out.

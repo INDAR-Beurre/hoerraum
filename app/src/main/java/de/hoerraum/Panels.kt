@@ -106,7 +106,7 @@ private fun SwipeChoices(title: String, selected: SwipeAction, choose: (SwipeAct
     Group(title) {
         Card {
             SwipeAction.entries.forEach { action ->
-                Row(Modifier.fillMaxWidth().selectable(selected == action, role = Role.RadioButton) { choose(action) }
+                Row(Modifier.fillMaxWidth().selectable(selected == action, role = Role.RadioButton) { Haptics.play(Buzz.Tap); choose(action) }
                     .padding(horizontal = 16.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(action.label, Modifier.weight(1f), style = type.titleSmall)
                     if (selected == action) Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = ink.primary)
@@ -118,7 +118,7 @@ private fun SwipeChoices(title: String, selected: SwipeAction, choose: (SwipeAct
 
 @Composable
 fun OptionRow(icon: ImageVector, text: String, color: Color = ink.onSurface, action: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick = action).gutter().heightIn(min = 53.dp),
+    Row(Modifier.fillMaxWidth().clickable(onClick = Haptics.with(action = action)).gutter().heightIn(min = 53.dp),
         horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(icon, null, tint = color)
         Text(text, style = type.titleSmall, color = color)
@@ -199,13 +199,13 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
         }
     }
     if (deleting && !ep.local) RemoveDownloadDialog(lib, ep) { deleting = false }
-    if (deleting && ep.local) AlertDialog(
+    if (deleting && ep.local) GlassDialog(
         onDismissRequest = { deleting = false },
         title = { Text("Aufnahme entfernen?") },
         text = { Text("Das Transkript wird gelöscht. Die Originaldatei bleibt erhalten.") },
-        confirmButton = { TextButton(onClick = {
+        confirmButton = { QuietButton(onClick = {
             deleting = false
             nav.panel = Panel.None; if (isCurrent) nav.player = false; lib.forget(ep)
         }) { Text("Entfernen", color = ink.error) } },
-        dismissButton = { TextButton(onClick = { deleting = false }) { Text("Abbrechen") } })
+        dismissButton = { QuietButton(onClick = { deleting = false }) { Text("Abbrechen") } })
 }

@@ -28,6 +28,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -36,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import de.hoerraum.ui.Buzz
+import de.hoerraum.ui.Haptics
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -88,10 +91,28 @@ val LocalLensHeld = compositionLocalOf { false }
 @Composable
 fun glassTint(): Color = with(MaterialTheme.colorScheme) {
     // Inside a page there is nothing to look through: a plain surface, not a coloured one.
-    if (LocalGlassSource.current == null) return if (isLightSurface()) surfaceContainerLowest else surfaceContainerHigh
+    if (LocalGlassSource.current == null) return if (LocalOnGlass.current) fillOf(surfaceContainerHigh) else if (isLightSurface()) surfaceContainerLowest else surfaceContainerHigh
     val look = LocalGlassLook.current
     val color = if (isLightSurface()) lerp(surfaceContainerLowest, primaryContainer, .55f) else lerp(surfaceContainerHigh, primaryContainer, .45f)
     color.copy(alpha = if (look.refracts) .16f + .80f * look.tint else .9f + .1f * look.tint)
+}
+
+/** True on a sheet or dialog that is glass itself. What lies on it is a lighter layer, not a second solid. */
+val LocalOnGlass = compositionLocalOf { false }
+
+/** [solid] on a page; on a glass sheet a thin wash, so the sheet stays one piece of glass. */
+@Composable
+fun fillOf(solid: Color): Color = when {
+    !LocalOnGlass.current -> solid
+    isLightSurface() -> Color.White.copy(alpha = .58f)
+    else -> Color.White.copy(alpha = .075f)
+}
+
+/** The body of a large sheet of glass: enough colour to read on, whatever is behind it. */
+@Composable
+internal fun sheetTint(): Color = with(MaterialTheme.colorScheme) {
+    val color = if (isLightSurface()) lerp(surfaceContainerLow, primaryContainer, .18f) else lerp(surfaceContainerLow, primaryContainer, .16f)
+    color.copy(alpha = .58f + .34f * LocalGlassLook.current.tint)
 }
 
 /** A round or wide glass button. Pressed, it squishes into a rounded rectangle and swells a little. */
@@ -118,7 +139,7 @@ fun GlassIconButton(
                 val corner = androidx.compose.ui.util.lerp(size.toPx() / 2f, pressedCorner(size).toPx(), press.squished)
                 listOf(Pane(Rect(Offset(center.x - body.width / 2f, center.y - body.height / 2f), body), corner, tint))
             }
-            .clickable(source, indication = null, role = Role.Button, onClick = onClick),
+            .clickable(source, indication = null, role = Role.Button) { Haptics.play(Buzz.Tap); onClick() },
         contentAlignment = Alignment.Center
     ) {
         Icon(icon, description, Modifier.size(iconSize).graphicsLayer { scaleX = press.scale; scaleY = scaleX },
@@ -143,7 +164,7 @@ fun GlassButton(
             .liquidTouch(RoundedCornerShape(corner))
             .liquidGlass(corner, tint)
             .clip(RoundedCornerShape(corner))
-            .clickable(source, indication = null, role = Role.Button, onClick = onClick)
+            .clickable(source, indication = null, role = Role.Button) { Haptics.play(Buzz.Tap); onClick() }
             .padding(horizontal = 24.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
@@ -160,7 +181,8 @@ fun GlassButton(
  * The lens samples a recording of the page behind with the capsule and labels over it.
  *
  * With pages that can be swiped, give [position] (the pager's page plus its offset, read while
- * drawing) so the droplet travels with the swipe, and [onDrag] so the pages follow a held droplet.
+ * drawing) so the droplet travels with the swipe, [onDrag] so the pages follow a held droplet, and
+ * [onHold] to know when it is held.
  */
 @Composable
 fun LiquidSwitcher(
@@ -173,6 +195,7 @@ fun LiquidSwitcher(
     cornerRadius: Dp = height / 2,
     position: (() -> Float)? = null,
     onDrag: (suspend (Float) -> Unit)? = null,
+    onHold: ((Boolean) -> Unit)? = null,
     item: @Composable (index: Int, selected: Boolean) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -193,9 +216,17 @@ fun LiquidSwitcher(
     val place by rememberUpdatedState(position)
     val drag by rememberUpdatedState(onDrag)
     LaunchedEffect(held) {
-        if (held) snapshotFlow { at.value }.collect { drag?.invoke(it) }
+        // Letting go starts the pages' own way to rest, which one more step from here would break off.
+        if (held) snapshotFlow { at.value }.collect { if (held) drag?.invoke(it) }
+    }
+    val hold by rememberUpdatedState(onHold)
+    DisposableEffect(held) {
+        if (held) hold?.invoke(true)
+        onDispose { if (held) hold?.invoke(false) }
     }
 
+    val lifted = remember { { lift } }
+    val page = remember { GlassSource(open = true) }
     val dropColor = MaterialTheme.colorScheme.primary
     val inset = 5.dp
 
@@ -271,35 +302,53 @@ fun LiquidSwitcher(
                     fun along(o: Offset) = if (vertical) o.y else o.x
                     var x = along(down.position)
                     var travelled = 0f
+                    var passing = under(x).roundToInt()
                     // Pick the droplet up where the pages have it, which may be part way across.
                     place?.let { here -> scope.launch { at.snapTo(here()) } }
                     fun follow() {
                         scope.launch { at.animateTo(under(x), spring(dampingRatio = 0.8f, stiffness = 700f)) }
                     }
-                    val hold = scope.launch {
+                    val lifting = scope.launch {
                         delay(150)
                         held = true
+                        Haptics.play(Buzz.Grab)
                         follow()
                     }
-                    val released = drag(down.id) { change ->
-                        x = along(change.position)
-                        travelled += abs(along(change.positionChange()))
-                        if (travelled > viewConfiguration.touchSlop) held = true
-                        if (held) {
-                            change.consume()
-                            follow()
+                    var released = false
+                    try {
+                        released = drag(down.id) { change ->
+                            x = along(change.position)
+                            travelled += abs(along(change.positionChange()))
+                            if (travelled > viewConfiguration.touchSlop) held = true
+                            if (held) {
+                                change.consume()
+                                val now = under(x).roundToInt()
+                                if (now != passing) { passing = now; Haptics.play(Buzz.Detent) }
+                                follow()
+                            }
                         }
+                    } finally {
+                        lifting.cancel()
+                        val moved = held
+                        held = false
+                        // A gesture the system took away still has to leave the pages on one of them.
+                        if (released) {
+                            Haptics.play(if (moved) Buzz.Drop else Buzz.Tap)
+                            select(under(x).roundToInt())
+                        } else if (moved) select(at.value.roundToInt().coerceIn(0, count - 1))
                     }
-                    hold.cancel()
-                    if (released) select(under(x).roundToInt())
-                    held = false
                 }
             }
     ) {
         // Capsule, resting droplet and labels: this is what the lifted lens looks through.
+        val lens: Density.(Size) -> LensShape = { size ->
+            val d = drop(size)
+            LensShape(d, dropRadius(d))
+        }
         Box(
             Modifier
                 .fillMaxSize()
+                .underLens(page, lifted, lens)
                 .liquidGlass(cornerRadius, glassTint())
         ) {
             row(false)
@@ -314,9 +363,6 @@ fun LiquidSwitcher(
             ) { row(true) }
         }
         // The lens, drawn over everything, and past the capsule's edge.
-        LiquidLens({ lift }) { size ->
-            val d = drop(size)
-            LensShape(d, dropRadius(d))
-        }
+        LiquidLens(lifted, page, lens)
     }
 }
