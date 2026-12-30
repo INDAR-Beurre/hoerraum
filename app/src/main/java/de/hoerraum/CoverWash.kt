@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
@@ -14,13 +15,6 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
-import coil3.SingletonImageLoader
-import coil3.request.CachePolicy
-import coil3.request.ImageRequest
-import coil3.request.allowHardware
-import coil3.toBitmap
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import kotlin.math.abs
 
 internal const val WashSide = 16
@@ -69,30 +63,30 @@ private val washes = object : LinkedHashMap<String, ImageBitmap>(16, .75f, true)
     override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>) = size > 24
 }
 
+/** The field of the cover at [url], if that cover was seen before. */
+private fun known(context: Context, url: String, light: Boolean): ImageBitmap? {
+    val key = "$light $url"
+    return washes[key] ?: CoverSeeds.field(context, url)?.let {
+        Bitmap.createBitmap(washPixels(it, light), WashSide, WashSide, Bitmap.Config.ARGB_8888).asImageBitmap()
+    }?.also { washes[key] = it }
+}
+
+private fun plain(color: Color): ImageBitmap = washes.getOrPut("${color.toArgb()}") {
+    Bitmap.createBitmap(IntArray(4) { color.toArgb() }, 2, 2, Bitmap.Config.ARGB_8888).asImageBitmap()
+}
+
 /** The field of the cover at [url]. Where covers give no colour, or there is none, it is one even field instead. */
 @Composable
 internal fun rememberCoverWash(url: String, name: String): CoverWash {
     val covers = LocalCoverColours.current
     val light = de.hoerraum.glass.isLightSurface()
     val context = LocalContext.current
-    val wash = remember { CoverWash() }
     val even = if (!covers) ink.primaryContainer else CoverSeeds.scheme(context, "", name, !light)?.primaryContainer ?: ink.primaryContainer
+    // There from the first frame if it can be, so a page does not change colour on its way in.
+    val wash = remember { CoverWash().apply { now = if (!covers || url.isBlank()) plain(even) else known(context, url, light) } }
     LaunchedEffect(url, light, covers, even) {
-        fun plain() = IntArray(4) { even.toArgb() }.let { Bitmap.createBitmap(it, 2, 2, Bitmap.Config.ARGB_8888).asImageBitmap() }
-        val key = "$light $url"
-        val image = if (!covers || url.isBlank()) plain() else washes[key] ?: run {
-            // Kept out of the memory cache, where it would take the place of the real cover.
-            val result = SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url)
-                .size(64).allowHardware(false).memoryCachePolicy(CachePolicy.DISABLED).build())
-            withContext(Dispatchers.Default) {
-                result.image?.toBitmap()?.let { cover ->
-                    val small = Bitmap.createScaledBitmap(cover, WashSide, WashSide, true)
-                    val pixels = IntArray(WashSide * WashSide)
-                    small.getPixels(pixels, 0, WashSide, 0, 0, WashSide, WashSide)
-                    Bitmap.createBitmap(washPixels(pixels, light), WashSide, WashSide, Bitmap.Config.ARGB_8888).asImageBitmap()
-                }
-            }?.also { washes[key] = it } ?: plain()
-        }
+        val image = if (!covers || url.isBlank()) plain(even) else known(context, url, light)
+            ?: run { CoverSeeds.learn(context, url); known(context, url, light) } ?: plain(even)
         if (image === wash.now) return@LaunchedEffect
         wash.old = wash.now
         wash.now = image

@@ -244,3 +244,31 @@ It passed 111 JVM tests and all ten instrumentation tests on an Android 13 emula
 The player was held at several heights with cover and system colours, in both layouts, upright and sideways, in light and dark, with the glass effect on and off, and once with enlarged text and display size. A recording showed the cover at its full width before the page had arrived, and unchanged afterwards. An installation of 2.0.2 with a subscription and a started episode was updated in place and kept both. The release APK then took 2,200 random touches without a crash or ANR. The FAZ.NET login page opened, but no account was used, so subscriber playback was not tested. No physical device was used.
 
 APK size: 44,153,079 bytes. APK SHA-256 `9e45ad3c43ef10f65e37781a386b5580e392f485984e1e69d19ba99c33bf362d`.
+
+## Hörraum 2.5.1
+
+Version code 22 replaces the squircle corners of cards, tiles and covers with plain, tighter ones. The cover keeps the same corners in the mini player, on its way and in the full player.
+
+It passed 111 JVM tests. Release lint reported zero errors, 65 warnings and six hints. The main pages, both players, a sheet and the settings were checked by eye on an Android 13 emulator, Heute, the Mediathek and the glass settings also in dark mode. The instrumentation tests were not repeated. An update from 2.5 kept the current episode and its position. The release APK then took 2,200 random touches without a crash or ANR. No physical device was used.
+
+APK size: 44,153,083 bytes. APK SHA-256 `463d7c2e8e506e5f79edf63de282a604e4b99ee0f89ec043ce84314ab9043144`.
+
+## Hörraum 2.6
+
+Version code 23 adds Google Cast speakers, Android Auto, buttons for speed and bookmark outside the app, ten languages, calmer animations and a lighter way of drawing for weaker phones.
+
+It passed 136 JVM tests, 10 JavaScript access scenarios and four playback script scenarios. All 24 instrumentation tests passed on an Android 13 emulator, with the optional speech-model test and the speaker display skipped. Lint reported zero errors, 78 warnings and six hints.
+
+The texts moved out of the code into resource files in English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Czech and Turkish. A test compares all ten for missing texts, values and plural forms. Home and library were looked at in every language, the other pages, settings and sheets in the wordiest ones. All instrumentation tests passed in German. A phone set to Japanese showed English, one with Japanese before German showed German. The translations were not reviewed by native speakers.
+
+The car screens were checked on an Android Automotive 13 emulator with the release APK: first start with an empty library, the four tabs, a show page, playback, cover and buttons. Android Auto on a phone with a real car display was not tested.
+
+No Cast device was available. The speaker sheet, connecting, volume and Android's own output picker were checked with simulated devices, which list and connect but play nothing. Moving the queue, position and speed is covered by tests between two local players.
+
+Menus, sheets, pages, both players, the queue and the light and dark change were recorded in slow motion and checked picture by picture. On an emulator limited to two throttled processor cores, median shares of late frames over three launches fell from 65 to 47 per cent on Heute, 51 to 30 when changing tabs, 49 to 29 for the player and 40 to 23 for a sheet. Cold starts took as long as before. No weak phone was measured.
+
+FAZ+ was tested with a paid account: after signing in, the app returned by itself and showed the access, an episode for subscribers played, and an expired session was noticed. No account data is part of the release.
+
+An update from 2.5.1 kept the current episode, its position and bookmarks. A release build that came before the languages took 5,600 random touches without a crash or ANR, the published one another 2,200. Changing the language during playback kept the episode running and the open sheet in place. No physical device was used.
+
+APK size: 44,632,029 bytes. APK SHA-256 `358175487cf8108db2ba83583c36829bb699cdae383d1574aae1b59bbb9eb889`.

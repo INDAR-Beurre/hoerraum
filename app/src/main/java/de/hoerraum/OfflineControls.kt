@@ -1,5 +1,10 @@
 package de.hoerraum
 
+import de.hoerraum.ui.SwapText
+import de.hoerraum.ui.Swap
+import de.hoerraum.ui.Reveal
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.SizeTransform
 import de.hoerraum.ui.QuietIcon
 import de.hoerraum.ui.QuietButton
 import de.hoerraum.ui.GlassDialog
@@ -22,9 +27,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 internal fun downloadLabel(progress: Int) = when (progress) {
-    WAITING -> "Wartet auf Download"
-    UNKNOWN_LENGTH -> "Wird geladen"
-    100 -> "Wird geprüft"
+    WAITING -> tr(R.string.download_waiting)
+    UNKNOWN_LENGTH -> tr(R.string.download_running)
+    100 -> tr(R.string.download_checking)
     else -> "$progress %"
 }
 
@@ -43,10 +48,10 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
     var remove by remember(ep.id) { mutableStateOf(false) }
     var confirm by remember(ep.id) { mutableStateOf(false) }
     val label = when (state) {
-        Transfer.Saved -> "Offline verfügbar, Download entfernen"
-        Transfer.Active -> "Download abbrechen · " + downloadLabel(progress ?: WAITING)
-        Transfer.Failed -> "Download erneut versuchen"
-        Transfer.Ready -> if (publicEdition) "Öffentliche Fassung herunterladen" else "Herunterladen"
+        Transfer.Saved -> tr(R.string.download_saved)
+        Transfer.Active -> tr(R.string.download_cancel_state, downloadLabel(progress ?: WAITING))
+        Transfer.Failed -> tr(R.string.download_retry)
+        Transfer.Ready -> if (publicEdition) tr(R.string.download_public) else tr(R.string.download)
     }
     val glyph = if (quiet) 20.dp else 24.dp
     QuietIcon(modifier = if (quiet) Modifier.width(40.dp) else Modifier, onClick = {
@@ -56,9 +61,7 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
             else -> lib.download(ep)
         }
     }) {
-        AnimatedContent(state, transitionSpec = {
-            (fadeIn() + scaleIn(spring(.64f, 480f), .56f)) togetherWith (fadeOut() + scaleOut(targetScale = .72f))
-        }, label = "Download") { target ->
+        Swap(state) { target ->
             when (target) {
                 Transfer.Active -> Box(contentAlignment = Alignment.Center) {
                     val amount by animateFloatAsState((progress ?: 0).coerceAtLeast(0) / 100f, label = "Fortschritt")
@@ -74,22 +77,22 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
         }
     }
     if (confirm) GlassDialog(onDismissRequest = { confirm = false },
-        title = { Text("Öffentliche Fassung laden?") },
-        text = { Text("Die RSS-Folge kann von der FAZ+-Fassung abweichen.") },
-        confirmButton = { QuietButton(onClick = { confirm = false; lib.downloadAll(listOf(ep)) }) { Text("Laden") } },
-        dismissButton = { QuietButton(onClick = { confirm = false }) { Text("Abbrechen") } })
+        title = { Text(tr(R.string.download_public_title)) },
+        text = { Text(tr(R.string.download_public_text)) },
+        confirmButton = { QuietButton(onClick = { confirm = false; lib.downloadAll(listOf(ep)) }) { Text(tr(R.string.download)) } },
+        dismissButton = { QuietButton(onClick = { confirm = false }) { Text(tr(R.string.cancel)) } })
     if (remove) RemoveDownloadDialog(lib, ep) { remove = false }
 }
 
 @Composable
 internal fun RemoveDownloadDialog(lib: Library, ep: Episode, dismiss: () -> Unit) {
-    GlassDialog(onDismissRequest = dismiss, title = { Text("Download entfernen?") },
+    GlassDialog(onDismissRequest = dismiss, title = { Text(tr(R.string.download_remove_title)) },
         text = {
-            val pause = if (lib.currentId == ep.id && lib.playing) "Die Wiedergabe pausiert. " else ""
-            Text(pause + "Audio und gespeicherte Untertitel werden gelöscht. Dein Hörstand bleibt erhalten.")
+            val playing = lib.currentId == ep.id && lib.playing
+            Text(tr(if (playing) R.string.download_remove_playing else R.string.download_remove_text))
         },
-        confirmButton = { QuietButton(onClick = { dismiss(); lib.deleteDownload(ep) }) { Text("Entfernen", color = ink.error) } },
-        dismissButton = { QuietButton(onClick = dismiss) { Text("Abbrechen") } })
+        confirmButton = { QuietButton(onClick = { dismiss(); lib.deleteDownload(ep) }) { Text(tr(R.string.remove), color = ink.error) } },
+        dismissButton = { QuietButton(onClick = dismiss) { Text(tr(R.string.cancel)) } })
 }
 
 @Composable
@@ -104,36 +107,47 @@ internal fun ShowDownloads(lib: Library, episodes: List<Episode>, today: Boolean
     var confirm by remember { mutableStateOf<List<Episode>?>(null) }
     val padding = if (today) Modifier.padding(start = Margin, end = 8.dp, top = 10.dp) else Modifier.gutter()
     Row(Modifier.fillMaxWidth().then(padding).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (today) Text("Neue Folgen", Modifier.weight(1f), style = type.titleMedium,
+        if (today) Text(tr(R.string.new_episodes), Modifier.weight(1f), style = type.titleMedium,
             fontSize = 19.sp, letterSpacing = (-.4).sp)
-        else Text("$saved von ${available.size} offline", Modifier.weight(1f), style = type.bodySmall,
+        else Text(tr(R.string.offline_of, saved, available.size), Modifier.weight(1f), style = type.bodySmall,
             color = ink.onSurfaceVariant)
-        if (pending.isNotEmpty()) QuietButton(onClick = { confirm = pending }) {
-            Icon(Icons.Rounded.Download, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(5.dp))
-            Text("Alle herunterladen")
-        } else if (active.isNotEmpty()) CancelBatch(lib, active)
-        else Icon(Icons.Rounded.DownloadDone, "Alle offline", Modifier.padding(vertical = 12.dp), ink.primary)
+        AnimatedContent(if (pending.isNotEmpty()) Transfer.Ready else if (active.isNotEmpty()) Transfer.Active else Transfer.Saved,
+            transitionSpec = {
+                (fadeIn(tween(170, 50)) + scaleIn(spring(.66f, 460f), .7f)).togetherWith(fadeOut(tween(100)) + scaleOut(tween(130), .8f))
+                    .using(SizeTransform(clip = false) { _, _ -> spring(.9f, 500f) })
+            }, contentAlignment = Alignment.CenterEnd, label = "Alle laden") { state ->
+            when (state) {
+                Transfer.Ready -> QuietButton(onClick = { confirm = pending }) {
+                    Icon(Icons.Rounded.Download, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text(tr(R.string.download_all))
+                }
+                Transfer.Active -> CancelBatch(lib, active)
+                else -> Icon(Icons.Rounded.DownloadDone, tr(R.string.offline_all), Modifier.padding(vertical = 12.dp), ink.primary)
+            }
+        }
     }
-    if (pending.isNotEmpty() && active.isNotEmpty()) {
+    Reveal(pending.isNotEmpty() && active.isNotEmpty()) {
         Row(Modifier.fillMaxWidth().gutter(), horizontalArrangement = Arrangement.End) { CancelBatch(lib, active) }
     }
     confirm?.let { batch ->
-        val scope = if (today) "die angezeigten Folgen auf „Heute“" else "die hier gelisteten RSS-Folgen"
         GlassDialog(onDismissRequest = { confirm = null }, title = {
-            Text(if (batch.size == 1) "Eine Folge laden?" else "${batch.size} Folgen laden?")
-        }, text = { Text("Hörraum lädt $scope auch über mobile Daten. Das kann viel Speicher belegen.") },
+            Text(trCount(R.plurals.download_episodes_title, batch.size))
+        }, text = { Text(tr(if (today) R.string.download_today_text else R.string.download_show_text)) },
             confirmButton = { QuietButton(onClick = {
                 confirm = null
                 // New arrivals during confirmation were never part of the agreed batch.
                 val confirmed = batch.mapTo(hashSetOf()) { it.id }
                 lib.downloadAll(pending.filter { it.id in confirmed })
-            }) { Text("Herunterladen") } },
-            dismissButton = { QuietButton(onClick = { confirm = null }) { Text("Abbrechen") } })
+            }) { Text(tr(R.string.download)) } },
+            dismissButton = { QuietButton(onClick = { confirm = null }) { Text(tr(R.string.cancel)) } })
     }
 }
 
 @Composable
 private fun CancelBatch(lib: Library, ids: List<String>) {
-    QuietButton(onClick = { lib.cancelDownloads(ids) }) { Text("Abbrechen (${ids.size})") }
+    // While it fades away there is nothing left to count.
+    val last = remember { intArrayOf(ids.size) }
+    if (ids.isNotEmpty()) last[0] = ids.size
+    QuietButton(onClick = { lib.cancelDownloads(ids) }) { SwapText(tr(R.string.cancel_count, last[0])) }
 }

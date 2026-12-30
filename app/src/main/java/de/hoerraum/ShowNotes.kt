@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import de.hoerraum.glass.sheetEnd
 import android.graphics.Typeface
 import android.text.Html
 import android.text.style.BulletSpan
@@ -83,11 +84,11 @@ internal fun ShowNotes(lib: Library, ep: Episode, seek: ((Long) -> Unit)?) {
     val notes = remember(ep, accent, uri, seek != null) {
         formattedNotes(ep.showNotes, ep.duration, accent, { url ->
             try { uri.openUri(url) }
-            catch (_: IllegalArgumentException) { lib.notice("Link konnte nicht geöffnet werden.") }
-            catch (_: SecurityException) { lib.notice("Link konnte nicht geöffnet werden.") }
+            catch (_: IllegalArgumentException) { lib.notice(tr(R.string.link_failed)) }
+            catch (_: SecurityException) { lib.notice(tr(R.string.link_failed)) }
         }, if (seek == null) null else { time -> currentSeek?.invoke(time) })
     }
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).gutter().padding(bottom = 30.dp)) {
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).gutter().sheetEnd(30.dp)) {
         Text(ep.title, style = type.titleLarge, modifier = Modifier.padding(bottom = 16.dp))
         SelectionContainer { Text(notes, style = type.bodyLarge) }
     }

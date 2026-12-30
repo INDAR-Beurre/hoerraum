@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">nl</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Vandaag</string>
+    <string name="tab_search">Zoeken</string>
+    <string name="tab_library">Bibliotheek</string>
+    <string name="shows">Programma’s</string>
+    <string name="episodes">Afleveringen</string>
+    <string name="episode">Aflevering</string>
+    <string name="new_episodes">Nieuwe afleveringen</string>
+    <string name="newest_episode">Nieuwste aflevering</string>
+    <string name="continue_listening">Verder luisteren</string>
+    <string name="queue">Wachtrij</string>
+    <string name="saved">Bewaard</string>
+    <string name="downloads">Downloads</string>
+    <string name="history">Historie</string>
+    <string name="marks">Markeringen</string>
+    <string name="subscriptions">Abo’s</string>
+    <string name="own_recordings">Eigen audio</string>
+    <string name="settings">Instellingen</string>
+
+    <!-- Buttons -->
+    <string name="back">Terug</string>
+    <string name="close">Sluiten</string>
+    <string name="cancel">Annuleren</string>
+    <string name="cancel_count">Annuleren (%1$d)</string>
+    <string name="remove">Verwijderen</string>
+    <string name="delete">Verwijderen</string>
+    <string name="save">Opslaan</string>
+    <string name="done">Klaar</string>
+    <string name="reset">Resetten</string>
+    <string name="undo">Ongedaan maken</string>
+    <string name="retry">Opnieuw proberen</string>
+    <string name="reload">Opnieuw laden</string>
+    <string name="play">Afspelen</string>
+    <string name="pause">Pauzeren</string>
+    <string name="pause_short">Pauze</string>
+    <string name="resume">Verder</string>
+    <string name="back_10">10 seconden terug</string>
+    <string name="forward_30">30 seconden vooruit</string>
+    <string name="from_start">Opnieuw beginnen</string>
+    <string name="next_episode">Volgende aflevering</string>
+    <string name="play_queue">Wachtrij afspelen</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Vandaag</string>
+    <string name="date_yesterday">Gisteren</string>
+    <string name="minutes_under_one">&lt; 1 min.</string>
+    <string name="minutes">%1$d min.</string>
+    <string name="hours_minutes">%1$d u %2$d min.</string>
+    <string name="time_left">Nog %1$s</string>
+    <string name="in_7_days">in 7 dagen</string>
+    <string name="in_last_7_days">in de afgelopen 7 dagen</string>
+    <string name="offline_time">%1$s offline</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Nog geen</string>
+    <string name="rss_feed">RSS-feed</string>
+    <string name="audio_file">Audiobestand</string>
+    <string name="discover_shows">Ontdek programma’s</string>
+    <string name="no_subscriptions">Nog geen abonnementen</string>
+    <string name="for_later">Voor later</string>
+    <string name="listen_offline">Offline luisteren</string>
+    <string name="nothing_queued">Niets gepland</string>
+    <string name="nothing_heard">Nog niets beluisterd</string>
+    <string name="import_audio">Audio importeren</string>
+    <string name="no_marks">Nog geen tijdmarkeringen</string>
+    <string name="no_marks_text">De vlag in de speler onthoudt een moment.</string>
+    <string name="no_subscriptions_text">Nieuwe afleveringen van je programma’s staan dan op ‘Vandaag’.</string>
+    <string name="no_saved">Nog niets bewaard</string>
+    <string name="no_saved_text">Met de bladwijzer zet je hier een aflevering neer.</string>
+    <string name="discover_episodes">Afleveringen ontdekken</string>
+    <string name="no_downloads">Nog geen downloads</string>
+    <string name="no_downloads_text">Gedownloade afleveringen spelen ook offline.</string>
+    <string name="see_new_episodes">Nieuwe afleveringen bekijken</string>
+    <string name="no_history_text">Hier zie je wat je wanneer hebt beluisterd.</string>
+    <string name="no_recordings">Nog geen opnamen</string>
+    <string name="no_recordings_text">Speel je eigen audiobestanden af in Hörraum.</string>
+    <string name="choose_audio">Audio kiezen</string>
+    <string name="play_from_here">Vanaf hier afspelen</string>
+    <string name="remove_mark_at">Tijdmarkering %1$s verwijderen</string>
+    <string name="remove_mark">Tijdmarkering verwijderen</string>
+
+    <!-- Search -->
+    <string name="search">Zoeken</string>
+    <string name="search_hint">Afleveringen of programma’s</string>
+    <string name="search_clear">Zoekopdracht wissen</string>
+    <string name="search_text">In de tekst zoeken</string>
+    <string name="filter_all">Alle</string>
+    <string name="filter_transcript">Transcript</string>
+    <string name="filter_short">≤ 15 min.</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">Geen passende afleveringen</string>
+    <string name="no_matches">Geen resultaten</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Geabonneerd</string>
+    <string name="subscribe">Abonneren</string>
+    <string name="all_shows">Alle</string>
+    <string name="newest">Nieuwste</string>
+    <string name="open_show">Programma openen</string>
+    <string name="load_missing_shows">Ontbrekende programma’s laden</string>
+    <string name="to_library">Naar de bibliotheek</string>
+    <string name="all_heard">Alle afleveringen beluisterd</string>
+    <string name="show_heard">Beluisterde tonen</string>
+    <string name="no_episodes">Geen afleveringen beschikbaar</string>
+    <string name="no_episodes_loaded">Geen afleveringen geladen</string>
+    <string name="rss_unreachable">RSS-feed niet bereikbaar</string>
+    <string name="rss_end_title">RSS-abonnement beëindigen?</string>
+    <string name="rss_end_text">‘%1$s’ wordt niet meer bijgewerkt. Bewaarde en gedownloade afleveringen blijven.</string>
+    <string name="rss_add">RSS-feed toevoegen</string>
+    <string name="rss_add_text">Openbare of persoonlijke RSS-link, bijvoorbeeld van Podigee.</string>
+    <string name="rss_address">Feedadres</string>
+    <string name="rss_need_https">Voer een HTTPS-feedlink in.</string>
+    <string name="rss_failed">Feed niet bereikbaar. Controleer het adres en de verbinding.</string>
+    <string name="rss_no_podcast">Geen RSS-podcast met afspeelbare HTTPS-afleveringen gevonden.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Podcastoverzicht</string>
+    <string name="plus_connected">FAZ+ verbonden</string>
+    <string name="plus_sign_in">Inloggen bij FAZ+</string>
+    <string name="plus_none_loaded">Geen FAZ+-afleveringen geladen</string>
+    <string name="plus_not_loaded">FAZ+ niet geladen</string>
+    <string name="plus_none_title">Geen FAZ+-abonnement</string>
+    <string name="plus_signed_out">Nog niet ingelogd</string>
+    <string name="plus_unknown">FAZ+ kon niet worden gecontroleerd</string>
+    <string name="plus_none_text">Dit account heeft geen toegang tot FAZ+. Gratis afleveringen blijven beschikbaar.</string>
+    <string name="plus_signed_out_text">Rond het inloggen bij FAZ.NET af.</string>
+    <string name="plus_unknown_text">De toegang kon nu niet worden bevestigd. Probeer het opnieuw.</string>
+    <string name="plus_other_account">Ander account</string>
+    <string name="plus_save_title">Bij FAZ+ bewaren?</string>
+    <string name="plus_checking">FAZ+ wordt gecontroleerd …</string>
+    <string name="plus_open">FAZ+ openen</string>
+    <string name="plus_play">FAZ+ afspelen</string>
+    <string name="plus_pause">FAZ+ pauzeren</string>
+    <string name="plus_stop">FAZ+ stoppen</string>
+    <string name="plus_close">FAZ+ sluiten</string>
+    <string name="plus_minimise">FAZ+ minimaliseren</string>
+    <string name="plus_save">FAZ+-aflevering bewaren</string>
+    <string name="plus_playback">FAZ+ afspelen</string>
+    <string name="plus_unavailable">Niet beschikbaar voor FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET niet beschikbaar</string>
+    <string name="faz_show_page">Programma op FAZ.NET</string>
+    <string name="faz_no_speed">Op deze FAZ-pagina kun je de snelheid niet wijzigen.</string>
+    <string name="faz_no_background">Afspelen op de achtergrond is nu niet beschikbaar.</string>
+    <string name="faz_no_webview">Android System WebView ontbreekt.</string>
+    <string name="faz_only_links">Alleen podcast- en artikellinks van FAZ.NET kunnen worden bewaard.</string>
+    <string name="faz_need_link">Gebruik een podcast- of artikellink van FAZ.NET.</string>
+    <string name="public_section">Openbaar</string>
+    <string name="only_public">Alleen openbaar</string>
+    <string name="only_online">Alleen online</string>
+    <string name="public_offline">Openbare versie offline afspelen</string>
+
+    <!-- Episodes -->
+    <string name="preview">Voorproefje</string>
+    <string name="heard">Beluisterd</string>
+    <string name="unheard">Niet beluisterd</string>
+    <string name="episode_details">Details van de aflevering</string>
+    <string name="episode_more">Meer over de aflevering</string>
+    <string name="open_in_app">Openen in Hörraum</string>
+    <string name="save_short">Bewaren</string>
+    <string name="save_episode">Aflevering bewaren</string>
+    <string name="unsave_episode">Uit bewaard verwijderen</string>
+    <string name="now_saved">Bewaard</string>
+    <string name="now_unsaved">Uit bewaard verwijderd</string>
+    <string name="is_playing">Speelt nu</string>
+    <string name="now_queued">In de wachtrij</string>
+    <string name="now_unqueued">Uit de wachtrij verwijderd</string>
+    <string name="queue_add">Aan wachtrij toevoegen</string>
+    <string name="queue_remove">Uit wachtrij verwijderen</string>
+    <string name="queue_empty">Geen afleveringen meer</string>
+    <string name="queue_next">Hierna</string>
+    <string name="queue_clear">Wissen</string>
+    <string name="move_up">Omhoog</string>
+    <string name="move_down">Omlaag</string>
+    <string name="move">Verplaatsen</string>
+    <string name="mark_heard">Markeren als beluisterd</string>
+    <string name="mark_unheard">Markeren als niet beluisterd</string>
+    <string name="library_remove">Uit bibliotheek verwijderen</string>
+    <string name="share">Delen</string>
+    <string name="recording">Opname</string>
+    <string name="recording_remove_title">Opname verwijderen?</string>
+    <string name="recording_remove_text">Het transcript wordt verwijderd. Het originele bestand blijft.</string>
+    <string name="show_notes">Shownotes</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Wacht op download</string>
+    <string name="download_running">Wordt gedownload</string>
+    <string name="download_checking">Wordt gecontroleerd</string>
+    <string name="download_failed">Download mislukt</string>
+    <string name="download">Downloaden</string>
+    <string name="download_all">Alles laden</string>
+    <string name="download_retry">Download opnieuw proberen</string>
+    <string name="download_cancel">Download annuleren</string>
+    <string name="download_cancel_state">Download annuleren · %1$s</string>
+    <string name="download_remove">Download verwijderen</string>
+    <string name="download_saved">Offline beschikbaar, download verwijderen</string>
+    <string name="download_remove_title">Download verwijderen?</string>
+    <string name="download_remove_text">De audio en bewaarde ondertitels worden verwijderd. Je positie blijft bewaard.</string>
+    <string name="download_remove_playing">Het afspelen pauzeert. De audio en bewaarde ondertitels worden verwijderd. Je positie blijft bewaard.</string>
+    <string name="download_public">Openbare versie downloaden</string>
+    <string name="download_public_title">Openbare versie downloaden?</string>
+    <string name="download_public_text">De RSS-aflevering kan afwijken van de FAZ+-versie.</string>
+    <string name="offline_of">%1$d van %2$d offline</string>
+    <string name="offline_all">Alles offline</string>
+    <string name="download_today_text">Hörraum downloadt de afleveringen op ‘Vandaag’, ook via mobiele data. Dat kan veel opslagruimte kosten.</string>
+    <string name="download_show_text">Hörraum downloadt de RSS-afleveringen in deze lijst, ook via mobiele data. Dat kan veel opslagruimte kosten.</string>
+
+    <!-- Player -->
+    <string name="speed">Snelheid</string>
+    <string name="speed_is">Snelheid %1$s</string>
+    <string name="slower">Langzamer</string>
+    <string name="faster">Sneller</string>
+    <string name="sleep_timer">Slaaptimer</string>
+    <string name="timer_end_short">Einde</string>
+    <string name="timer_plus_5">+ 5 min.</string>
+    <string name="timer_end">Einde van de aflevering</string>
+    <string name="timer_off">Uitschakelen</string>
+    <string name="mark_save">Tijdmarkering opslaan</string>
+    <string name="mark_saved">Tijdmarkering opgeslagen</string>
+    <string name="position">Afspeelpositie</string>
+    <string name="player_minimise">Speler minimaliseren</string>
+    <string name="player_unavailable">Speler niet beschikbaar. Start de app opnieuw.</string>
+    <string name="player_starting">De speler start nog. Probeer het zo opnieuw.</string>
+    <string name="play_failed">Afspelen mislukt. Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="file_missing">Bestand niet beschikbaar. Importeer het opnieuw.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Afspelen op</string>
+    <string name="playing_on">Speelt af op %1$s</string>
+    <string name="on_speaker">Op %1$s</string>
+    <string name="play_on_speaker">Afspelen op een luidspreker</string>
+    <string name="this_phone">Deze telefoon</string>
+    <string name="connecting">Verbinden …</string>
+    <string name="connecting_state">Verbinden</string>
+    <string name="cast_needs_play">Chromecast heeft Google Play-services nodig.</string>
+    <string name="cast_searching">Zoeken in het wifinetwerk …</string>
+    <string name="cast_none">Geen apparaat gevonden in dit wifinetwerk</string>
+    <string name="bluetooth_headphones">Bluetooth en koptelefoon</string>
+    <string name="cast_note">Via Google Cast. Google ontvangt gebruiksgegevens.</string>
+    <string name="volume">Volume</string>
+    <string name="cast_failed">Verbinden met %1$s is mislukt.</string>
+    <string name="own_phone_only">Eigen audio speelt alleen op de telefoon.</string>
+    <string name="cast_unplayable">Dit apparaat kan de aflevering niet afspelen.</string>
+
+    <!-- Settings -->
+    <string name="appearance">Weergave</string>
+    <string name="theme_system">Systeem</string>
+    <string name="theme_light">Licht</string>
+    <string name="theme_dark">Donker</string>
+    <string name="glass">Glas</string>
+    <string name="glass_plain">Eenvoudig</string>
+    <string name="player">Speler</string>
+    <string name="player_classic">Klassiek</string>
+    <string name="playback">Afspelen</string>
+    <string name="skip_silence">Stiltes overslaan</string>
+    <string name="auto_continue">Automatisch verder spelen</string>
+    <string name="news_notify">Nieuwe afleveringen melden</string>
+    <string name="hide_heard">Beluisterde verbergen op Vandaag</string>
+    <string name="auto_heard">Oudere als beluisterd markeren</string>
+    <string name="today_downloads">Downloadknop op Vandaag</string>
+    <string name="swipes">Vegen</string>
+    <string name="swipe_right">Naar rechts</string>
+    <string name="swipe_left">Naar links</string>
+    <string name="swipe_heard">Beluisterd</string>
+    <string name="swipe_unheard">Nieuw</string>
+    <string name="swipe_save">Bewaren</string>
+    <string name="swipe_none">Geen actie</string>
+    <string name="off">Uit</string>
+    <string name="refreshing">Wordt vernieuwd …</string>
+    <string name="refresh">Afleveringen vernieuwen</string>
+    <string name="version_licences">Versie en licenties</string>
+    <string name="licences">Licenties</string>
+    <string name="vibration">Trillen</string>
+    <string name="vibration_soft">Zacht</string>
+    <string name="vibration_medium">Middel</string>
+    <string name="vibration_strong">Sterk</string>
+    <string name="colours">Kleuren</string>
+    <string name="colours_cover">Cover</string>
+    <string name="colours_phone">Telefoon</string>
+    <string name="colours_own">Eigen</string>
+    <string name="violet">Violet</string>
+    <string name="blue">Blauw</string>
+    <string name="teal">Petrol</string>
+    <string name="green">Groen</string>
+    <string name="yellow">Geel</string>
+    <string name="coral">Koraal</string>
+    <string name="pink">Roze</string>
+    <string name="hue">Tint</string>
+    <string name="glass_adapt">Aanpassen aan telefoon</string>
+    <string name="glass_tint">Dekking</string>
+    <string name="glass_bend">Breking</string>
+    <string name="glass_blur">Vervaging</string>
+    <string name="glass_fringe">Kleurrand</string>
+    <string name="glass_sway">Wiebelen van schuiven</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Transcript</string>
+    <string name="transcript_ai">AI-transcript</string>
+    <string name="transcript_missing">Transcript niet beschikbaar</string>
+    <string name="check_connection">Controleer de verbinding en probeer het opnieuw.</string>
+    <string name="to_position">Naar huidige positie</string>
+    <string name="voice">Stem %1$s</string>
+    <string name="speech_on_device">Duits · Vosk op dit apparaat</string>
+    <string name="speech_preparing">Spraakmodel wordt voorbereid …</string>
+    <string name="speech_loading">Duits wordt gedownload</string>
+    <string name="speech_starting">Spraakherkenning start …</string>
+    <string name="speech_running">Transcript wordt gemaakt</string>
+    <string name="speech_load_failed">Het spraakmodel kon niet worden gedownload. Controleer internet en vrije opslagruimte.</string>
+    <string name="speech_start_failed">Het spraakmodel kan op dit apparaat niet worden gestart.</string>
+    <string name="speech_read_failed">Deze opname kan niet worden gelezen. Kies een lokaal audiobestand.</string>
+    <string name="speech_none">Geen Duitse spraak herkend.</string>
+    <string name="speech_save_failed">Het transcript kon niet worden opgeslagen. Controleer de vrije opslagruimte.</string>
+    <string name="speech_unsupported">Spraakherkenning wordt op dit apparaat niet ondersteund.</string>
+    <string name="speech_leave_open">Je kunt dit scherm sluiten. Laat de app open tot het klaar is.</string>
+    <string name="speech_busy">Er wordt nu een andere opname getranscribeerd.</string>
+    <string name="speech_model_note">Het Duitse spraakmodel wordt eenmalig gedownload van Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Je opname blijft op dit apparaat. Gebruik alleen audio die je mag transcriberen. De herkenning kan fouten maken.</string>
+    <string name="speech_create">Transcript maken</string>
+    <string name="speech_load_create">Model downloaden en transcriberen</string>
+    <string name="transcript_delete">Transcript verwijderen</string>
+    <string name="transcript_delete_title">Transcript verwijderen?</string>
+    <string name="transcript_delete_text">Het audiobestand blijft.</string>
+    <string name="delete_failed">Verwijderen mislukt</string>
+    <string name="transcript_saved">Transcript opgeslagen</string>
+    <string name="save_failed">Opslaan mislukt</string>
+    <string name="transcript_export">Opslaan als WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">De bibliotheek kon niet worden opgeslagen.</string>
+    <string name="refresh_partly">Sommige programma’s konden niet worden vernieuwd.</string>
+    <string name="download_not_removed">De download kon niet volledig worden verwijderd. Probeer het opnieuw.</string>
+    <string name="cover_not_removed">De cover kon niet uit de cache worden verwijderd.</string>
+    <string name="choose_audio_file">Kies een audiobestand.</string>
+    <string name="file_unreadable">Bestand niet leesbaar. Kies een lokaal audiobestand.</string>
+    <string name="transcript_not_removed">Het transcript kon niet worden verwijderd.</string>
+    <string name="link_failed">De link kon niet worden geopend.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">1 aflevering</item>
+        <item quantity="other">%d afleveringen</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">1 programma</item>
+        <item quantity="other">%d programma’s</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">1 moment</item>
+        <item quantity="other">%d momenten</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">1 opname</item>
+        <item quantity="other">%d opnamen</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">1 aflevering laadt</item>
+        <item quantity="other">%d afleveringen laden</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">1 aflevering downloaden?</item>
+        <item quantity="other">%d afleveringen downloaden?</item>
+    </plurals>
+</resources>

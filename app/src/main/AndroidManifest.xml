@@ -6,7 +6,7 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
-    <application android:label="Hörraum" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+    <application android:name=".HoerraumApp" android:label="Hörraum" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@style/Theme.Hoerraum">
         <activity android:name=".MainActivity" android:launchMode="singleTask" android:exported="true" android:windowSoftInputMode="adjustResize"
@@ -20,12 +20,32 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:mimeType="text/plain"/>
             </intent-filter>
-        </activity>
-        <service android:name=".PlaybackService" android:foregroundServiceType="mediaPlayback" android:exported="false">
             <intent-filter>
-                <action android:name="androidx.media3.session.MediaSessionService"/>
+                <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH"/>
+                <category android:name="android.intent.category.DEFAULT"/>
             </intent-filter>
+        </activity>
+        <!-- Android Auto and other players bind from outside. LibraryCalls decides who may look inside. -->
+        <service android:name=".PlaybackService" android:foregroundServiceType="mediaPlayback" android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService"/>
+                <action android:name="androidx.media3.session.MediaSessionService"/>
+                <action android:name="android.media.browse.MediaBrowserService"/>
+            </intent-filter>
+            <!-- Cars that run Android themselves ask for this from an app that also has a window. -->
+            <meta-data android:name="androidx.car.app.launchable" android:value="true"/>
         </service>
+        <!-- The play key on headphones and in the car goes on where the last episode stopped. -->
+        <receiver android:name="androidx.media3.session.MediaButtonReceiver" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MEDIA_BUTTON"/>
+            </intent-filter>
+        </receiver>
+        <!-- Lists Cast speakers in Android's own output picker, up to Android 16. -->
+        <receiver android:name="androidx.mediarouter.media.MediaTransferReceiver" android:exported="true"/>
+        <provider android:name=".CoverProvider" android:authorities="${applicationId}.covers" android:exported="true"/>
+        <meta-data android:name="com.google.android.gms.car.application" android:resource="@xml/automotive_app_desc"/>
+        <meta-data android:name="com.google.android.gms.car.notification.SmallIcon" android:resource="@drawable/ic_notification"/>
         <service android:name=".CatalogRefreshService" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false" />
         <service android:name=".PublisherKeepAliveService" android:foregroundServiceType="mediaPlayback" android:exported="false" />
     </application>

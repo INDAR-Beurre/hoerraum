@@ -1,0 +1,3 @@
+<!-- Quick at first and a hair past its place, like the springs in the rest of the app. -->
+<pathInterpolator xmlns:android="http://schemas.android.com/apk/res/android" android:controlX1="0.2" android:controlY1="1.25"
+    android:controlX2="0.35" android:controlY2="1" />

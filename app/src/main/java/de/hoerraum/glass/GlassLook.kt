@@ -19,8 +19,10 @@ data class GlassLook(
     val fringe: Float = .3f,
     /** How far a held slider gives way up and down. Also without glass. */
     val sway: Float = .5f,
+    /** What this phone manages. Not a choice and never saved. */
+    val power: Power = Power.Full,
 ) {
-    val refracts get() = liquid && canRefract
+    val refracts get() = liquid && canRefract && power != Power.Plain
 
     companion object {
         val canRefract = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU

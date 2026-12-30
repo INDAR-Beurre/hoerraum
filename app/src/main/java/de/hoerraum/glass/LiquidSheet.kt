@@ -1,6 +1,26 @@
 // Adapted for Hörraum from nazrielnr/material-glass 1491ce5 (Apache-2.0).
 package de.hoerraum.glass
 
+import de.hoerraum.tr
+import de.hoerraum.R
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
@@ -73,6 +93,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
 import de.hoerraum.motion.Motion
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -81,6 +102,9 @@ import kotlin.math.roundToInt
 /** Heights a sheet rests at, as shares of the screen. */
 private const val Medium = 0.64f
 private const val Large = 0.92f
+
+/** More than this share of the screen at once is no movement but another page. */
+private const val Leap = .14f
 
 enum class SheetSize {
     /** As tall as its content: a few choices. */
@@ -116,6 +140,9 @@ private class SheetMotion {
         // Past the top detent the sheet resists.
         shown.jump((if (next > top) shown.value - delta / screen * .15f else next).coerceAtLeast(0f))
     }
+
+    /** The height at which the page behind is fully dimmed. A page of another height never lights it up in passing. */
+    var full by mutableFloatStateOf(0f)
 
     /** How far the content has been scrolled, for the soft edge under the title. */
     var scrolled by mutableFloatStateOf(0f)
@@ -170,14 +197,25 @@ fun LiquidSheet(
             withFrameNanos { }
             if (size == SheetSize.Fit) snapshotFlow { motion.natural }.first { it > 0f }
             motion.arriveAt(motion.rest)
-            shown.glideTo(motion.rest, Motion.sheet())
-            // Content that grows or shrinks while open takes the sheet along.
-            if (size == SheetSize.Fit) snapshotFlow { motion.natural }.collect { shown.glideTo(it, Motion.sheet()) }
+            motion.full = if (motion.full == 0f) motion.rest else minOf(motion.full, motion.rest)
+            if (size != SheetSize.Fit) { if (shown.glideTo(motion.rest, Motion.sheet())) motion.full = motion.rest }
+            // Content that grows or shrinks while open takes the sheet along. What moves by itself is followed
+            // step by step, and only a leap is evened out: a spring behind a spring would lag and swing.
+            else {
+                var before = Float.NaN
+                snapshotFlow { motion.natural }.collectLatest {
+                    val there = abs(shown.value - before) < .002f && abs(it - before) < Leap
+                    before = it
+                    motion.full = minOf(motion.full, it)
+                    if (there) shown.jump(it) else shown.glideTo(it, Motion.sheet())
+                }
+            }
         } else if (present) {
             // A last push from the finger that let it go may cut in. It still has to be gone before it is taken away.
             while (!shown.glideTo(0f, Motion.sheet())) { }
             present = false
             motion.natural = 0f
+            motion.full = 0f
         }
     }
     if (!present) return
@@ -187,15 +225,22 @@ fun LiquidSheet(
     // The sheet has to look at another part of the page wherever it is.
     val moved: () -> Unit = remember { { shown.value } }
 
+    // A page inside another one is pulled aside by the back gesture, and the sheet stays where it is.
+    val aside = remember { Glide(0f) }
     PredictiveBackHandler(enabled = visible) { events ->
         val start = shown.value
-        fun settle() = scope.launch { shown.glideTo(motion.home, Motion.sheet()) }
+        val inside = back != null
+        fun settle() = scope.launch {
+            if (inside) aside.glideTo(0f, Motion.push()) else shown.glideTo(motion.home, Motion.sheet())
+        }
         try {
-            events.collect { shown.jump(start * (1f - 0.12f * it.progress)) }
+            events.collect {
+                if (inside) aside.jump(.16f * FastOutSlowInEasing.transform(it.progress))
+                else shown.jump(start * (1f - 0.12f * it.progress))
+            }
             val up = back
             if (up == null) dismissed() else {
                 up()
-                // Both pages can have the same size, and then nothing else brings the sheet up again.
                 settle()
             }
         } catch (e: CancellationException) {
@@ -207,7 +252,7 @@ fun LiquidSheet(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val screenHeight = maxHeight
         val screen = with(LocalDensity.current) { screenHeight.toPx() }
-        val dim = remember { { (shown.value / motion.rest.coerceAtLeast(.2f)).coerceIn(0f, 1f) } }
+        val dim = remember { { (shown.value / motion.full.coerceAtLeast(.2f)).coerceIn(0f, 1f) } }
         Box(
             Modifier
                 .fillMaxSize()
@@ -295,23 +340,43 @@ fun LiquidSheet(
                 }
                 // Title at the start, the way out at the end.
                 Box(Modifier.fillMaxWidth().padding(start = 20.dp, end = 14.dp).height(56.dp)) {
-                    val inside = onBack != null
-                    if (inside) IconButton(onClick = { Haptics.play(Buzz.Tap); back?.invoke() }, Modifier.align(Alignment.CenterStart).offset(x = (-12).dp)) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", tint = MaterialTheme.colorScheme.onSurface)
+                    // On its way out the sheet keeps the head it had.
+                    val head = remember { booleanArrayOf(false) }
+                    if (visible) head[0] = onBack != null
+                    val inside = head[0]
+                    // The arrow slides out from under the title, which makes way for it.
+                    val way = animateFloatAsState(if (inside) 1f else 0f, Motion.page(.001f), label = "Zurück")
+                    val arrow by remember { derivedStateOf { way.value > 0f } }
+                    if (inside || arrow) IconButton(onClick = { Haptics.play(Buzz.Tap); back?.invoke() },
+                        Modifier.align(Alignment.CenterStart).offset(x = (-12).dp).graphicsLayer {
+                            alpha = way.value.coerceIn(0f, 1f)
+                            translationX = (1f - way.value) * 22.dp.toPx()
+                            scaleX = .6f + .4f * way.value
+                            scaleY = scaleX
+                        }, enabled = inside) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.back), tint = MaterialTheme.colorScheme.onSurface)
                     }
-                    Text(
-                        title,
-                        Modifier.align(Alignment.CenterStart).padding(start = if (inside) 36.dp else 0.dp, end = 60.dp).semantics { heading() },
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    GlassIconButton(Icons.Rounded.Close, "Schließen", Modifier.align(Alignment.CenterEnd),
+                    AnimatedContent(title to inside, Modifier.align(Alignment.CenterStart).padding(end = 60.dp)
+                        .graphicsLayer { translationX = 36.dp.toPx() * way.value }, transitionSpec = {
+                            val side = if (targetState.second == initialState.second) 0 else if (targetState.second) 1 else -1
+                            (slideInHorizontally(Motion.page()) { 40 * side } + fadeIn(tween(170, 60)))
+                                .togetherWith(slideOutHorizontally(Motion.page()) { -40 * side } + fadeOut(tween(90))).using(SizeTransform(clip = false))
+                        }, contentAlignment = Alignment.CenterStart, label = "Titel") { (name, _) ->
+                        Text(
+                            name,
+                            Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    GlassIconButton(Icons.Rounded.Close, tr(R.string.close), Modifier.align(Alignment.CenterEnd),
                         size = 44.dp, iconSize = 21.dp, tint = fillOf(MaterialTheme.colorScheme.surfaceContainerHigh)) { dismissed() }
                 }
                 Box {
-                    Column((if (glass) Modifier.fadeUnderTitle { motion.scrolled } else Modifier).navigationBarsPadding()) { content() }
+                    Column((if (glass) Modifier.fadeUnderTitle { motion.scrolled } else Modifier)
+                        .graphicsLayer { translationX = aside.value * this.size.width }) { content() }
                     // Only once something has moved up under the title.
                     LaunchedEffect(title) { motion.scrolled = 0f }
                     if (!glass) ScrollFade(MaterialTheme.colorScheme.surfaceContainerLow, Modifier.fillMaxWidth().height(12.dp)
@@ -320,6 +385,22 @@ fun LiquidSheet(
             } }
         }
     }
+}
+
+/**
+ * What a sheet shows, page after page. One that is [deeper] comes in from the right and pushes the other
+ * out, and going back brings that one in again from the left. Both move as one strip and never lie on top
+ * of each other. The strip takes on the height of the page that comes, so a sheet that fits it follows.
+ */
+@Composable
+fun <T> SheetPages(page: T, deeper: Boolean, content: @Composable (T) -> Unit) {
+    AnimatedContent(page to deeper, transitionSpec = {
+        val side = if (targetState.second == initialState.second) 0 else if (targetState.second) 1 else -1
+        val moving = if (side == 0) fadeIn(tween(170, 50)) togetherWith fadeOut(tween(110))
+            else slideInHorizontally(Motion.page(IntOffset.VisibilityThreshold)) { it * side } togetherWith
+                slideOutHorizontally(Motion.page(IntOffset.VisibilityThreshold)) { -it * side }
+        moving.using(SizeTransform(clip = false) { _, _ -> Motion.page(IntSize.VisibilityThreshold) })
+    }, contentKey = { it.first }, label = "Seite") { (shown, _) -> content(shown) }
 }
 
 /** On glass there is no ground to fade into: what scrolls up under the title thins out by itself. */
@@ -332,5 +413,13 @@ private fun Modifier.fadeUnderTitle(scrolled: () -> Float): Modifier = graphicsL
     if (amount > 0f) drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 1f - amount), Color.Black), 0f, height),
         size = Size(size.width, height), blendMode = BlendMode.DstIn)
 }
+
+/** The end of what scrolls in a sheet. It runs on under the system's bar and stops above it. */
+@Composable
+fun Modifier.sheetEnd(gap: Dp): Modifier = navigationBarsPadding().padding(bottom = gap)
+
+/** The same for a lazy list. */
+@Composable
+fun sheetEnd(gap: Dp): PaddingValues = PaddingValues(bottom = gap + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding())
 
 private val SheetShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)

@@ -4,6 +4,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class CaptionDisplayTest {
+    @get:org.junit.Rule val german = SpeaksGerman()
+
     @Test fun singleSpeakerHasNoLabelsAndOriginalCuesAreUntouched() {
         val source = listOf(Caption(100, 150, "Speaker 0: Guten"), Caption(150, 300, "Speaker 0: Morgen"))
         assertEquals(listOf(Caption(100, 150, "Guten"), Caption(150, 300, "Morgen")), readableCaptions(source))

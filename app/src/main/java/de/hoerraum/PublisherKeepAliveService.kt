@@ -24,12 +24,14 @@ class PublisherKeepAliveService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "FAZ+ Wiedergabe", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(CHANNEL, tr(R.string.plus_playback), NotificationManager.IMPORTANCE_LOW)
         )
         media = MediaSession(this, "FAZ+").apply {
             setSessionActivity(PendingIntent.getActivity(this@PublisherKeepAliveService, 0,
                 Intent(this@PublisherKeepAliveService, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE))
-            setCallback(object : MediaSession.Callback() {
+            // The page of an article has nothing to search. Spoken wishes go to the app's own player.
+            @android.annotation.SuppressLint("MissingOnPlayFromSearch")
+            val calls = object : MediaSession.Callback() {
                 override fun onPause() { owner?.request(false) }
                 override fun onPlay() { owner?.request(true) }
                 override fun onSeekTo(pos: Long) { owner?.seek(pos) }
@@ -41,7 +43,8 @@ class PublisherKeepAliveService : Service() {
                     if (action == BACK) owner?.skip(-10_000) else if (action == FORWARD) owner?.skip(30_000)
                 }
                 override fun onStop() { owner?.request(false) }
-            })
+            }
+            setCallback(calls)
         }
         live = this
     }
@@ -81,8 +84,8 @@ class PublisherKeepAliveService : Service() {
             .setActions(PlaybackState.ACTION_PLAY or PlaybackState.ACTION_PAUSE or PlaybackState.ACTION_PLAY_PAUSE or seek)
             .apply {
                 if (session.durationMs > 0) {
-                    addCustomAction(BACK, "10 Sekunden zurück", androidx.media3.session.R.drawable.media3_icon_skip_back_10)
-                    addCustomAction(FORWARD, "30 Sekunden vor", androidx.media3.session.R.drawable.media3_icon_skip_forward_30)
+                    addCustomAction(BACK, tr(R.string.back_10), androidx.media3.session.R.drawable.media3_icon_skip_back_10)
+                    addCustomAction(FORWARD, tr(R.string.forward_30), androidx.media3.session.R.drawable.media3_icon_skip_forward_30)
                 }
             }
             .setState(if (active) PlaybackState.STATE_PLAYING else PlaybackState.STATE_PAUSED,

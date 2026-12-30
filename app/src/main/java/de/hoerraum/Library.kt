@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import kotlinx.coroutines.flow.first
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
@@ -30,13 +31,33 @@ data class Mark(val id: String, val time: Long) {
     override fun toString() = "$id:$time"
 }
 
+/** How long a speaker may take to start an episode before its own word counts again. */
+private const val SPEAKER_PATIENCE = 12_000L
+
 class Library(private val app: Application) : AndroidViewModel(app), Player.Listener {
     private val store = Archive(app)
     private val prefs = store.prefs
     private val writes = Mutex()
     private val fetchers = Dispatchers.IO.limitedParallelism(3)
     private val catalogFetchers = Dispatchers.IO.limitedParallelism(2)
-    internal var access by mutableStateOf(Access.Unknown)
+    private var standing by mutableStateOf(if (prefs.getBoolean("plus", false)) Access.Plus else Access.Unknown)
+    /** What the last check of the account said. That it is a FAZ+ account is still known after a restart, and nothing else about it. */
+    internal var access: Access
+        get() = standing
+        set(value) {
+            standing = value
+            when (value) {
+                Access.Plus -> prefs.edit().putBoolean("plus", true).apply()
+                Access.Free, Access.SignedOut -> prefs.edit().remove("plus").apply()
+                else -> Unit
+            }
+        }
+
+    /** An article asks for the login although there was one: it has run out. */
+    internal fun loginExpired() {
+        standing = Access.Unknown
+        prefs.edit().remove("plus").apply()
+    }
     private var directoryShows by mutableStateOf(stations)
     private var subscriptions by mutableStateOf(emptyList<Show>())
     val shows by derivedStateOf { directoryShows + subscriptions }
@@ -171,6 +192,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
 
     private val completionListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key?.startsWith("done.") == true) heardVersion++
+        // The car and the notification change these too.
+        if (key == "saved") saved = store.ids("saved")
+        if (key == "speed") speed = prefs.getFloat("speed", 1f)
     }
 
     init {
@@ -180,7 +204,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
             try {
                 controller = connection.get().also { it.addListener(this) }
                 if (loaded) restore()
-            } catch (_: Exception) { notice("Player nicht verfügbar. Bitte App neu starten.") }
+            } catch (_: Exception) { notice(tr(R.string.player_unavailable)) }
         }, Executor { viewModelScope.launch { it.run() } })
         viewModelScope.launch {
             CatalogRefresh.attach(this@Library)
@@ -259,7 +283,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         viewModelScope.launch {
             try {
                 writes.withLock { withContext(Dispatchers.IO) { store.write(snapshot) } }
-            } catch (_: java.io.IOException) { notice("Mediathek konnte nicht gespeichert werden.") }
+            } catch (_: java.io.IOException) { notice(tr(R.string.library_not_saved)) }
         }
     }
 
@@ -382,7 +406,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                 }
                 errors = failed.toSet()
                 if (failed.isEmpty()) prefs.edit().putLong("refresh", System.currentTimeMillis()).apply()
-                if (requestedFullRefresh && failed.isNotEmpty()) notice("Einige Sendungen konnten nicht aktualisiert werden.")
+                if (requestedFullRefresh && failed.isNotEmpty()) notice(tr(R.string.refresh_partly))
             } finally {
                 requestedFullRefresh = false
                 manualRefresh = false
@@ -563,7 +587,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     fun saveLink(url: String, episode: PublisherEpisode? = null) {
-        val safe = publisherLink(url) ?: return notice("Bitte einen Podcast- oder Artikellink von FAZ.NET verwenden.")
+        val safe = publisherLink(url) ?: return notice(tr(R.string.faz_need_link))
         if (episode != null) prefs.edit().putString("title.$safe", episode.title)
             .putString("show.$safe", episode.show).apply()
         links = (listOf(safe) + links).distinct()
@@ -581,7 +605,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         val mark = Mark(id, position / 1000 * 1000)
         marks = (listOf(mark) + marks).distinct()
         store.save("marks", marks.map { it.toString() })
-        notice("Zeitmarke gespeichert")
+        notice(tr(R.string.mark_saved))
     }
 
     fun removeMark(mark: Mark) {
@@ -638,22 +662,47 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         }.apply()
     }
 
-    private fun item(ep: Episode): MediaItem {
-        val meta = MediaMetadata.Builder().setTitle(ep.title).setArtist(ep.show)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
-        if (ep.page.isNotEmpty() && ep.art.isNotEmpty()) meta.setArtworkUri(Uri.parse(ep.art))
-        return MediaItem.Builder().setMediaId(ep.id).setUri(store.location(ep))
-            .setMediaMetadata(meta.build()).build()
+    private fun item(ep: Episode): MediaItem = playItem(getApplication(), ep, store.location(ep), ep.artwork(this))
+
+    /** It plays on a speaker in the Wi-Fi, not on this phone. */
+    var casting by mutableStateOf(false)
+        private set
+    /** Asked for on a speaker, which needs a moment. Until it answers it still reports the last one, or nothing. */
+    private var awaited: String? = null
+    private var waiting: Job? = null
+
+    private fun await(id: String?) {
+        awaited = id
+        waiting?.cancel()
+        waiting = if (id == null) null else viewModelScope.launch {
+            delay(SPEAKER_PATIENCE)
+            awaited = null
+            controller?.let(::reflect)
+        }
     }
 
     private fun reflect(player: Player) {
+        val remote = player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+        if (remote != casting) {
+            casting = remote
+            await(if (remote) currentId else null)
+        }
+        if (awaited != null) {
+            if (player.currentMediaItem?.mediaId != awaited) {
+                currentId = awaited
+                buffering = true
+                return
+            }
+            await(null)
+        }
         val previousId = currentId
         currentId = player.currentMediaItem?.mediaId
         position = player.currentPosition.coerceAtLeast(0)
         duration = player.duration.takeIf { it > 0 } ?: current?.duration ?: 0L
         playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playerError == null
         buffering = player.playbackState == Player.STATE_BUFFERING
-        speed = player.playbackParameters.speed
+        // A speaker only knows speeds up to 2, and none while it loads. The choice itself stays.
+        if (!remote) speed = player.playbackParameters.speed
         if (currentId != null) {
             val next = ((player.currentMediaItemIndex + 1) until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
             if (next != queue) { queue = next; store.save("upnext", next) }
@@ -663,8 +712,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
 
     override fun onEvents(player: Player, events: Player.Events) { reflect(player) }
     override fun onPlayerError(error: PlaybackException) {
-        playbackError = if (current?.local == true) "Datei nicht verfügbar. Bitte erneut importieren."
-            else "Wiedergabe fehlgeschlagen. Verbindung prüfen und erneut versuchen."
+        playbackError = if (current?.local == true) tr(R.string.file_missing)
+            else tr(R.string.play_failed)
         playing = false
         buffering = false
         notice(playbackError!!)
@@ -674,19 +723,20 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun play(ep: Episode, offset: Long? = null): Boolean {
         if (ep.audio.isBlank()) return false
         val player = controller ?: run {
-            notice("Der Player startet noch. Bitte gleich erneut versuchen.")
+            notice(tr(R.string.player_starting))
             return false
         }
         playbackError = null
+        if (casting && ep.local) {
+            notice(tr(R.string.own_phone_only))
+            return false
+        }
         if (ep.id != currentId || player.playbackState == Player.STATE_IDLE || player.playerError != null) {
             val start = offset ?: if (ep.id == currentId) position else progress(ep.id)
-            // Another episode brings its own suggestions. What the listener queued stays.
-            val own = if (ep.id == currentId || ep.id in suggested) queue - ep.id else queue.filter { it != ep.id && it !in suggested }
-            val next = if (own.isEmpty() && ep.id != currentId && autoQueue)
-                suggestedNext(ep, episodes, ::isHeard).also { found -> suggested = found.mapTo(hashSetOf()) { it.id } }
-                else byId(own).also { suggested = suggested intersect own.toSet() }
-            val group = listOf(ep) + next
-            player.setMediaItems(group.map(::item), 0, start)
+            val next = upNext(ep, currentId, queue, suggested, autoQueue, episodes, ::find, ::isHeard)
+            suggested = next.suggested
+            player.setMediaItems((listOf(ep) + next.episodes).map(::item), 0, start)
+            if (casting) { position = start; await(ep.id) }
         } else if (offset != null || player.playbackState == Player.STATE_ENDED) {
             player.seekTo(offset ?: 0)
         }
@@ -694,6 +744,16 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         player.play()
         reflect(player)
         return true
+    }
+
+    /** "Spiel den Frühdenker auf Hörraum". The service knows what is meant, as it does in the car. */
+    fun playSpoken(words: String) {
+        viewModelScope.launch {
+            val player = snapshotFlow { restored }.first { it }.let { controller } ?: return@launch
+            player.setMediaItem(MediaItem.Builder().setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery(words).build()).build())
+            player.prepare()
+            player.play()
+        }
     }
 
     fun toggle(ep: Episode) {
@@ -727,6 +787,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
 
     fun enqueue(ep: Episode) {
         if (currentId == ep.id || ep.audio.isEmpty()) return
+        if (casting && ep.local) return notice(tr(R.string.own_phone_only))
         if (ep.id in queue) { removeQueue(ep.id); return }
         val at = ownPlace(queue, suggested)
         queue = queue.toMutableList().apply { add(at, ep.id) }
@@ -770,8 +831,9 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     /** Queued by the app to keep playing, not by the listener. Only the ids still in the queue matter. */
-    private var suggested: Set<String> = store.ids("suggested").toSet()
-        set(value) { if (field != value) { field = value; store.save("suggested", value) } }
+    private var suggested: Set<String>
+        get() = store.ids("suggested").toSet()
+        set(value) { store.save("suggested", value) }
 
     private suspend fun observeDownloads() {
         var finished: Set<UUID>? = null
@@ -809,6 +871,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
 
     private fun updateQueueLocation(ep: Episode) {
         val player = controller ?: return
+        // A speaker streams either way, and the way back to the phone looks for the file itself.
+        if (casting) return
         val index = queue.indexOf(ep.id)
         if (index >= 0 && currentId != null) player.replaceMediaItem(player.currentMediaItemIndex + 1 + index, item(ep))
         if (currentId == ep.id) {
@@ -832,7 +896,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                 try {
                     store.removeDownload(ep.id)
                 } catch (_: java.io.IOException) {
-                    notice("Download konnte nicht vollständig entfernt werden. Bitte erneut versuchen.")
+                    notice(tr(R.string.download_not_removed))
                     return@withLock
                 }
                 offline = offline - ep.id
@@ -849,7 +913,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                     }
                     try { loader.diskCache?.remove(ep.art) }
                     catch (_: java.io.IOException) {
-                        withContext(Dispatchers.Main) { notice("Cover konnte nicht aus dem Cache entfernt werden.") }
+                        withContext(Dispatchers.Main) { notice(tr(R.string.cover_not_removed)) }
                     }
                 }
             }
@@ -857,14 +921,14 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     fun addRecording(uri: Uri, onImported: (Episode) -> Unit) {
-        if (uri.scheme != "content") return notice("Bitte eine Audiodatei auswählen.")
+        if (uri.scheme != "content") return notice(tr(R.string.choose_audio_file))
         viewModelScope.launch {
             try {
                 val ep = withContext(Dispatchers.IO) {
                     val resolver = app.contentResolver
                     resolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     val title = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-                        ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "Aufnahme"
+                        ?.use { if (it.moveToFirst()) it.getString(0) else null } ?: tr(R.string.recording)
                     // MediaMetadataRetriever only implements AutoCloseable on API 29+.
                     val metadata = MediaMetadataRetriever()
                     val duration = try {
@@ -880,7 +944,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
                 episodes = listOf(ep) + episodes.filterNot { it.id == ep.id }
                 persist()
                 onImported(ep)
-            } catch (_: Exception) { notice("Datei nicht lesbar. Bitte eine lokale Audiodatei wählen.") }
+            } catch (_: Exception) { notice(tr(R.string.file_unreadable)) }
         }
     }
 
@@ -906,7 +970,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         episodes = episodes - ep
         persist()
         viewModelScope.launch {
-            runCatching { deleteTranscript(app, ep.id) }.onFailure { notice("Transkript konnte nicht entfernt werden.") }
+            runCatching { deleteTranscript(app, ep.id) }.onFailure { notice(tr(R.string.transcript_not_removed)) }
             runCatching { app.contentResolver.releasePersistableUriPermission(Uri.parse(ep.audio), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
         }
     }

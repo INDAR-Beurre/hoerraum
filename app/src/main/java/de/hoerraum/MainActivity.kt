@@ -1,9 +1,12 @@
 package de.hoerraum
 
+import androidx.compose.ui.platform.LocalConfiguration
+import android.provider.MediaStore
+import android.app.SearchManager
+import de.hoerraum.glass.Phone
+import android.content.res.Configuration
+import kotlinx.coroutines.Dispatchers
 import android.content.Intent
-import coil3.ImageLoader
-import coil3.SingletonImageLoader
-import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
@@ -34,11 +37,10 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CatalogRefresh.schedule(applicationContext)
-        SingletonImageLoader.setSafe { context ->
-            ImageLoader.Builder(context).components {
-                add(OkHttpNetworkFetcherFactory(callFactory = { podcastClient }))
-            }.build()
-        }
+        Phone.settle(applicationContext)
+        val night = when (library.night) { 1 -> false; 2 -> true
+            else -> resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES }
+        lifecycleScope.launch(Dispatchers.Default) { CoverSeeds.warm(applicationContext, night); CoverSeeds.warm(applicationContext, !night) }
         if (savedInstanceState == null) receive(intent)
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -59,7 +61,8 @@ class MainActivity : ComponentActivity() {
                 2 -> true
                 else -> isSystemInDarkTheme()
             }
-            LaunchedEffect(dark) {
+            // Asked for again after a turn: the system then goes back to the icons of the light theme.
+            LaunchedEffect(dark, LocalConfiguration.current) {
                 val bars = if (dark) SystemBarStyle.dark(Color.TRANSPARENT)
                     else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(bars, bars)
@@ -71,8 +74,10 @@ class MainActivity : ComponentActivity() {
                 // Building the glass shader would hold up the very first frame, so the bars start out painted.
                 var settled by remember { mutableStateOf(false) }
                 LaunchedEffect(Unit) { delay(450); settled = true }
-                CompositionLocalProvider(LocalHapticFeedback provides Haptics.feedback, LocalGlassLook provides
-                    if (settled) library.glass else library.glass.copy(liquid = false)) {
+                val look = remember(library.glass, settled, Phone.power) {
+                    library.glass.copy(liquid = library.glass.liquid && settled, power = Phone.power)
+                }
+                CompositionLocalProvider(LocalHapticFeedback provides Haptics.feedback, LocalGlassLook provides look) {
                     Surface(color = MaterialTheme.colorScheme.background) { Hoerraum(library) }
                 }
             }
@@ -82,16 +87,20 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         library.visible = true
+        Phone.settle(applicationContext)
+        Phone.watch(this)
         library.checkNews()
     }
 
     override fun onStop() {
         library.visible = false
+        Phone.rest(this)
         super.onStop()
     }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) Touch.down = true
+        Touch.moved(event.x, event.y)
         return try { super.dispatchTouchEvent(event) } finally {
             if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) Touch.down = false
         }
@@ -108,9 +117,13 @@ class MainActivity : ComponentActivity() {
             if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) library.openShow = intent.getStringExtra(News.SHOW)
             return
         }
+        if (intent.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH) {
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) library.playSpoken(intent.getStringExtra(SearchManager.QUERY).orEmpty())
+            return
+        }
         if (intent.action != Intent.ACTION_SEND || intent.type != "text/plain") return
         val safe = publisherLink(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
-        if (safe == null) library.notice("Nur Podcast- und Artikellinks von FAZ.NET lassen sich speichern.")
+        if (safe == null) library.notice(tr(R.string.faz_only_links))
         else library.sharedUrl = safe
     }
 }

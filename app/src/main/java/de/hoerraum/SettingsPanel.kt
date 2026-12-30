@@ -1,12 +1,16 @@
 package de.hoerraum
 
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -37,7 +41,6 @@ import de.hoerraum.theme.CoverColours
 import de.hoerraum.theme.Wallpaper
 import de.hoerraum.theme.accentColor
 import android.os.Build
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -55,37 +58,37 @@ import de.hoerraum.ui.*
 @Composable
 internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
     PanelColumn {
-        Group("Darstellung") {
+        Group(tr(R.string.appearance)) {
             Card {
-                Options(listOf("System", "Hell", "Dunkel"), lib.night, inset = 12.dp, click = lib::appearance)
+                Options(listOf(tr(R.string.theme_system), tr(R.string.theme_light), tr(R.string.theme_dark)), lib.night, inset = 12.dp, click = lib::appearance)
                 ColourRows(lib)
             }
             Card { PlayerChoice(lib) }
             if (Haptics.available) VibrationRows(lib)
-            LinkRow("Glas", if (lib.glass.refracts) "Liquid Glass" else "Schlicht") { nav.deeper(Panel.Glass) }
+            LinkRow(tr(R.string.glass), if (LocalGlassLook.current.refracts) "Liquid Glass" else tr(R.string.glass_plain)) { nav.deeper(Panel.Glass) }
         }
-        Group("Wiedergabe") {
-            LinkRow("Geschwindigkeit", rateLabel(lib.speed)) { nav.deeper(Panel.Speed) }
+        Group(tr(R.string.playback)) {
+            LinkRow(tr(R.string.speed), rateLabel(lib.speed)) { nav.deeper(Panel.Speed) }
             SwitchRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
-            SwitchRow("Stille überspringen", lib.silence, lib::toggleSilence)
-            SwitchRow("Automatisch weiterspielen", lib.autoQueue, lib::toggleAutoQueue)
+            SwitchRow(tr(R.string.skip_silence), lib.silence, lib::toggleSilence)
+            SwitchRow(tr(R.string.auto_continue), lib.autoQueue, lib::toggleAutoQueue)
         }
-        Group("Folgen") {
+        Group(tr(R.string.episodes)) {
             val ask = rememberNewsRequest(lib, insist = true)
-            SwitchRow("Neue Folgen melden", lib.news) {
+            SwitchRow(tr(R.string.news_notify), lib.news) {
                 val on = !lib.news
                 lib.changeNews(on)
                 if (on && !lib.news) ask()
             }
-            SwitchRow("Gehörte auf Heute ausblenden", lib.hideHeard, lib::toggleHideHeard)
-            SwitchRow("Ältere automatisch als gehört", lib.autoHeard, lib::toggleAutoHeard)
-            SwitchRow("Download-Knopf auf Heute", lib.todayDownloads, lib::toggleTodayDownloads)
-            LinkRow("Wischgesten", if (lib.swipeEnabled) "${lib.swipeStart.label} · ${lib.swipeEnd.label}" else "Aus") { nav.deeper(Panel.Swipe) }
+            SwitchRow(tr(R.string.hide_heard), lib.hideHeard, lib::toggleHideHeard)
+            SwitchRow(tr(R.string.auto_heard), lib.autoHeard, lib::toggleAutoHeard)
+            SwitchRow(tr(R.string.today_downloads), lib.todayDownloads, lib::toggleTodayDownloads)
+            LinkRow(tr(R.string.swipes), if (lib.swipeEnabled) "${tr(lib.swipeStart.label)} · ${tr(lib.swipeEnd.label)}" else tr(R.string.off)) { nav.deeper(Panel.Swipe) }
         }
         Group("Hörraum") {
-            LinkRow(if (lib.syncing) "Aktualisierung läuft …" else "Folgen aktualisieren", "") { lib.refresh(); dismiss() }
-            LinkRow("FAZ+ öffnen", "") { nav.openFaz(FAZ_PODCASTS) }
-            LinkRow("Version und Lizenzen", BuildConfig.VERSION_NAME) { nav.deeper(Panel.Licenses) }
+            LinkRow(if (lib.syncing) tr(R.string.refreshing) else tr(R.string.refresh), "") { lib.refresh(); dismiss() }
+            LinkRow(tr(R.string.plus_open), "") { nav.openFaz(FAZ_PODCASTS) }
+            LinkRow(tr(R.string.version_licences), BuildConfig.VERSION_NAME) { nav.deeper(Panel.Licenses) }
         }
     }
 }
@@ -93,16 +96,20 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
 /** Both players as small pictures of themselves. */
 @Composable
 private fun PlayerChoice(lib: Library) {
-    Text("Player", Modifier.padding(start = 16.dp, top = 12.dp), style = type.titleSmall)
+    Text(tr(R.string.player), Modifier.padding(start = 16.dp, top = 12.dp), style = type.titleSmall)
     Row(Modifier.fillMaxWidth().padding(12.dp).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        listOf(false to "Glas", true to "Klassisch").forEach { (classic, name) ->
+        listOf(false to tr(R.string.glass), true to tr(R.string.player_classic)).forEach { (classic, name) ->
             val chosen = lib.classicPlayer == classic
-            val shape = SmoothShape(18.dp)
-            val ground by animateColorAsState(if (chosen) ink.primaryContainer else ink.onSurface.copy(alpha = .05f), label = "Player")
-            val line = if (chosen) ink.onPrimaryContainer else ink.onSurfaceVariant
-            val key = if (chosen) ink.primary else ink.onSurfaceVariant
-            Column(Modifier.weight(1f).clip(shape).background(ground).glassEdge(shape)
-                .selectable(chosen, role = Role.RadioButton) { Haptics.play(Buzz.On); lib.choosePlayer(classic) }
+            val shape = RoundedCornerShape(12.dp)
+            val ground = fading(if (chosen) ink.primaryContainer else ink.onSurface.copy(alpha = .05f), chosen)
+            val line = fading(if (chosen) ink.onPrimaryContainer else ink.onSurfaceVariant, chosen)
+            val key = fading(if (chosen) ink.primary else ink.onSurfaceVariant, chosen)
+            val source = remember { MutableInteractionSource() }
+            // The small player that is chosen swells once, as if it were picked up.
+            val picked = rememberAcknowledgement(chosen)
+            Column(Modifier.weight(1f).gives(source).graphicsLayer { val s = if (chosen) .7f + .3f * picked.value else 1f; scaleX = s; scaleY = s }
+                .clip(shape).background(ground).glassEdge(shape)
+                .selectable(chosen, source, null, role = Role.RadioButton) { Haptics.play(Buzz.On); lib.choosePlayer(classic) }
                 .padding(top = 14.dp, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Canvas(Modifier.size(76.dp, 104.dp)) {
                     fun bar(x: Float, y: Float, w: Float, h: Float, alpha: Float = 1f, color: Color = line, round: Float = h / 2) =
@@ -130,37 +137,51 @@ private fun PlayerChoice(lib: Library) {
 @Composable
 private fun VibrationRows(lib: Library) {
     val on = lib.haptics > Haptics.Off
-    SwitchRow("Vibration", on) { lib.changeHaptics(if (on) Haptics.Off else 2) }
-    if (on && Haptics.adjustable) Card {
-        Options(listOf("Sanft", "Mittel", "Stark"), lib.haptics - 1, inset = 12.dp) { lib.changeHaptics(it + 1) }
+    // The last strength stays on the card while it closes.
+    var strength by remember { mutableIntStateOf(lib.haptics.coerceAtLeast(1)) }
+    if (on) SideEffect { strength = lib.haptics }
+    Column {
+        SwitchRow(tr(R.string.vibration), on) { lib.changeHaptics(if (on) Haptics.Off else 2) }
+        if (Haptics.adjustable) Reveal(on) {
+            Column(Modifier.padding(top = 2.dp)) { Card {
+                Options(listOf(tr(R.string.vibration_soft), tr(R.string.vibration_medium), tr(R.string.vibration_strong)), (if (on) lib.haptics else strength) - 1, inset = 12.dp) { lib.changeHaptics(it + 1) }
+            } }
+        }
     }
 }
 
 /** Three sources of colour. The palette belongs to the last one and is only there with it. */
 @Composable
 private fun ColourRows(lib: Library) {
-    val sources = listOfNotNull(CoverColours to "Cover", (Wallpaper to "Telefon").takeIf { Build.VERSION.SDK_INT >= 31 }, "" to "Eigene")
+    val sources = listOfNotNull(CoverColours to tr(R.string.colours_cover), (Wallpaper to tr(R.string.colours_phone)).takeIf { Build.VERSION.SDK_INT >= 31 }, "" to tr(R.string.colours_own))
     val chosen = sources.indexOfFirst { it.first == lib.accent }.let { if (it < 0) sources.lastIndex else it }
-    Text("Farben", Modifier.padding(start = 16.dp, top = 6.dp), style = type.titleSmall)
+    Text(tr(R.string.colours), Modifier.padding(start = 16.dp, top = 6.dp), style = type.titleSmall)
     Options(sources.map { it.second }, chosen, inset = 12.dp) { lib.chooseAccent(sources[it].first.ifEmpty { lib.ownAccent }) }
-    AnimatedVisibility(chosen == sources.lastIndex) {
+    Reveal(chosen == sources.lastIndex) {
         Column {
             Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
-                accents.filter { it.first != Wallpaper }.forEach { (id, color) -> Swatch(names[id] ?: id, color, lib.accent == id) { lib.chooseAccent(id) } }
+                accents.filter { it.first != Wallpaper }.forEach { (id, color) -> Swatch(names[id]?.let { tr(it) } ?: id, color, lib.accent == id) { lib.chooseAccent(id) } }
             }
             HueSlider(lib)
         }
     }
 }
 
-private val names = mapOf("" to "Violett", "blue" to "Blau", "teal" to "Petrol", "green" to "Grün", "amber" to "Gelb", "coral" to "Koralle", "pink" to "Pink")
+private val names = mapOf("" to R.string.violet, "blue" to R.string.blue, "teal" to R.string.teal, "green" to R.string.green,
+    "amber" to R.string.yellow, "coral" to R.string.coral, "pink" to R.string.pink)
 
 @Composable
 private fun RowScope.Swatch(name: String, color: Color, on: Boolean, click: () -> Unit) {
-    Box(Modifier.weight(1f).height(48.dp).selectable(on, remember { MutableInteractionSource() }, null, role = Role.RadioButton) { Haptics.play(Buzz.Tap); click() }
-        .semantics { contentDescription = name }.wrapContentSize().size(36.dp)
-        .border(2.dp, if (on) ink.onSurface else Color.Transparent, CircleShape).padding(5.dp)) {
-        Box(Modifier.fillMaxSize().background(color, CircleShape))
+    val source = remember { MutableInteractionSource() }
+    // The ring closes in on the colour that is taken, and the colour makes room for it.
+    val ring = animateFloatAsState(if (on) 1f else 0f, spring(dampingRatio = .58f, stiffness = 460f), label = "Ring")
+    val line = ink.onSurface
+    Canvas(Modifier.weight(1f).height(48.dp).selectable(on, source, null, role = Role.RadioButton) { Haptics.play(Buzz.Tap); click() }
+        .semantics { contentDescription = name }.gives(source, .88f)) {
+        val at = ring.value
+        drawCircle(color, (15.dp - 2.dp * at).toPx())
+        if (at > .01f) drawCircle(line, (17.dp + 9.dp * (1f - at)).toPx(), style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()),
+            alpha = at.coerceIn(0f, 1f))
     }
 }
 
@@ -181,7 +202,7 @@ private fun HueSlider(lib: Library) {
     val rainbow = remember { Brush.horizontalGradient(List(13) { Color.hsv((it * 30f).coerceAtMost(359f), .74f, .84f) }) }
     Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp).height(44.dp)
         .semantics {
-            contentDescription = "Farbton"
+            contentDescription = tr(R.string.hue)
             progressBarRangeInfo = ProgressBarRangeInfo(hue, 0f..359f)
             setProgress { hue = it.coerceIn(0f, 359f); lib.chooseAccent(id(hue)); true }
         }
@@ -221,30 +242,41 @@ private fun hueOf(color: Color): Float = FloatArray(3).also { android.graphics.C
 @Composable
 internal fun GlassPanel(lib: Library) {
     val look = lib.glass
+    val real = LocalGlassLook.current.refracts
+    val context = LocalContext.current
     PanelColumn {
         GlassSample(Modifier.gutter().padding(top = 8.dp))
         Group("") {
             if (GlassLook.canRefract) SwitchRow("Liquid Glass", look.liquid) { lib.changeGlass(look.copy(liquid = !look.liquid)) }
+            // Off, the glass stays complete on every phone, also on one that is too slow for it.
+            if (GlassLook.canRefract) Reveal(look.liquid) {
+                SwitchRow(tr(R.string.glass_adapt), Phone.adapts) { Phone.adapt(context, !Phone.adapts) }
+            }
             Card {
-                Measure("Deckkraft", look.tint, true, { lib.changeGlass(lib.glass.copy(tint = it), false) }) { lib.changeGlass(lib.glass) }
-                Measure("Brechung", look.bend, look.refracts, { lib.changeGlass(lib.glass.copy(bend = it), false) }) { lib.changeGlass(lib.glass) }
-                Measure("Unschärfe", look.blur, look.refracts, { lib.changeGlass(lib.glass.copy(blur = it), false) }) { lib.changeGlass(lib.glass) }
-                Measure("Farbsaum", look.fringe, look.refracts, { lib.changeGlass(lib.glass.copy(fringe = it), false) }) { lib.changeGlass(lib.glass) }
-                Measure("Wackeln der Regler", look.sway, true, { lib.changeGlass(lib.glass.copy(sway = it), false) }) { lib.changeGlass(lib.glass) }
+                Measure(tr(R.string.glass_tint), look.tint, true, { lib.changeGlass(lib.glass.copy(tint = it), false) }) { lib.changeGlass(lib.glass) }
+                Measure(tr(R.string.glass_bend), look.bend, real, { lib.changeGlass(lib.glass.copy(bend = it), false) }) { lib.changeGlass(lib.glass) }
+                Measure(tr(R.string.glass_blur), look.blur, real, { lib.changeGlass(lib.glass.copy(blur = it), false) }) { lib.changeGlass(lib.glass) }
+                Measure(tr(R.string.glass_fringe), look.fringe, real && LocalGlassLook.current.power == Power.Full, { lib.changeGlass(lib.glass.copy(fringe = it), false) }) { lib.changeGlass(lib.glass) }
+                Measure(tr(R.string.glass_sway), look.sway, true, { lib.changeGlass(lib.glass.copy(sway = it), false) }) { lib.changeGlass(lib.glass) }
             }
         }
-        QuietButton(onClick = { lib.changeGlass(GlassLook(liquid = lib.glass.liquid)) }, Modifier.gutter(),
-            enabled = look != GlassLook(liquid = look.liquid)) { Text("Zurücksetzen") }
+        // Its room is always there, or the sheet would grow under the finger on a slider.
+        val changed = look != GlassLook(liquid = look.liquid)
+        QuietButton(onClick = { lib.changeGlass(GlassLook(liquid = lib.glass.liquid)) }, Modifier.gutter().pop(changed),
+            enabled = changed) { Text(tr(R.string.reset), color = ink.primary) }
     }
 }
 
 @Composable
 private fun Measure(name: String, value: Float, enabled: Boolean, change: (Float) -> Unit, finish: () -> Unit) {
-    if (!enabled) return
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 2.dp)) {
-        Row { Text(name, Modifier.weight(1f), style = type.titleSmall)
-            Text("${(value * 100).toInt()} %", style = type.labelMedium.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant) }
-        GlassSlider(value, change, name, onFinished = finish)
+    Reveal(enabled) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 2.dp)) {
+            Row { Text(name, Modifier.weight(1f), style = type.titleSmall)
+                // Counts along when the slider is sent back to where it began.
+                val shown by animateIntAsState((value * 100).toInt(), spring(1f, 900f), label = name)
+                Text("$shown %", style = type.labelMedium.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant) }
+            GlassSlider(value, change, name, onFinished = finish)
+        }
     }
 }
 
@@ -253,7 +285,7 @@ private fun GlassSample(modifier: Modifier) {
     val source = remember { GlassSource() }
     val ground = ink.surfaceContainerHigh
     val dots = ink.primary
-    Box(modifier.fillMaxWidth().height(150.dp).clip(SmoothShape(24.dp)), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize().glassSource(source) { drawRect(ground) }) {
             val step = 20.dp.toPx()
             var y = step / 2
@@ -272,7 +304,7 @@ private fun GlassSample(modifier: Modifier) {
 
 @Composable
 internal fun PanelColumn(content: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 26.dp), content = content)
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).sheetEnd(26.dp), content = content)
 }
 
 /** Rows that belong together, as one block under a quiet name. */
@@ -280,10 +312,10 @@ internal fun PanelColumn(content: @Composable ColumnScope.() -> Unit) {
 internal fun Group(name: String, content: @Composable ColumnScope.() -> Unit) {
     if (name.isEmpty()) Spacer(Modifier.height(12.dp))
     else Text(name, Modifier.gutter().padding(start = 4.dp, top = 18.dp, bottom = 8.dp), style = type.labelLarge, color = ink.onSurfaceVariant)
-    Column(Modifier.fillMaxWidth().gutter().clip(SmoothShape(22.dp)).glassEdge(SmoothShape(22.dp)), Arrangement.spacedBy(2.dp), content = content)
+    Column(Modifier.fillMaxWidth().gutter().clip(RoundedCornerShape(14.dp)).glassEdge(RoundedCornerShape(14.dp)), Arrangement.spacedBy(2.dp), content = content)
 }
 
-private val RowShape = SmoothShape(6.dp)
+private val RowShape = RoundedCornerShape(4.dp)
 
 @Composable
 internal fun Card(content: @Composable ColumnScope.() -> Unit) =
@@ -294,7 +326,7 @@ internal fun SwitchRow(text: String, checked: Boolean, change: () -> Unit) {
     Row(Modifier.fillMaxWidth().clip(RowShape).background(fillOf(ink.surfaceContainerHigh))
         .toggleable(checked, role = Role.Switch) { Haptics.play(if (it) Buzz.On else Buzz.Off); change() }.padding(start = 16.dp, end = 10.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(text, Modifier.weight(1f).padding(vertical = 8.dp), style = type.titleSmall)
+        Text(text, Modifier.weight(1f).padding(end = 12.dp, top = 8.dp, bottom = 8.dp), style = type.titleSmall)
         // The row already says what it is and whether it is on.
         Box(Modifier.clearAndSetSemantics { }) { GlassSwitch(checked, { change() }, text) }
     }
@@ -302,13 +334,16 @@ internal fun SwitchRow(text: String, checked: Boolean, change: () -> Unit) {
 
 @Composable
 internal fun LinkRow(text: String, value: String, click: () -> Unit) {
+    val source = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth().clip(RowShape).background(fillOf(ink.surfaceContainerHigh))
-        .clickable(role = Role.Button, onClick = Haptics.with(action = click)).padding(start = 16.dp, end = 12.dp).heightIn(min = 56.dp),
+        .clickable(source, LocalIndication.current, role = Role.Button, onClick = Haptics.with(action = click)).padding(start = 16.dp, end = 12.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(text, Modifier.weight(1f).padding(vertical = 8.dp), style = type.titleSmall)
-        if (value.isNotEmpty()) Text(value, Modifier.widthIn(max = 170.dp), style = type.bodyMedium, color = ink.onSurfaceVariant,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp), tint = ink.onSurfaceVariant)
+        SwapText(text, Modifier.weight(1f).padding(vertical = 8.dp), style = type.titleSmall, maxLines = 2)
+        if (value.isNotEmpty()) SwapText(value, Modifier.widthIn(max = 170.dp), style = type.bodyMedium, color = ink.onSurfaceVariant)
+        // Leans towards the page it leads to.
+        val pressed by source.collectIsPressedAsState()
+        val lean = animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = .5f, stiffness = 500f), label = "Pfeil")
+        Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp).graphicsLayer { translationX = 5.dp.toPx() * lean.value }, tint = ink.onSurfaceVariant)
     }
 }
 
@@ -316,15 +351,17 @@ internal fun LinkRow(text: String, value: String, click: () -> Unit) {
 internal fun SpeedPanel(lib: Library) {
     PanelColumn {
         var moving by remember { mutableStateOf<Float?>(null) }
-        val shown = moving ?: lib.speed
-        fun step(value: Float) = (Math.round(value * 20) / 20f).coerceIn(.5f, 3f)
+        // Speakers go no faster than twice.
+        val top = if (lib.casting) 2f else 3f
+        val shown = (moving ?: lib.speed).coerceAtMost(top)
+        fun step(value: Float) = (Math.round(value * 20) / 20f).coerceIn(.5f, top)
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween) {
-            SoftIconButton(MinusIcon, "Langsamer", style = SoftButtonStyle.Tonal) { lib.setRate(step(lib.speed - .05f)) }
-            Text(rateLabel(shown), style = type.displaySmall)
-            SoftIconButton(Icons.Rounded.Add, "Schneller", style = SoftButtonStyle.Tonal) { lib.setRate(step(lib.speed + .05f)) }
+            SoftIconButton(MinusIcon, tr(R.string.slower), style = SoftButtonStyle.Tonal) { lib.setRate(step(lib.speed - .05f)) }
+            Rolling(rateLabel(shown), shown, type.displaySmall)
+            SoftIconButton(Icons.Rounded.Add, tr(R.string.faster), style = SoftButtonStyle.Tonal) { lib.setRate(step(lib.speed + .05f)) }
         }
-        GlassSlider(shown, { moving = step(it) }, "Geschwindigkeit", Modifier.gutter().padding(top = 6.dp), range = .5f..3f, marks = 25) {
+        GlassSlider(shown, { moving = step(it) }, tr(R.string.speed), Modifier.gutter().padding(top = 6.dp), range = .5f..top, marks = ((top - .5f) * 10).toInt()) {
             moving?.let(lib::setRate)
             moving = null
         }
@@ -333,7 +370,7 @@ internal fun SpeedPanel(lib: Library) {
         }
         Group("") {
             SwitchRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
-            SwitchRow("Stille überspringen", lib.silence, lib::toggleSilence)
+            SwitchRow(tr(R.string.skip_silence), lib.silence, lib::toggleSilence)
         }
     }
 }
@@ -352,18 +389,23 @@ internal fun TimerChoices(deadline: Long, atEnd: Boolean?, extend: (Int) -> Unit
         while (deadline > 0) { now = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(500) }
     }
     PanelColumn {
-        if (deadline > 0) Row(Modifier.fillMaxWidth().gutter().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(clock(deadline - now), Modifier.weight(1f), style = type.displaySmall.copy(fontFeatureSettings = "tnum"))
-            SoftButton(onClick = { extend(5) }, style = SoftButtonStyle.Tonal) { Text("+ 5 Min.") }
+        // What it last stood at is still read while the row closes.
+        val left = remember { longArrayOf(0L) }
+        if (deadline > 0) left[0] = deadline - now
+        Reveal(deadline > 0) {
+            Row(Modifier.fillMaxWidth().gutter().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) { Rolling(clock(left[0]), left[0].toFloat(), type.displaySmall) }
+                SoftButton(onClick = { extend(5) }, style = SoftButtonStyle.Tonal) { Text(tr(R.string.timer_plus_5)) }
+            }
         }
         listOf(listOf(5, 10, 15), listOf(30, 45, 60)).forEach { row ->
             Row(Modifier.fillMaxWidth().gutter().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { minutes -> Choice("$minutes Min.", false, Modifier.weight(1f), tall = true) { set(minutes) } }
+                row.forEach { minutes -> Choice(tr(R.string.minutes, minutes), false, Modifier.weight(1f), tall = true) { set(minutes) } }
             }
         }
-        Row(Modifier.fillMaxWidth().gutter(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (atEnd != null) Choice("Ende der Folge", atEnd, Modifier.weight(1f), tall = true) { set(-1) }
-            if (deadline != 0L) Choice("Ausschalten", false, Modifier.weight(1f), tall = true) { set(0) }
+        if (atEnd != null) Choice(tr(R.string.timer_end), atEnd, Modifier.fillMaxWidth().gutter(), tall = true) { set(-1) }
+        Reveal(deadline != 0L) {
+            Choice(tr(R.string.timer_off), false, Modifier.fillMaxWidth().gutter().padding(top = if (atEnd != null) 6.dp else 0.dp), tall = true) { set(0) }
         }
     }
 }
@@ -376,17 +418,21 @@ internal fun PublisherSpeed(session: PublisherSession) {
                 row.forEach { rate -> Choice(rateLabel(rate), session.rate == rate, Modifier.weight(1f), tall = true) { session.requestRate(rate) } }
             }
         }
-        if (!session.rateAvailable) Text("Diese FAZ-Seite erlaubt keine Geschwindigkeitsänderung.",
-            Modifier.gutter().padding(top = 6.dp), style = type.bodySmall)
+        Reveal(!session.rateAvailable) {
+            Text(tr(R.string.faz_no_speed), Modifier.gutter().padding(top = 6.dp), style = type.bodySmall)
+        }
     }
 }
 
 @Composable
 private fun Choice(text: String, on: Boolean, modifier: Modifier, tall: Boolean = false, click: () -> Unit) {
-    val ground by androidx.compose.animation.animateColorAsState(if (on) ink.primary else fillOf(ink.surfaceContainerHigh), label = "Auswahl")
-    Box(modifier.clip(SmoothShape(16.dp)).background(ground).glassEdge(SmoothShape(16.dp)).selectable(on, role = Role.Button, onClick = Haptics.with(action = click))
+    val ground = fading(if (on) ink.primary else fillOf(ink.surfaceContainerHigh), on)
+    val words = fading(if (on) ink.onPrimary else ink.onSurface, on)
+    val source = remember { MutableInteractionSource() }
+    Box(modifier.gives(source, .94f).clip(RoundedCornerShape(12.dp)).background(ground).glassEdge(RoundedCornerShape(12.dp))
+        .selectable(on, source, null, role = Role.Button, onClick = Haptics.with(action = click))
         .heightIn(min = if (tall) 56.dp else 48.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = type.labelLarge, color = if (on) ink.onPrimary else ink.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = type.labelLarge, color = words, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

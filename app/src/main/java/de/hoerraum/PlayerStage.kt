@@ -1,5 +1,8 @@
 package de.hoerraum
 
+import android.os.SystemClock
+import android.graphics.PointF
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.LayoutModifierNode
@@ -51,7 +54,6 @@ import de.hoerraum.motion.Glide
 import de.hoerraum.motion.Motion
 import de.hoerraum.ui.Buzz
 import de.hoerraum.ui.Haptics
-import de.hoerraum.ui.SmoothShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -155,8 +157,8 @@ private const val Cover = .012f
 private const val Arrived = .992f
 private const val ThumbSide = 42
 private const val ThumbStart = 11
-private const val ThumbRadius = 15f
-internal const val CoverRadius = 26
+private const val ThumbRadius = 8f
+internal const val CoverRadius = 14
 
 private fun Density.thumb(dock: Rect): Rect {
     val side = ThumbSide.dp.toPx()
@@ -288,7 +290,7 @@ private fun TravellingCover(stage: PlayerStage, art: String, show: String) {
         shadowElevation = p * CoverShadow.toPx()
         // The shadow has to be cast by the same corners the cover is cut to, or it shows around them.
         val shrink = from.width / size.width
-        shape = SmoothShape(lerp(ThumbRadius / shrink.coerceAtLeast(.05f), CoverRadius.toFloat(), p).dp)
+        shape = RoundedCornerShape(lerp(ThumbRadius / shrink.coerceAtLeast(.05f), CoverRadius.toFloat(), p).dp)
         clip = true
     }) { Artwork(art, show, side.value.toInt(), 0, Modifier.fillMaxSize()) }
 }
@@ -334,6 +336,11 @@ internal val CoverShadow = 11.dp
 /** Whether any finger is on the app's window. Set by the activity, after a lifted finger was handled. */
 internal object Touch {
     var down by mutableStateOf(false)
+    private var last = PointF()
+    private var at = 0L
+    fun moved(x: Float, y: Float) { last = PointF(x, y); at = SystemClock.uptimeMillis() }
+    /** Where the finger just was, if what happens now can be its doing. */
+    fun recent() = last.takeIf { SystemClock.uptimeMillis() - at < 1_000 }
 }
 
 /**

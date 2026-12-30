@@ -1,5 +1,12 @@
 package de.hoerraum
 
+import de.hoerraum.ui.pop
+import kotlinx.coroutines.launch
+import de.hoerraum.motion.Motion
+import de.hoerraum.motion.Glide
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
 import de.hoerraum.ui.QuietButton
 import android.annotation.SuppressLint
 import android.graphics.Bitmap
@@ -46,9 +53,11 @@ internal fun fazOrigin(url: String): String? {
 internal fun resumePosition(position: Long, duration: Long): Long =
     if (duration > 30_000 && position in 5_000L until duration - 15_000) position else 0L
 
-internal fun isReturnLanding(url: String): Boolean {
-    if (fazOrigin(url) != "www.faz.net") return false
-    return URI(url).rawPath in listOf("", "/", "/podcasts", "/podcasts/")
+/** Where FAZ.NET leaves someone after the login: on its front page, or on the one of its subscription shop. */
+internal fun isReturnLanding(url: String): Boolean = when (fazOrigin(url)) {
+    "www.faz.net" -> URI(url).rawPath in listOf("", "/", "/podcasts", "/podcasts/")
+    "abo.faz.net" -> URI(url).rawPath in listOf("", "/")
+    else -> false
 }
 
 class PublisherSession(val page: String, val episode: PublisherEpisode?) {
@@ -159,7 +168,8 @@ private fun publisherState(page: String, command: String, seek: Long? = null, sp
         } else if (button && !button.disabled && '$command' === 'pause' && playing) { button.click(); code = 3;
         }
         // evaluateJavascript encodes the return value as JSON once.
-        return {code,playing,position,duration,sought,rate: audio?.playbackRate || 1,adjusted};
+        const login = !playing && !!document.querySelector('#faz-paywall [data-external-selector="paywall-login-button"]');
+        return {code,playing,position,duration,sought,login,rate: audio?.playbackRate || 1,adjusted};
     })()
 """.trimIndent()
 
@@ -186,13 +196,13 @@ internal fun PublisherMiniPlayer(session: PublisherSession, stage: PlayerStage, 
         .clickable(enabled = !session.preparing) { Haptics.play(Buzz.Tap); session.showControls = true }
         .handedOver(stage).padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Artwork(ep.art, ep.show, 42, 15)
+        Artwork(ep.art, ep.show, 42, 8)
         PublisherWords(session, ep)
         if (session.preparing) {
             CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
         } else Action(if (session.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            if (session.playing) "FAZ+ pausieren" else "FAZ+ abspielen") { session.request(!session.playing) }
-        Action(Icons.Rounded.Close, "FAZ+ beenden", click = close)
+            if (session.playing) tr(R.string.plus_pause) else tr(R.string.plus_play)) { session.request(!session.playing) }
+        Action(Icons.Rounded.Close, tr(R.string.plus_stop), click = close)
     }
 }
 
@@ -218,10 +228,28 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
     var article by remember { mutableStateOf(false) }
     var checking by remember { mutableStateOf(false) }
     val mini = session.compact && !checking
-    fun close() {
+    // Where the page is: 0 fills the screen, 1 is below it. It comes up like a sheet and goes down again.
+    val away = remember { Glide(1f) }
+    val seen by remember { derivedStateOf { away.value < 1f } }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(mini) {
+        if (!mini) { withFrameNanos { }; withFrameNanos { } }
+        away.glideTo(if (mini) 1f else 0f, Motion.push())
+    }
+    fun gone() {
         if (nav.publisher === session) {
             nav.pendingEpisode = null
             nav.publisher = null
+        }
+    }
+    var leaving by remember { mutableStateOf(false) }
+    fun close() {
+        if (leaving) return
+        if (!seen) return gone()
+        leaving = true
+        scope.launch {
+            away.glideTo(1f, Motion.push())
+            gone()
         }
     }
     fun confirm() {
@@ -253,10 +281,12 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { Access.Unavailable }
         if (nav.publisher !== session) return@LaunchedEffect
+        away.glideTo(1f, Motion.push())
+        if (nav.publisher !== session) return@LaunchedEffect
         lib.access = result
         checking = false
         nav.finishCheck(session, result)
-        if (result == Access.Plus && nav.publisher == null) lib.notice("FAZ+ verbunden")
+        if (result == Access.Plus && nav.publisher == null) lib.notice(tr(R.string.plus_connected))
     }
     fun leave() {
         when {
@@ -287,6 +317,7 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
         // Poll the selected article only. Read commands directly so a stopped Activity
         // need not recompose for a media button to work.
         var misses = 0
+        var asked = 0
         var waiting = 0
         var clicks = 0
         var lastSaved = 0L
@@ -308,6 +339,9 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
             if (web !== view || !article || failed) return@LaunchedEffect
             val state = runCatching { JSONObject(value ?: "null") }.getOrNull()
             val code = state?.optInt("code") ?: 0
+            // A login prompt from the server can disappear again while the page wakes up. One that stays is meant.
+            asked = if (state?.optBoolean("login") == true && view.progress == 100) asked + 1 else 0
+            if (asked == 10 && lib.access == Access.Plus) lib.loginExpired()
             if (state == null || code == 0) {
                 if (++misses >= 12 && !loading) {
                     session.expand()
@@ -352,7 +386,7 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                 canControl = true
             }
             if ((changed || sought) && !PublisherKeepAliveService.sync(view.context.applicationContext, session)) {
-                lib.notice("Hintergrundwiedergabe ist derzeit nicht verfügbar.")
+                lib.notice(tr(R.string.faz_no_background))
             }
             if (command.isNotEmpty() && command == session.command &&
                 (code == 3 || playing == (command == "play"))) {
@@ -376,32 +410,34 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
     // Keep a single attached WebView while browsing. No WebView lives inside a pager or lazy list.
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val width = constraints.maxWidth
-        Column(Modifier.fillMaxSize().offset { IntOffset(if (mini) width else 0, 0) }
+        val height = constraints.maxHeight
+        // Out of sight it stands beside the screen, where it is still drawn and goes on playing.
+        Column(Modifier.fillMaxSize().offset { if (away.value >= 1f) IntOffset(width, 0) else IntOffset(0, (height * away.value).toInt().coerceAtLeast(0)) }
             .background(ink.background).systemBarsPadding().imePadding()) {
-            if (!mini) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (!mini || seen) Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Action(if (canControl) Icons.Rounded.KeyboardArrowDown else Icons.AutoMirrored.Rounded.ArrowBack,
-                    if (canControl) "FAZ+ minimieren" else "Zurück", click = ::leave)
+                    if (canControl) tr(R.string.plus_minimise) else tr(R.string.back), click = ::leave)
                 Text(host ?: "FAZ.NET", Modifier.weight(1f), style = type.titleSmall, maxLines = 1,
                     overflow = TextOverflow.Ellipsis)
                 if (!checking && !failed && !canControl) {
-                    QuietButton(onClick = ::confirm) { Text("Angemeldet") }
+                    QuietButton(onClick = ::confirm) { Text(tr(R.string.done)) }
                 }
                 session.episode?.takeIf { canControl }?.let { ep ->
                     val saved = ep.page in lib.links
                     Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        if (saved) "Von Merkliste entfernen" else "FAZ+ merken", ink.primary) { lib.toggleLink(ep) }
+                        if (saved) tr(R.string.unsave_episode) else tr(R.string.plus_save), ink.primary) { lib.toggleLink(ep) }
                 }
-                Action(Icons.Rounded.Close, "FAZ+ schließen", click = ::close)
+                Action(Icons.Rounded.Close, tr(R.string.plus_close), click = ::close)
             }
             if (failed) {
-                Note(Icons.Rounded.CloudOff, "FAZ.NET nicht verfügbar", action = "Erneut versuchen") {
+                Note(Icons.Rounded.CloudOff, tr(R.string.faz_unavailable), action = tr(R.string.retry)) {
                     if (WebView.getCurrentWebViewPackage() != null) {
                         session.request(true)
                         session.preparing = session.playable
                         retry++
                         loading = true
                         failed = false
-                    } else lib.notice("Android System WebView fehlt.")
+                    } else lib.notice(tr(R.string.faz_no_webview))
                 }
             } else key(retry) {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -490,14 +526,16 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                         }
                         if (mini && view.hasFocus()) view.clearFocus()
                     })
-                    if (checking) {
+                    androidx.compose.animation.AnimatedVisibility(checking, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
                         Surface(Modifier.fillMaxSize(), color = ink.background) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 CircularProgressIndicator(Modifier.size(28.dp))
-                                Text("FAZ+ wird geprüft …", Modifier.padding(top = 12.dp), style = type.bodyMedium)
+                                Text(tr(R.string.plus_checking), Modifier.padding(top = 12.dp), style = type.bodyMedium)
                             }
                         }
-                    } else if (loading) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    }
+                    val busy = loading && !checking
+                    Box(Modifier.pop(busy)) { if (busy) LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 }
             }
         }

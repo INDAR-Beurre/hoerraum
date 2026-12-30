@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.draw.drawBehind
 import de.hoerraum.glass.isLightSurface
 import de.hoerraum.glass.stretchOf
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -115,7 +114,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
     val scheme = MaterialTheme.colorScheme
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
-    val track by animateColorAsState(if (checked) scheme.primary else scheme.outlineVariant.copy(alpha = 0.55f), label = "track")
+    val track = fading(if (checked) scheme.primary else scheme.outlineVariant.copy(alpha = 0.55f), checked)
     val dragged by source.collectIsDraggedAsState()
     // Where the finger has carried the thumb, 0 to 1; null when it is not being dragged.
     var finger by remember { mutableStateOf<Float?>(null) }
@@ -125,7 +124,7 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
     val lift = rememberLift(pressed || dragged)
     // On dark, a white thumb would make what is off the brightest thing in the list.
     val dim = !checked && !isLightSurface()
-    val thumb = if (checked) scheme.onPrimary else if (dim) scheme.onSurfaceVariant else Color.White
+    val thumb = fading(if (checked) scheme.onPrimary else if (dim) scheme.onSurfaceVariant else Color.White, checked)
     val travel = with(LocalDensity.current) { 24.dp.toPx() }
     Box(
         modifier
@@ -421,11 +420,8 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
                         ) {
                             Text(
                                 name, style = MaterialTheme.typography.labelLarge, maxLines = 1,
-                                color = when {
-                                    onPill -> scheme.onPrimary
-                                    i == selected -> scheme.primary
-                                    else -> scheme.onSurfaceVariant
-                                }
+                                color = if (onPill) scheme.onPrimary else fading(
+                                    if (i == selected) scheme.primary else scheme.onSurfaceVariant, i == selected)
                             )
                         }
                     }

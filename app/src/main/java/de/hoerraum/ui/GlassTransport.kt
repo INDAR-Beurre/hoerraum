@@ -2,8 +2,10 @@
 // licenses/MaterialGlass-MIT.txt). Changed: the skip buttons stay available while paused.
 package de.hoerraum.ui
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
+import de.hoerraum.tr
+import de.hoerraum.R
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -102,9 +104,9 @@ internal fun GlassTransport(playing: Boolean, buffering: Boolean, canSkip: Boole
     val look = LocalGlassLook.current
     val density = if (look.refracts) .30f + .45f * look.tint else 1f
     val sideTint = scheme.primaryContainer.copy(alpha = density)
-    val playTint by animateColorAsState((if (playing) scheme.primary else scheme.primaryContainer)
-        .copy(alpha = if (playing) (density + .12f).coerceAtMost(1f) else density), label = "Glas")
-    val ink = animateColorAsState(if (playing) scheme.onPrimary else scheme.onPrimaryContainer, label = "Symbol")
+    val playTint = fading((if (playing) scheme.primary else scheme.primaryContainer)
+        .copy(alpha = if (playing) (density + .12f).coerceAtMost(1f) else density), playing)
+    val ink = rememberUpdatedState(fading(if (playing) scheme.onPrimary else scheme.onPrimaryContainer, playing))
     // One geometry per frame for the glass and the three symbols on it.
     val geometry = remember { derivedStateOf { transportShape(out.value, presses[0].pair(), presses[1].pair(), presses[2].pair()) } }
     fun shape() = geometry.value
@@ -146,17 +148,15 @@ internal fun GlassTransport(playing: Boolean, buffering: Boolean, canSkip: Boole
             turns[which].snapTo(1f)
             turns[which].animateTo(0f, spring(dampingRatio = .54f, stiffness = 420f))
         }
-        Key(0, 0.dp, Side.dp, canSkip && apart, "10 Sekunden zurück", { turn(0); back() }) {
-            Glyph(Icons.Rounded.Replay10, "10 Sekunden zurück", 32.dp, scheme.onPrimaryContainer, Modifier.graphicsLayer { rotationZ = -42f * turns[0].value })
+        Key(0, 0.dp, Side.dp, canSkip && apart, tr(R.string.back_10), { turn(0); back() }) {
+            Glyph(Icons.Rounded.Replay10, tr(R.string.back_10), 32.dp, scheme.onPrimaryContainer, Modifier.graphicsLayer { rotationZ = -42f * turns[0].value })
         }
-        Key(2, (Side + Play + Gap * 2).dp, Side.dp, canSkip && apart, "30 Sekunden vor", { turn(1); forward() }) {
-            Glyph(Icons.Rounded.Forward30, "30 Sekunden vor", 32.dp, scheme.onPrimaryContainer, Modifier.graphicsLayer { rotationZ = 42f * turns[1].value })
+        Key(2, (Side + Play + Gap * 2).dp, Side.dp, canSkip && apart, tr(R.string.forward_30), { turn(1); forward() }) {
+            Glyph(Icons.Rounded.Forward30, tr(R.string.forward_30), 32.dp, scheme.onPrimaryContainer, Modifier.graphicsLayer { rotationZ = 42f * turns[1].value })
         }
-        Key(1, (Side + Gap).dp, Play.dp, true, if (playing) "Pausieren" else "Abspielen", toggle) {
-            Crossfade(playing, animationSpec = tween(130), label = "Symbol") { on ->
-                Glyph(if (on) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (on) "Pausieren" else "Abspielen", 44.dp, ink.value)
-            }
-            if (buffering) BufferingRing(ink.value)
+        Key(1, (Side + Gap).dp, Play.dp, true, if (playing) tr(R.string.pause) else tr(R.string.play), toggle) {
+            PlayPause(playing, if (playing) tr(R.string.pause) else tr(R.string.play), Modifier.size(44.dp), ink.value)
+            Loading(buffering, ink.value)
         }
     }
 }
@@ -207,17 +207,15 @@ private fun ClassicTransport(playing: Boolean, buffering: Boolean, canSkip: Bool
     val side = scheme.primaryContainer
     val onSide = scheme.onPrimaryContainer.copy(alpha = if (canSkip) 1f else .38f)
     androidx.compose.ui.layout.Layout({
-        Key(0, side, canSkip, "10 Sekunden zurück", Buzz.Tap, { turn(0); back() }) {
-            Glyph(Icons.Rounded.Replay10, "10 Sekunden zurück", 34.dp, onSide, Modifier.graphicsLayer { rotationZ = -50f * turns[0].value })
+        Key(0, side, canSkip, tr(R.string.back_10), Buzz.Tap, { turn(0); back() }) {
+            Glyph(Icons.Rounded.Replay10, tr(R.string.back_10), 34.dp, onSide, Modifier.graphicsLayer { rotationZ = -50f * turns[0].value })
         }
-        Key(1, scheme.primary, true, if (playing) "Pausieren" else "Abspielen", if (playing) Buzz.Pause else Buzz.Play, toggle) {
-            Crossfade(playing, animationSpec = tween(130), label = "Symbol") { on ->
-                Glyph(if (on) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (on) "Pausieren" else "Abspielen", 46.dp, scheme.onPrimary)
-            }
-            if (buffering) BufferingRing(scheme.onPrimary)
+        Key(1, scheme.primary, true, if (playing) tr(R.string.pause) else tr(R.string.play), if (playing) Buzz.Pause else Buzz.Play, toggle) {
+            PlayPause(playing, if (playing) tr(R.string.pause) else tr(R.string.play), Modifier.size(46.dp), scheme.onPrimary)
+            Loading(buffering, scheme.onPrimary)
         }
-        Key(2, side, canSkip, "30 Sekunden vor", Buzz.Tap, { turn(1); forward() }) {
-            Glyph(Icons.Rounded.Forward30, "30 Sekunden vor", 34.dp, onSide, Modifier.graphicsLayer { rotationZ = 50f * turns[1].value })
+        Key(2, side, canSkip, tr(R.string.forward_30), Buzz.Tap, { turn(1); forward() }) {
+            Glyph(Icons.Rounded.Forward30, tr(R.string.forward_30), 34.dp, onSide, Modifier.graphicsLayer { rotationZ = 50f * turns[1].value })
         }
     }, Modifier.fillMaxWidth().padding(top = if (low) 2.dp else 8.dp, bottom = if (low) 0.dp else 6.dp)) { keys, constraints ->
         val gap = 8.dp.roundToPx()
@@ -243,6 +241,10 @@ private fun GlassPress.pair() = floatArrayOf(grown, shoved)
 @Composable
 private fun Glyph(icon: ImageVector, label: String, side: Dp, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) =
     Icon(icon, label, modifier.size(side), tint = color)
+
+@Composable
+private fun Loading(on: Boolean, color: androidx.compose.ui.graphics.Color) =
+    Box(Modifier.pop(on)) { if (on) BufferingRing(color) else Spacer(Modifier.size(64.dp)) }
 
 @Composable
 private fun BufferingRing(color: androidx.compose.ui.graphics.Color) {

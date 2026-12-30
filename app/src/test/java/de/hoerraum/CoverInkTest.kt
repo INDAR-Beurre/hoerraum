@@ -56,6 +56,13 @@ class CoverInkTest {
         }
     }
 
+    @Test fun `the dots of a cover come back as they were`() {
+        val cover = IntArray(WashSide * WashSide) { (255 shl 24) or (it shl 16) or ((255 - it) shl 8) or (it * 7 and 255) }
+        assertArrayEquals(cover, dots(dots(cover)))
+        assertNull(dots("kein Bild"))
+        assertNull(dots(""))
+    }
+
     @Test fun `own colours are read, anything else is not`() {
         assertEquals(Color(0xFF12AB9F), accentColor("#12AB9F"))
         assertNull(accentColor("#12AB9"))

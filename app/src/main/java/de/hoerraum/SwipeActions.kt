@@ -1,11 +1,13 @@
 package de.hoerraum
 
-enum class SwipeAction(val id: String, val label: String) {
-    MarkHeard("heard", "Als gehört"),
-    MarkUnheard("unheard", "Als ungehört"),
-    ToggleSave("save", "Merkliste"),
-    ToggleQueue("queue", "Warteschlange"),
-    None("none", "Keine Aktion")
+import androidx.annotation.StringRes
+
+enum class SwipeAction(val id: String, @param:StringRes val label: Int) {
+    MarkHeard("heard", R.string.swipe_heard),
+    MarkUnheard("unheard", R.string.swipe_unheard),
+    ToggleSave("save", R.string.swipe_save),
+    ToggleQueue("queue", R.string.queue),
+    None("none", R.string.swipe_none)
 }
 
 internal val defaultSwipeStart = SwipeAction.MarkHeard

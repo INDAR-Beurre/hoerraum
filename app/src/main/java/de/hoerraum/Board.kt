@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -38,13 +39,11 @@ import de.hoerraum.glass.*
 import de.hoerraum.ui.*
 import java.time.LocalDate
 import java.time.format.TextStyle
-import java.util.Locale
-import kotlinx.coroutines.flow.first
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-internal val shelves = listOf("Gemerkt", "Downloads", "Verlauf", "Zeitmarken", "Abos", "Eigene Audios")
+internal val shelves = listOf(R.string.saved, R.string.downloads, R.string.history, R.string.marks, R.string.subscriptions, R.string.own_recordings)
 
 /** How far a tile is stirred: up while a finger is on it, and once by itself when the page comes into view. */
 @Composable
@@ -69,7 +68,7 @@ private fun Tile(title: String, detail: String, modifier: Modifier, order: Int, 
     wide: Boolean = false, artHeight: Dp = 96.dp, art: @Composable BoxScope.(() -> Float) -> Unit) {
     val source = remember { MutableInteractionSource() }
     val stir = rememberStir(source, order * 45)
-    val shape = SmoothShape(28.dp)
+    val shape = RoundedCornerShape(16.dp)
     val body = modifier.graphicsLayer { val s = 1f - .022f * stir().coerceIn(-1f, 1f); scaleX = s; scaleY = s }
         .clip(shape).background(ink.primaryContainer).glassEdge(shape)
         .clickable(source, null, role = Role.Button, onClick = Haptics.with(action = onClick))
@@ -81,20 +80,18 @@ private fun Tile(title: String, detail: String, modifier: Modifier, order: Int, 
         }
     }
     if (wide) Row(body.fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = artHeight)) {
-        words(Modifier.weight(1f).align(Alignment.Bottom).padding(start = 18.dp, end = 8.dp, top = 16.dp, bottom = 16.dp))
-        Box(Modifier.weight(1.45f).fillMaxHeight().clearAndSetSemantics { }) { art(stir) }
+        words(Modifier.weight(1f).align(Alignment.Bottom).padding(start = 18.dp, end = 4.dp, top = 16.dp, bottom = 16.dp))
+        Box(Modifier.weight(1.35f).fillMaxHeight().clearAndSetSemantics { }) { art(stir) }
     } else Column(body) {
         Box(Modifier.fillMaxWidth().height(artHeight).clearAndSetSemantics { }) { art(stir) }
         words(Modifier.fillMaxWidth().padding(start = 18.dp, end = 12.dp, top = 6.dp, bottom = 16.dp))
     }
 }
 
-private fun count(number: Int, one: String, many: String) = if (number == 1) "Eine $one" else "$number $many"
-
 internal fun sizeLabel(bytes: Long): String = when {
     bytes < 1_000_000L -> "< 1 MB"
     bytes < 1_000_000_000L -> "${(bytes + 500_000L) / 1_000_000L} MB"
-    else -> String.format(Locale.GERMAN, "%.1f GB", bytes / 1e9)
+    else -> String.format(Words.locale, "%.1f GB", bytes / 1e9)
 }
 
 @Composable
@@ -102,9 +99,9 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues) {
     val selectFile = rememberFileImport(lib, nav)
     val addFeed = rememberFeedImport(lib, nav)
     val gap = 12.dp
-    GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings })) {
+    GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, tr(R.string.settings)) { nav.panel = Panel.Settings })) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
-            item { TitleRow("Mediathek", nav) }
+            item { TitleRow(tr(R.string.tab_library), nav) }
             item(key = "abos") { Shows(lib, nav, Modifier.gutter().padding(bottom = gap)) }
             item(key = "saved") {
                 Row(Modifier.gutter().padding(bottom = gap).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -119,12 +116,12 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues) {
             item(key = "marks") {
                 Row(Modifier.gutter().padding(bottom = gap).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     ShadeTheme(Shade.Honey) {
-                        Tile("Zeitmarken", if (lib.marks.isEmpty()) "Noch keine" else count(lib.marks.size, "Stelle", "Stellen"),
+                        Tile(tr(R.string.marks), if (lib.marks.isEmpty()) tr(R.string.none_yet) else trCount(R.plurals.marks_count, lib.marks.size),
                             Modifier.weight(1f).fillMaxHeight(), 4, { nav.shelf = 3 }, artHeight = 84.dp) { FlagArt(lib.marks.isNotEmpty(), it) }
                     }
                     val own = lib.episodes.count { it.local }
                     ShadeTheme(Shade.Clay) {
-                        Tile("Eigene Audios", if (own == 0) "Noch keine" else count(own, "Aufnahme", "Aufnahmen"),
+                        Tile(tr(R.string.own_recordings), if (own == 0) tr(R.string.none_yet) else trCount(R.plurals.recordings_count, own),
                             Modifier.weight(1f).fillMaxHeight(), 5, { nav.shelf = 5 }, artHeight = 84.dp) { TapeArt(it) }
                     }
                 }
@@ -132,8 +129,8 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues) {
             item(key = "add") {
                 FlowRow(Modifier.gutter().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    AddButton("RSS-Feed", addFeed)
-                    AddButton("Audiodatei", selectFile)
+                    AddButton(tr(R.string.rss_feed), addFeed)
+                    AddButton(tr(R.string.audio_file), selectFile)
                 }
             }
         }
@@ -153,8 +150,8 @@ private fun Shows(lib: Library, nav: Pages, modifier: Modifier) {
     // Without a subscription the covers waiting to be picked are shown instead.
     val covers = followed.ifEmpty { lib.shows }.take(5)
     CoverTheme(followed.firstOrNull()?.art.orEmpty(), followed.firstOrNull()?.name.orEmpty()) {
-        Tile(if (followed.isEmpty()) "Sendungen entdecken" else "Abos",
-            if (followed.isEmpty()) "Noch keine Abos" else count(followed.size, "Sendung", "Sendungen"),
+        Tile(if (followed.isEmpty()) tr(R.string.discover_shows) else tr(R.string.subscriptions),
+            if (followed.isEmpty()) tr(R.string.no_subscriptions) else trCount(R.plurals.shows_count, followed.size),
             modifier, 0, { if (followed.isEmpty()) nav.show = "*" else nav.shelf = 4 }, wide = true, artHeight = 148.dp) { FanArt(covers, it) }
     }
 }
@@ -164,15 +161,15 @@ private fun Shows(lib: Library, nav: Pages, modifier: Modifier) {
 private fun BoxScope.FanArt(shows: List<Show>, stir: () -> Float) {
     val middle = (shows.size - 1) / 2f
     shows.forEachIndexed { index, show ->
-        Box(Modifier.align(Alignment.Center).offset(y = 14.dp).size(92.dp).graphicsLayer {
+        Box(Modifier.align(Alignment.Center).offset(y = 14.dp).size(84.dp).graphicsLayer {
             val at = index - middle
             val open = 1f + .22f * stir()
             transformOrigin = TransformOrigin(.5f, 1.5f)
-            rotationZ = at * 9.5f * open
-            translationX = at * 17.dp.toPx() * open
+            rotationZ = at * 7.5f * open
+            translationX = at * 10.dp.toPx() * open - 2.dp.toPx()
             shadowElevation = 5.dp.toPx()
-            shape = SmoothShape(17.dp)
-        }) { Artwork(show.art, show.name, 92, 17) }
+            shape = RoundedCornerShape(10.dp)
+        }) { Artwork(show.art, show.name, 84, 10) }
     }
 }
 
@@ -184,10 +181,10 @@ private fun Saved(lib: Library, nav: Pages, modifier: Modifier) {
     val art = episode?.artwork(lib) ?: link?.art.orEmpty()
     val show = episode?.show ?: link?.show.orEmpty()
     CoverTheme(art, show) {
-        Tile("Gemerkt", if (number == 0) "Für später" else count(number, "Folge", "Folgen"), modifier, 1, { nav.shelf = 0 },
+        Tile(tr(R.string.saved), if (number == 0) tr(R.string.for_later) else trCount(R.plurals.episodes_count, number), modifier, 1, { nav.shelf = 0 },
             artHeight = 168.dp) { stir ->
             if (number > 0) Box(Modifier.align(Alignment.Center).offset(y = 8.dp).graphicsLayer { rotationZ = -5f - 3f * stir() }) {
-                Artwork(art, show, 108, 20)
+                Artwork(art, show, 108, 12)
             }
             RibbonArt(number == 0, stir)
         }
@@ -220,9 +217,9 @@ private fun Offline(lib: Library, nav: Pages, modifier: Modifier) {
     val active = lib.downloadProgress.isNotEmpty()
     val number = lib.offline.size
     ShadeTheme(Shade.Lagoon) {
-        Tile("Downloads", when {
-            active -> count(lib.downloadProgress.size, "Folge lädt", "Folgen laden")
-            number == 0 -> "Ohne Netz hören"
+        Tile(tr(R.string.downloads), when {
+            active -> trCount(R.plurals.episodes_loading, lib.downloadProgress.size)
+            number == 0 -> tr(R.string.listen_offline)
             else -> "$number · " + sizeLabel(bytes)
         }, modifier, 2, { nav.shelf = 1 }, artHeight = 62.dp) { stir ->
             TankArt({
@@ -241,7 +238,7 @@ internal fun BoxScope.TankArt(level: () -> Float, stir: () -> Float) {
     val target by remember { derivedStateOf { level() } }
     val height = animateFloatAsState(target, spring(dampingRatio = .7f, stiffness = 90f), label = "Füllstand")
     val path = remember { Path() }
-    Canvas(Modifier.matchParentSize().padding(start = 18.dp, end = 18.dp, top = 16.dp).clip(SmoothShape(15.dp))
+    Canvas(Modifier.matchParentSize().padding(start = 18.dp, end = 18.dp, top = 16.dp).clip(RoundedCornerShape(8.dp))
         .background(ink.primary.copy(alpha = .13f))) {
         val swell = 3.dp.toPx() + 5.dp.toPx() * stir().coerceIn(-1.4f, 1.4f)
         wave(path, height.value, swell, 1.1f, back)
@@ -266,17 +263,17 @@ private fun DrawScope.wave(path: Path, level: Float, swell: Float, shift: Float,
 private fun Next(lib: Library, nav: Pages, modifier: Modifier) {
     val queued = lib.byId(lib.queue)
     val time = queued.sumOf { it.duration }
-    Tile("Warteschlange", if (queued.isEmpty()) "Nichts geplant" else lengthLabel(time).ifEmpty { count(queued.size, "Folge", "Folgen") }, modifier, 3, { nav.panel = Panel.Queue }, artHeight = 62.dp) { stir ->
+    Tile(tr(R.string.queue), if (queued.isEmpty()) tr(R.string.nothing_queued) else lengthLabel(time).ifEmpty { trCount(R.plurals.episodes_count, queued.size) }, modifier, 3, { nav.panel = Panel.Queue }, artHeight = 62.dp) { stir ->
         Row(Modifier.align(Alignment.BottomStart).padding(start = 18.dp)) {
             if (queued.isEmpty()) repeat(3) { index ->
                 val line = ink.primary.copy(alpha = .5f - .13f * index)
                 Canvas(Modifier.size(44.dp).graphicsLayer { translationX = -index * 14.dp.toPx() * (1f - .5f * stir()) }) {
-                    drawRoundRect(line, cornerRadius = CornerRadius(13.dp.toPx()), style = Stroke(1.8.dp.toPx()),
+                    drawRoundRect(line, cornerRadius = CornerRadius(8.dp.toPx()), style = Stroke(1.8.dp.toPx()),
                         topLeft = Offset(1.dp.toPx(), 1.dp.toPx()), size = Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()))
                 }
             } else queued.take(3).forEachIndexed { index, ep ->
                 Box(Modifier.graphicsLayer { translationX = -index * 14.dp.toPx() * (1f - .5f * stir()) }) {
-                    Artwork(ep.artwork(lib), ep.show, 44, 13)
+                    Artwork(ep.artwork(lib), ep.show, 44, 8)
                 }
             }
         }
@@ -287,10 +284,10 @@ private fun Next(lib: Library, nav: Pages, modifier: Modifier) {
 private fun Week(lib: Library, nav: Pages, modifier: Modifier) {
     val days = rememberWeek()
     val total = days.sum()
-    Tile("Verlauf", when {
-        total >= 60_000 -> lengthLabel(total) + "\nin 7 Tagen"
-        lib.history.isNotEmpty() -> count(lib.history.size, "Folge", "Folgen")
-        else -> "Noch nichts gehört"
+    Tile(tr(R.string.history), when {
+        total >= 60_000 -> lengthLabel(total) + "\n" + tr(R.string.in_7_days)
+        lib.history.isNotEmpty() -> trCount(R.plurals.episodes_count, lib.history.size)
+        else -> tr(R.string.nothing_heard)
     }, modifier, 3, { nav.shelf = 2 }, wide = true, artHeight = 118.dp) { stir ->
         WeekBars(days, Modifier.matchParentSize().padding(end = 18.dp, top = 16.dp, bottom = 12.dp), stir)
     }
@@ -323,7 +320,7 @@ internal fun WeekBars(days: List<Long>, modifier: Modifier, stir: () -> Float = 
                     drawLine(if (last) strong else soft, Offset(center.x, center.y - (height - width) / 2f),
                         Offset(center.x, center.y + (height - width) / 2f + .01f), width, StrokeCap.Round)
                 }
-                Text(today.minusDays(6L - index).dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.GERMAN).take(2),
+                Text(today.minusDays(6L - index).dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, Words.locale).take(2),
                     Modifier.padding(top = 4.dp), style = type.labelSmall, textAlign = TextAlign.Center, maxLines = 1,
                     color = ink.onPrimaryContainer.copy(alpha = if (last) 1f else .7f))
             }
@@ -391,7 +388,7 @@ internal fun EmptyShelf(mode: Int, title: String, detail: String, action: String
     val stir = rememberStir(source, 120)
     ShadeTheme(when (mode) { 1 -> Shade.Lagoon; 3 -> Shade.Honey; 5 -> Shade.Clay; else -> null }) {
         Column(Modifier.fillMaxWidth().gutter().padding(top = 28.dp, bottom = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            val shape = SmoothShape(40.dp)
+            val shape = RoundedCornerShape(20.dp)
             Box(Modifier.size(168.dp).graphicsLayer { val s = 1f - .03f * stir().coerceIn(-1f, 1f); scaleX = s; scaleY = s }
                 .clip(shape).background(ink.primaryContainer).glassEdge(shape)
                 .clickable(source, null) { Haptics.play(Buzz.Tap) }.clearAndSetSemantics { }) {

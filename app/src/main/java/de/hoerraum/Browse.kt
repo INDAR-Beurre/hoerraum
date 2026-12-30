@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -79,44 +78,43 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = pad) {
         item {
-            SearchField(query, "Folgen oder Sendungen") { query = it; list.requestScrollToItem(0) }
-            Options(listOf("Alle", "Transkript", "≤ 15 Min.", "Offline"), mode) { mode = it; list.requestScrollToItem(0) }
+            SearchField(query, tr(R.string.search_hint)) { query = it; list.requestScrollToItem(0) }
+            Options(listOf(tr(R.string.filter_all), tr(R.string.filter_transcript), tr(R.string.filter_short), tr(R.string.filter_offline)), mode) { mode = it; list.requestScrollToItem(0) }
         }
         if (browsing) {
             itemsIndexed(rows, key = { _, row -> row.first().name }) { index, row ->
                 CoverRow(row, if (row.size == 3 && index % 2 == 0) index / 2 % 2 else -1, columns,
                     arriving.gutter().fillMaxWidth().padding(top = 10.dp)) { show, side ->
-                    Box(Modifier.clip(SmoothShape(18.dp)).clickable { Haptics.play(Buzz.Tap); nav.show = show.name }) {
-                        Artwork(show.art, show.name, side, 18, Modifier.fillMaxSize())
-                        if (show.name in lib.following) {
-                            Icon(Icons.Rounded.Check, "Abonniert", Modifier.align(Alignment.BottomEnd)
-                                .padding(8.dp).background(ink.surface, androidx.compose.foundation.shape.CircleShape)
-                                .padding(4.dp).size(16.dp), tint = ink.primary)
-                        }
+                    Box(Modifier.clip(RoundedCornerShape(12.dp)).clickable { Haptics.play(Buzz.Tap); nav.show = show.name }) {
+                        Artwork(show.art, show.name, side, 12, Modifier.fillMaxSize())
+                        val follows = show.name in lib.following
+                        Icon(Icons.Rounded.Check, if (follows) tr(R.string.subscribed) else null, Modifier.align(Alignment.BottomEnd)
+                            .padding(8.dp).pop(follows).background(ink.surface, androidx.compose.foundation.shape.CircleShape)
+                            .padding(4.dp).size(16.dp), tint = ink.primary)
                     }
                 }
             }
         } else {
             if (mode == 0 && shows.isNotEmpty()) {
-                item { Section("Sendungen") }
-                items(shows) {
-                    ShowRow(it, if (it.name in lib.following) "Abonniert" else "") { nav.show = it.name }
+                item(key = "shows") { MovingRow { Section(tr(R.string.shows)) } }
+                items(shows, key = { "show " + it.name }) {
+                    MovingRow { Box(arriving) { ShowRow(it, if (it.name in lib.following) tr(R.string.subscribed) else "") { nav.show = it.name } } }
                 }
             }
             if (plus.isNotEmpty()) {
-                item { Section("FAZ+") }
+                item(key = "plus") { MovingRow { Section("FAZ+") } }
                 items(plus, key = { it.page }) { MovingRow { Box(arriving) { PublisherEpisodeRow(lib, nav, it) } } }
             }
             val found = results
             if (!found.isNullOrEmpty()) {
-                item { Section("Folgen") }
+                item(key = "episodes") { MovingRow { Section(tr(R.string.episodes)) } }
                 items(found, key = { it.id }) { MovingRow { Box(arriving) { EpisodeRow(lib, nav, it) } } }
             } else if (plus.isEmpty() && lib.syncing) {
-                item { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 20.dp)) }
-            } else if (plus.isEmpty() && found != null) item {
-                Note(Icons.Rounded.SearchOff, "Keine passenden Folgen",
-                    action = "Zurücksetzen") { mode = 0; query = "" }
-            }
+                item(key = "loading") { MovingRow { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 20.dp)) } }
+            } else if (plus.isEmpty() && found != null) item(key = "none") { MovingRow {
+                Note(Icons.Rounded.SearchOff, tr(R.string.no_matching_episodes),
+                    action = tr(R.string.reset)) { mode = 0; query = "" }
+            } }
         }
     }
 }
@@ -128,12 +126,12 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
     val catalog = lib.publisherEpisodes
     val connected = lib.access == Access.Plus
     val account = {
-        lib.access = Access.Unknown
+        if (!connected) lib.access = Access.Unknown
         nav.openFaz(FAZ_ACCOUNT)
     }
-    GlassChrome(listOf(ToolbarAction(Icons.Rounded.Podcasts, "Podcast-Übersicht") { nav.openFaz(FAZ_PODCASTS) },
+    GlassChrome(listOf(ToolbarAction(Icons.Rounded.Podcasts, tr(R.string.podcast_overview)) { nav.openFaz(FAZ_PODCASTS) },
         ToolbarAction(if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.AccountCircle,
-            if (connected) "FAZ+ verbunden" else "FAZ+ anmelden", onClick = account))) {
+            if (connected) tr(R.string.plus_connected) else tr(R.string.plus_sign_in), onClick = account))) {
     androidx.compose.material3.pulltorefresh.PullToRefreshBox(lib.manualRefresh, lib::refresh) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item {
@@ -141,32 +139,32 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("FAZ+", Modifier.weight(1f), style = type.headlineMedium)
                     if (!LocalFloatingChrome.current) {
-                        Action(Icons.Rounded.Podcasts, "Podcast-Übersicht", ink.primary) { nav.openFaz(FAZ_PODCASTS) }
+                        Action(Icons.Rounded.Podcasts, tr(R.string.podcast_overview), ink.primary) { nav.openFaz(FAZ_PODCASTS) }
                         Action(if (connected) Icons.Rounded.CheckCircle else Icons.Rounded.AccountCircle,
-                            if (connected) "FAZ+ verbunden" else "FAZ+ anmelden", ink.primary, account)
+                            if (connected) tr(R.string.plus_connected) else tr(R.string.plus_sign_in), ink.primary, account)
                     }
                 }
-                if (lib.publisherLoading.isNotEmpty() && catalog.values.all { it.isEmpty() }) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
+                Reveal(lib.publisherLoading.isNotEmpty() && catalog.values.all { it.isEmpty() }) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(vertical = 8.dp))
                 }
             }
             if (lib.links.isNotEmpty()) {
-                item { Section("Gemerkt") }
-                items(lib.links, key = { it }) { url -> PublisherEpisodeRow(lib, nav, lib.linkEpisode(url), plus = false) }
+                item(key = "saved") { MovingRow { Section(tr(R.string.saved)) } }
+                items(lib.links, key = { it }) { url -> MovingRow { PublisherEpisodeRow(lib, nav, lib.linkEpisode(url), plus = false) } }
             }
             for (show in shows) {
                 val episodes = catalog[show.name].orEmpty()
                 if (episodes.isEmpty()) continue
-                item(key = show.name) { PlusCard(lib, nav, show, episodes) }
+                item(key = show.name) { MovingRow { PlusCard(lib, nav, show, episodes) } }
             }
             if (lib.publisherLoading.isEmpty() && catalog.values.all { it.isEmpty() }) {
-                item {
-                    Note(Icons.Rounded.Headphones, "Keine FAZ+ Folgen geladen", action = "Erneut laden") {
+                item(key = "none") { MovingRow {
+                    Note(Icons.Rounded.Headphones, tr(R.string.plus_none_loaded), action = tr(R.string.reload)) {
                         lib.refresh()
                     }
-                }
-                items(shows) { show ->
-                    ShowRow(show, "", Icons.Rounded.Headphones) { nav.openFaz(show.page) }
+                } }
+                items(shows, key = { "show " + it.name }) { show ->
+                    MovingRow { ShowRow(show, "", Icons.Rounded.Headphones) { nav.openFaz(show.page) } }
                 }
             }
         }
@@ -176,12 +174,12 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
 /** The newest FAZ+ episodes of one show, on a card in the colour of its cover. */
 @Composable
 private fun PlusCard(lib: Library, nav: Pages, show: Show, episodes: List<PublisherEpisode>) = CoverTheme(show.art, show.name) {
-    val shape = SmoothShape(28.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth().gutter().padding(bottom = 14.dp).clip(shape).background(ink.primaryContainer.copy(alpha = .62f)).glassEdge(shape)
         .padding(bottom = 8.dp)) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "Sendung öffnen") { Haptics.play(Buzz.Tap); nav.show = show.name }
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = tr(R.string.open_show)) { Haptics.play(Buzz.Tap); nav.show = show.name }
             .padding(start = 14.dp, end = 12.dp, top = 14.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Artwork(show.art, show.name, 52, 13)
+            Artwork(show.art, show.name, 52, 8)
             Text(show.name, Modifier.weight(1f).padding(horizontal = 14.dp), style = type.titleMedium, color = ink.onPrimaryContainer,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Icon(Icons.Rounded.ChevronRight, null, tint = ink.onPrimaryContainer.copy(alpha = .7f))
@@ -247,45 +245,45 @@ internal fun ShelfPage(lib: Library, nav: Pages, pad: PaddingValues, mode: Int) 
         5 -> lib.episodes.filter { it.local }
         else -> emptyList()
     }
-    Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }),
+    Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, tr(R.string.settings)) { nav.panel = Panel.Settings }),
         { nav.shelf = -1 }) { LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
-        item { TitleRow(shelves[mode], nav) { nav.shelf = -1 } }
-        if (mode == 5 && episodes.isNotEmpty()) item { OptionRow(Icons.Rounded.Add, "Audio importieren", ink.primary, selectFile) }
+        item { TitleRow(tr(shelves[mode]), nav) { nav.shelf = -1 } }
+        if (mode == 5 && episodes.isNotEmpty()) item(key = "import") { MovingRow { OptionRow(Icons.Rounded.Add, tr(R.string.import_audio), ink.primary, selectFile) } }
         when (mode) {
             3 -> {
                 val groups = lib.marks.groupBy { it.id }.mapNotNull { (id, marks) -> lib.find(id)?.let { it to marks.sortedBy(Mark::time) } }
-                if (groups.isEmpty()) item {
-                    EmptyShelf(3, "Noch keine Zeitmarken", "Die Flagge im Player merkt sich eine Stelle.")
-                }
+                if (groups.isEmpty()) item(key = "none") { MovingRow {
+                    EmptyShelf(3, tr(R.string.no_marks), tr(R.string.no_marks_text))
+                } }
                 items(groups, key = { it.first.id }) { (ep, marks) -> MovingRow { MarkCard(lib, nav, ep, marks) } }
             }
             4 -> {
                 val shows = lib.shows.filter { it.name in lib.following }.sortedBy { !it.custom }
-                if (shows.isEmpty()) item {
-                    EmptyShelf(4, "Noch keine Abos", "Neue Folgen deiner Sendungen stehen dann auf „Heute“.", "Sendungen entdecken") { nav.show = "*" }
-                }
-                items(shows.chunked(2), key = { it.first().name }) { row ->
+                if (shows.isEmpty()) item(key = "none") { MovingRow {
+                    EmptyShelf(4, tr(R.string.no_subscriptions), tr(R.string.no_subscriptions_text), tr(R.string.discover_shows)) { nav.show = "*" }
+                } }
+                items(shows.chunked(2), key = { it.first().name }) { row -> MovingRow {
                     Row(Modifier.gutter().padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         row.forEach { show -> ShowTile(lib, show, Modifier.weight(1f)) { nav.show = show.name } }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
-                }
-                item { Box(Modifier.gutter()) { AddButton("RSS-Feed", addFeed) } }
+                } }
+                item(key = "add") { MovingRow { Box(Modifier.gutter()) { AddButton(tr(R.string.rss_feed), addFeed) } } }
             }
             else -> {
-                if (mode == 2 && episodes.isNotEmpty()) item { WeekCard() }
-                if (mode == 1 && lib.offline.isNotEmpty()) item { StorageLine(lib) }
+                if (mode == 2 && episodes.isNotEmpty()) item(key = "week") { MovingRow { WeekCard() } }
+                if (mode == 1) item(key = "storage") { StorageLine(lib) }
                 if (mode == 0) {
-                    items(lib.links, key = { it }) { url -> PublisherEpisodeRow(lib, nav, lib.linkEpisode(url)) }
+                    items(lib.links, key = { it }) { url -> MovingRow { PublisherEpisodeRow(lib, nav, lib.linkEpisode(url)) } }
                 }
-                if (episodes.isEmpty() && (mode != 0 || lib.links.isEmpty())) item {
+                if (episodes.isEmpty() && (mode != 0 || lib.links.isEmpty())) item(key = "none") { MovingRow {
                     when (mode) {
-                        0 -> EmptyShelf(0, "Noch nichts gemerkt", "Das Lesezeichen legt eine Folge hierher.", "Folgen entdecken") { nav.goTo = 1 }
-                        1 -> EmptyShelf(1, "Noch keine Downloads", "Geladene Folgen spielen auch ohne Netz.", "Neue Folgen ansehen") { nav.goTo = 0 }
-                        2 -> EmptyShelf(2, "Noch nichts gehört", "Hier siehst du, was du wann gehört hast.", "Neue Folgen ansehen") { nav.goTo = 0 }
-                        5 -> EmptyShelf(5, "Noch keine Aufnahmen", "Spiele eigene Audiodateien in Hörraum ab.", "Audio auswählen", selectFile)
+                        0 -> EmptyShelf(0, tr(R.string.no_saved), tr(R.string.no_saved_text), tr(R.string.discover_episodes)) { nav.goTo = 1 }
+                        1 -> EmptyShelf(1, tr(R.string.no_downloads), tr(R.string.no_downloads_text), tr(R.string.see_new_episodes)) { nav.goTo = 0 }
+                        2 -> EmptyShelf(2, tr(R.string.nothing_heard), tr(R.string.no_history_text), tr(R.string.see_new_episodes)) { nav.goTo = 0 }
+                        5 -> EmptyShelf(5, tr(R.string.no_recordings), tr(R.string.no_recordings_text), tr(R.string.choose_audio), selectFile)
                     }
-                }
+                } }
                 items(episodes, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it) } }
             }
         }
@@ -295,8 +293,8 @@ internal fun ShelfPage(lib: Library, nav: Pages, pad: PaddingValues, mode: Int) 
 @Composable
 private fun ShowTile(lib: Library, show: Show, modifier: Modifier, click: () -> Unit) {
     val newest = remember(lib.episodes, show) { lib.episodes.filter { it.show == show.name }.maxOfOrNull { it.date } ?: 0L }
-    Column(modifier.clip(SmoothShape(22.dp)).clickable { Haptics.play(Buzz.Tap); click() }.padding(bottom = 4.dp)) {
-        Artwork(show.art, show.name, 260, 22, Modifier.fillMaxWidth().aspectRatio(1f))
+    Column(modifier.clip(RoundedCornerShape(14.dp)).clickable { Haptics.play(Buzz.Tap); click() }.padding(bottom = 4.dp)) {
+        Artwork(show.art, show.name, 260, 14, Modifier.fillMaxWidth().aspectRatio(1f))
         Text(show.name, Modifier.padding(start = 4.dp, top = 8.dp), style = type.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         val facts = fields(published(newest), if (show.custom) "RSS" else "")
         if (facts.isNotEmpty()) Text(facts, Modifier.padding(start = 4.dp, top = 1.dp), style = type.bodySmall, color = ink.onSurfaceVariant)
@@ -308,11 +306,11 @@ private fun ShowTile(lib: Library, show: Show, modifier: Modifier, click: () -> 
 private fun WeekCard() {
     val days = rememberWeek()
     if (days.sum() < 60_000) return
-    val shape = SmoothShape(28.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth().gutter().padding(bottom = 10.dp).clip(shape).background(ink.primaryContainer).glassEdge(shape)
         .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 14.dp)) {
         Text(lengthLabel(days.sum()), style = type.headlineSmall, color = ink.onPrimaryContainer)
-        Text("in den letzten 7 Tagen", style = type.bodySmall, color = ink.onPrimaryContainer.copy(alpha = .78f))
+        Text(tr(R.string.in_last_7_days), style = type.bodySmall, color = ink.onPrimaryContainer.copy(alpha = .78f))
         WeekBars(days, Modifier.fillMaxWidth().padding(top = 14.dp).height(112.dp))
     }
 }
@@ -321,22 +319,24 @@ private fun WeekCard() {
 private fun StorageLine(lib: Library) {
     val bytes by produceState(0L, lib.offline) { value = lib.offlineBytes() }
     val time = remember(lib.offline, lib.episodes) { lib.byId(lib.offline).sumOf { it.duration } }
-    if (bytes > 0) Text(fields(sizeLabel(bytes), if (time > 0) lengthLabel(time) + " ohne Netz" else ""),
-        Modifier.gutter().padding(bottom = 8.dp), style = type.bodyMedium, color = ink.onSurfaceVariant)
+    val line = fields(sizeLabel(bytes), if (time > 0) tr(R.string.offline_time, lengthLabel(time)) else "")
+    val last = remember { arrayOf(line) }
+    if (bytes > 0) last[0] = line
+    Reveal(bytes > 0) { SwapText(last[0], Modifier.gutter().padding(bottom = 8.dp), style = type.bodyMedium, color = ink.onSurfaceVariant) }
 }
 
 /** An episode with every place that was marked in it, on a line as long as the episode. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MarkCard(lib: Library, nav: Pages, ep: Episode, marks: List<Mark>) = CoverTheme(ep.artwork(lib), ep.show) {
-    val shape = SmoothShape(26.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth().gutter().padding(bottom = 12.dp).clip(shape).background(ink.primaryContainer.copy(alpha = .62f)).glassEdge(shape)
         .padding(14.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Artwork(ep.artwork(lib), ep.show, 52, 12)
+            Artwork(ep.artwork(lib), ep.show, 52, 8)
             Column(Modifier.weight(1f)) {
                 Text(ep.title, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, color = ink.onPrimaryContainer)
-                Text(ep.show, Modifier.padding(top = 2.dp), style = type.bodySmall, maxLines = 1, color = ink.onPrimaryContainer.copy(alpha = .78f))
+                Text(ep.origin, Modifier.padding(top = 2.dp), style = type.bodySmall, maxLines = 1, color = ink.onPrimaryContainer.copy(alpha = .78f))
             }
         }
         if (ep.duration > 0) {
@@ -356,27 +356,29 @@ private fun MarkCard(lib: Library, nav: Pages, ep: Episode, marks: List<Mark>) =
                 }
             }
         }
-        FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (mark in marks) Row(Modifier.padding(vertical = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.surface.copy(alpha = .72f)),
+        FlowRow(Modifier.padding(top = 8.dp)) {
+            for (mark in marks) key(mark) { Parting({ lib.removeMark(mark) }) { leave -> Row(Modifier.padding(end = 8.dp).padding(vertical = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.surface.copy(alpha = .72f)),
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(clock(mark.time), Modifier.clickable(onClickLabel = "Ab hier abspielen") { Haptics.play(Buzz.Play); nav.listen(lib, ep, mark.time) }
+                Text(clock(mark.time), Modifier.clickable(onClickLabel = tr(R.string.play_from_here)) { Haptics.play(Buzz.Play); nav.listen(lib, ep, mark.time) }
                     .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), color = ink.primary, style = type.titleSmall)
-                Box(Modifier.size(44.dp).clickable { Haptics.play(Buzz.Tap); lib.removeMark(mark) }, contentAlignment = Alignment.Center) {
-                    Icon(Icons.Rounded.Close, "Zeitmarke ${clock(mark.time)} entfernen", Modifier.size(17.dp), tint = ink.onSurfaceVariant)
+                Box(Modifier.size(44.dp).clickable { Haptics.play(Buzz.Tap)
+                    // The last one leaves together with its card.
+                    if (marks.size == 1) lib.removeMark(mark) else leave() }, contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.Close, tr(R.string.remove_mark_at, clock(mark.time)), Modifier.size(17.dp), tint = ink.onSurfaceVariant)
                 }
-            }
+            } } }
         }
     }
 }
 @Composable
-fun MarkRow(lib: Library, nav: Pages, mark: Mark) {
+fun MarkRow(lib: Library, nav: Pages, mark: Mark, remove: () -> Unit) {
     val ep = lib.find(mark.id) ?: return
     Row(Modifier.fillMaxWidth().clickable { Haptics.play(Buzz.Tap); nav.listen(lib, ep, mark.time) }.padding(start = Margin, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(clock(mark.time), color = ink.primary, style = type.titleSmall)
         Text(ep.title, Modifier.weight(1f).padding(horizontal = 12.dp), style = type.bodyMedium,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Action(Icons.Rounded.Close, "Zeitmarke entfernen") { lib.removeMark(mark) }
+        Action(Icons.Rounded.Close, tr(R.string.remove_mark), click = remove)
     }
 }
 
@@ -389,7 +391,7 @@ private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
     fun submit() {
         if (busy) return
         if (rssUrl(url).isEmpty()) {
-            error = "Bitte einen HTTPS-Feed-Link eingeben."
+            error = tr(R.string.rss_need_https)
             return
         }
         busy = true
@@ -400,27 +402,30 @@ private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (_: java.io.IOException) {
-                error = "Feed nicht erreichbar. Adresse und Verbindung prüfen."
+                error = tr(R.string.rss_failed)
             } catch (_: Exception) {
-                error = "Kein RSS-Podcast mit abspielbaren HTTPS-Folgen gefunden."
+                error = tr(R.string.rss_no_podcast)
             } finally {
                 busy = false
             }
         }
     }
-    GlassDialog(onDismissRequest = close, title = { Text("RSS-Feed hinzufügen") },
+    GlassDialog(onDismissRequest = close, title = { Text(tr(R.string.rss_add)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Öffentlicher oder persönlicher RSS-Link, etwa von Podigee.", style = type.bodyMedium)
+                Text(tr(R.string.rss_add_text), style = type.bodyMedium)
                 OutlinedTextField(value = url, onValueChange = { url = it.take(8192); error = null },
                     singleLine = true, enabled = !busy, isError = error != null,
-                    label = { Text("Feed-Adresse") }, placeholder = { Text("https://…") },
+                    label = { Text(tr(R.string.rss_address)) }, placeholder = { Text("https://…") },
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
-                if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-                error?.let { Text(it, color = ink.error, style = type.bodySmall) }
+                // Both have their room from the start: a window that changes its height jumps.
+                Box(Modifier.fillMaxWidth().heightIn(min = 36.dp)) {
+                    Box(Modifier.pop(busy)) { if (busy) LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    androidx.compose.animation.Crossfade(error.orEmpty(), label = "Fehler") { Text(it, color = ink.error, style = type.bodySmall) }
+                }
             }
         },
-        confirmButton = { QuietButton(enabled = url.isNotBlank() && !busy, onClick = ::submit) { Text("Abonnieren") } },
-        dismissButton = { QuietButton(onClick = close) { Text("Abbrechen") } })
+        confirmButton = { QuietButton(enabled = url.isNotBlank() && !busy, onClick = ::submit) { Text(tr(R.string.subscribe)) } },
+        dismissButton = { QuietButton(onClick = close) { Text(tr(R.string.cancel)) } })
 }

@@ -72,7 +72,7 @@ internal object News {
         if (fresh.isEmpty() || !wanted(context) || !allowed(context)) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL, "Neue Folgen", NotificationManager.IMPORTANCE_DEFAULT))
+            NotificationChannel(CHANNEL, tr(R.string.new_episodes), NotificationManager.IMPORTANCE_DEFAULT))
         for ((show, episodes) in fresh.groupBy { it.show }) {
             val open = Intent(context, MainActivity::class.java).setAction(ACTION).putExtra(SHOW, show)
                 // Extras alone don't tell two pending intents apart.

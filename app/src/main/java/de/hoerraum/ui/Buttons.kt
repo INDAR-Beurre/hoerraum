@@ -3,6 +3,7 @@
 
 package de.hoerraum.ui
 
+import androidx.compose.runtime.getValue
 import de.hoerraum.glass.liquidTug
 import de.hoerraum.glass.LocalGlassLook
 import de.hoerraum.glass.fillOf
@@ -22,7 +23,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -79,13 +79,15 @@ fun SoftButton(
         SoftButtonStyle.Outline -> Color.Transparent to scheme.onSurface
     }
     val rim = rimOf(style)
+    val body = fading(container, style)
+    val words = fading(ink, style)
     Still { Button(
         onClick = Haptics.with(action = onClick),
         shapes = ButtonDefaults.shapes(),
         modifier = modifier
             .liquidTug(maxX = 10.dp, maxY = 8.dp, grab = true).heightIn(min = 44.dp),
         enabled = enabled,
-        colors = ButtonDefaults.buttonColors(containerColor = container, contentColor = ink),
+        colors = ButtonDefaults.buttonColors(containerColor = body, contentColor = words),
         border = rim,
         interactionSource = interactionSource
     ) {
@@ -111,12 +113,14 @@ fun SoftIconButton(
         SoftButtonStyle.Outline -> Color.Transparent to scheme.onSurface
     }
     val rim = rimOf(style)
+    val body = fading(container, style)
+    val sign = fading(ink, style)
     Still { OutlinedIconButton(
         onClick = Haptics.with(action = onClick),
         shapes = IconButtonDefaults.shapes(),
         modifier = modifier
             .liquidTug(maxX = 8.dp, maxY = 8.dp, grab = true).size(size),
-        colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = container, contentColor = ink),
+        colors = IconButtonDefaults.outlinedIconButtonColors(containerColor = body, contentColor = sign),
         border = rim
-    ) { Icon(icon, description, Modifier.size(22.dp)) } }
+    ) { SwapIcon(icon, description, Modifier.size(22.dp)) } }
 }

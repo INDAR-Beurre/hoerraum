@@ -1,5 +1,15 @@
 package de.hoerraum
 
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -17,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import de.hoerraum.glass.*
 import de.hoerraum.ui.*
@@ -45,8 +54,8 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
     val latest = remember(remaining, lead) { remaining.filterNot { it.id == lead?.id } }
     val shows = remember(lib.shows, lib.following) { lib.shows.sortedBy { it.name !in lib.following } }
     val actions = listOf(
-        ToolbarAction(Icons.AutoMirrored.Rounded.QueueMusic, "Warteschlange") { nav.panel = Panel.Queue },
-        ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings })
+        ToolbarAction(Icons.AutoMirrored.Rounded.QueueMusic, tr(R.string.queue)) { nav.panel = Panel.Queue },
+        ToolbarAction(Icons.Rounded.Tune, tr(R.string.settings)) { nav.panel = Panel.Settings })
     GlassChrome(actions) { PullToRefreshBox(isRefreshing = lib.manualRefresh, onRefresh = lib::refresh) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item(key = "title", contentType = "title") {
@@ -61,35 +70,42 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                 }
             }
             item(key = "lead", contentType = "lead") {
-                androidx.compose.animation.Crossfade(lead, label = "Weiterhören") { ContinueRow(lib, nav, it) }
+                AnimatedContent(lead, transitionSpec = {
+                    // Another episode takes its place. The card finds its new height, and what is below goes along.
+                    if (initialState == null || targetState == null) fadeIn(tween(220)).togetherWith(fadeOut(tween(120))).using(null)
+                    else (fadeIn(tween(240, 70)) + scaleIn(spring(.8f, 380f), .94f)).togetherWith(fadeOut(tween(130)) + scaleOut(tween(180), .97f))
+                        .using(SizeTransform(clip = false) { _, _ -> spring(1f, 420f) })
+                }, contentKey = { it?.id }, label = "Weiterhören") { ContinueRow(lib, nav, it) }
             }
             item(key = "shows", contentType = "shows") {
-                Section("Sendungen", "Alle") { nav.show = "*" }
+                Section(tr(R.string.shows), tr(R.string.all_shows)) { nav.show = "*" }
                 LazyRow(contentPadding = PaddingValues(horizontal = Margin, vertical = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(shows, key = { it.name }) { show ->
-                        Artwork(show.art, show.name, 92, 18,
-                            Modifier.clip(SmoothShape(18.dp)).clickable { Haptics.play(Buzz.Tap); nav.show = show.name })
+                        Artwork(show.art, show.name, 92, 12,
+                            Modifier.clip(RoundedCornerShape(12.dp)).clickable { Haptics.play(Buzz.Tap); nav.show = show.name })
                     }
                 }
             }
             item(key = "new", contentType = "new") {
                 if (lib.todayDownloads && remaining.isNotEmpty()) {
                     ShowDownloads(lib, remaining, today = true)
-                } else Section("Neue Folgen")
+                } else Section(tr(R.string.new_episodes))
+                Reveal(remaining.isEmpty() && lib.syncing) { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(vertical = 8.dp)) }
                 if (remaining.isEmpty()) {
-                    if (lib.syncing) LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
-                    else if (hiddenHeard > 0) Note(Icons.Rounded.CheckCircle, "Alle Folgen gehört",
-                        action = "Gehörte zeigen", click = lib::toggleHideHeard)
-                    else Note(Icons.Rounded.CloudOff, "Keine Folgen verfügbar", action = "Erneut laden", click = lib::refresh)
-                } else if (!lib.syncing && lib.errors.isNotEmpty()) {
-                    QuietButton(onClick = lib::refresh, modifier = Modifier.gutter()) { Text("Fehlende Sendungen laden") }
+                    if (lib.syncing) Unit
+                    else if (hiddenHeard > 0) Note(Icons.Rounded.CheckCircle, tr(R.string.all_heard),
+                        action = tr(R.string.show_heard), click = lib::toggleHideHeard)
+                    else Note(Icons.Rounded.CloudOff, tr(R.string.no_episodes), action = tr(R.string.reload), click = lib::refresh)
+                }
+                Reveal(remaining.isNotEmpty() && !lib.syncing && lib.errors.isNotEmpty()) {
+                    QuietButton(onClick = lib::refresh, modifier = Modifier.gutter()) { Text(tr(R.string.load_missing_shows)) }
                 }
             }
             items(latest, key = { it.id }, contentType = { "episode" }) { MovingRow { EpisodeRow(lib, nav, it) } }
-            if (remaining.isEmpty() && !lib.syncing) item {
-                QuietButton(onClick = { nav.goTo = 3 }, modifier = Modifier.gutter()) { Text("Zur Mediathek") }
-            }
+            if (remaining.isEmpty() && !lib.syncing) item(key = "shelf") { MovingRow {
+                QuietButton(onClick = { nav.goTo = 3 }, modifier = Modifier.gutter()) { Text(tr(R.string.to_library)) }
+            } }
         }
     } }
 }
@@ -106,14 +122,14 @@ private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
         fun position() = if (ep.id == lib.currentId) lib.position else lib.progress(ep.id)
         val started by remember(ep) { derivedStateOf { position() > 0 && ep.duration > 0 } }
         val left by remember(ep) { derivedStateOf { lengthLabel(ep.duration - position()) } }
-        val shape = SmoothShape(30.dp)
+        val shape = RoundedCornerShape(16.dp)
         Column(Modifier.fillMaxWidth().gutter().padding(top = 6.dp, bottom = 8.dp)
             .clip(shape).background(ink.primaryContainer).glassEdge(shape)
             .clickable { Haptics.play(Buzz.Tap); nav.listen(lib, ep) }.padding(14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Box(Modifier.graphicsLayer { scaleX = viewed.value; scaleY = scaleX }) { Artwork(art, ep.show, 112, 22) }
+                Box(Modifier.graphicsLayer { scaleX = viewed.value; scaleY = scaleX }) { Artwork(art, ep.show, 112, 10) }
                 Column(Modifier.weight(1f)) {
-                    Text(if (started) "Weiterhören" else "Neueste Folge", color = ink.onPrimaryContainer.copy(alpha = .78f),
+                    Text(if (started) tr(R.string.continue_listening) else tr(R.string.newest_episode), color = ink.onPrimaryContainer.copy(alpha = .78f),
                         style = type.labelMedium)
                     Text(ep.title, Modifier.padding(top = 3.dp), style = type.titleMedium, maxLines = 4,
                         overflow = TextOverflow.Ellipsis, color = ink.onPrimaryContainer)
@@ -121,9 +137,9 @@ private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
             }
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 SoftButton(onClick = { if (playing) lib.pause() else nav.listen(lib, ep) }) {
-                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (playing) "Pausieren" else "Abspielen", Modifier.size(22.dp))
+                    PlayPause(playing, if (playing) tr(R.string.pause) else tr(R.string.play), Modifier.size(22.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(if (started) "Noch $left" else lengthLabel(ep.duration).ifEmpty { "Abspielen" }, maxLines = 1)
+                    Text(if (started) tr(R.string.time_left, left) else lengthLabel(ep.duration).ifEmpty { tr(R.string.play) }, maxLines = 1)
                 }
                 Box(Modifier.weight(1f).padding(horizontal = 14.dp)) {
                     if (started) LinearProgressIndicator(progress = { (position().toFloat() / ep.duration).coerceIn(0f, 1f) },
@@ -134,8 +150,8 @@ private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
                     Haptics.play(if (saved) Buzz.Off else Buzz.On)
                     lib.save(ep)
                 }) {
-                    Icon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                        if (saved) "Von Merkliste entfernen" else "Folge merken",
+                    SwapIcon(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
+                        if (saved) tr(R.string.unsave_episode) else tr(R.string.save_episode),
                         Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX }, tint = ink.onPrimaryContainer)
                 }
             }
@@ -149,7 +165,7 @@ private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
 private fun ShowHead(lib: Library, nav: Pages, show: Show, newest: Episode?, leave: () -> Unit) {
     val follows = show.name in lib.following
     Column(Modifier.fillMaxWidth().gutter().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Box(Modifier.shadow(18.dp, SmoothShape(34.dp), clip = false)) { Artwork(show.art, show.name, 188, 34) }
+        Box(Modifier.shadow(18.dp, RoundedCornerShape(16.dp), clip = false)) { Artwork(show.art, show.name, 188, 16) }
         // Long German names are divided where a dictionary would.
         Text(show.name, Modifier.padding(top = 18.dp), style = type.headlineMedium.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
             localeList = androidx.compose.ui.text.intl.LocaleList("de")), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -158,16 +174,16 @@ private fun ShowHead(lib: Library, nav: Pages, show: Show, newest: Episode?, lea
                 val playing = newest.id == lib.currentId && lib.playing
                 SoftButton(onClick = { if (playing) lib.pause() else nav.listen(lib, newest) },
                     style = if (follows) SoftButtonStyle.Primary else SoftButtonStyle.Tonal) {
-                    Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, null, Modifier.size(21.dp))
+                    PlayPause(playing, null, Modifier.size(21.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text(if (playing) "Pausieren" else "Neueste")
+                    SwapText(if (playing) tr(R.string.pause) else tr(R.string.newest))
                 }
             }
             SoftButton(onClick = { if (show.custom && follows) leave() else lib.follow(show) },
                 style = if (follows) SoftButtonStyle.Tonal else SoftButtonStyle.Primary) {
-                Icon(if (follows) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(19.dp))
+                SwapIcon(if (follows) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(19.dp))
                 Spacer(Modifier.width(5.dp))
-                Text(if (follows) "Abonniert" else "Abonnieren")
+                SwapText(if (follows) tr(R.string.subscribed) else tr(R.string.subscribe))
             }
         }
     }
@@ -180,33 +196,33 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
     val exclusive = remember(name, lib.publisherEpisodes) { lib.publisherEpisodes[name].orEmpty() }
     var removing by remember(name) { mutableStateOf(false) }
     if (show != null && removing) GlassDialog(onDismissRequest = { removing = false },
-        title = { Text("RSS-Abo beenden?") },
-        text = { Text("„${show.name}“ wird nicht mehr aktualisiert. Gemerkte und geladene Folgen bleiben erhalten.") },
+        title = { Text(tr(R.string.rss_end_title)) },
+        text = { Text(tr(R.string.rss_end_text, show.name)) },
         confirmButton = { QuietButton(onClick = {
             removing = false
             nav.show = ""
             lib.removeSubscription(show)
-        }) { Text("Entfernen", color = ink.error) } },
-        dismissButton = { QuietButton(onClick = { removing = false }) { Text("Abbrechen") } })
+        }) { Text(tr(R.string.remove), color = ink.error) } },
+        dismissButton = { QuietButton(onClick = { removing = false }) { Text(tr(R.string.cancel)) } })
     LaunchedEffect(show?.page) { show?.let { lib.loadPublisher(it) } }
     val actions = when {
-        show == null -> listOf(ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings })
+        show == null -> listOf(ToolbarAction(Icons.Rounded.Tune, tr(R.string.settings)) { nav.panel = Panel.Settings })
         !show.custom && show.page != FAZ_PODCASTS -> listOf(ToolbarAction(Icons.Rounded.Headphones, "FAZ+") { nav.openFaz(show.page) })
         else -> emptyList()
     }
     Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(actions, nav::closeShow) { key(name) {
         LazyColumn(Modifier.widthIn(max = 700.dp).fillMaxSize(), contentPadding = pad) {
             if (show == null) {
-                item { TitleRow("Sendungen", nav, nav::closeShow) }
+                item { TitleRow(tr(R.string.shows), nav, nav::closeShow) }
                 items(lib.shows) {
-                    ShowRow(it, if (it.name in lib.following) "Abonniert" else "",
+                    ShowRow(it, if (it.name in lib.following) tr(R.string.subscribed) else "",
                         if (it.name in lib.following) Icons.Rounded.CheckCircle else Icons.Rounded.ChevronRight) { nav.show = it.name }
                 }
             } else {
                 item {
                     if (LocalFloatingChrome.current) Spacer(Modifier.height(22.dp))
                     else Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", click = nav::closeShow)
+                        Action(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.back), click = nav::closeShow)
                         Spacer(Modifier.weight(1f))
                         if (!show.custom && show.page != FAZ_PODCASTS) QuietButton(onClick = { nav.openFaz(show.page) }) {
                             Text("FAZ+")
@@ -218,29 +234,28 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                     ShowDownloads(lib, episodes)
                     HorizontalDivider(Modifier.gutter().padding(top = 10.dp), color = ink.outlineVariant)
                     if (show.custom && name in lib.errors && !lib.syncing) {
-                        Note(Icons.Rounded.WifiOff, "RSS-Feed nicht erreichbar", action = "Erneut laden", click = lib::refresh)
-                    } else if (episodes.isEmpty() && exclusive.isEmpty()) {
-                        if (lib.syncing || name in lib.publisherLoading) LinearProgressIndicator(Modifier.fillMaxWidth().gutter())
-                        else if (name in lib.publisherFailed) {
-                            Note(Icons.Rounded.WifiOff, "Keine Folgen geladen", action = "Erneut laden") {
-                                lib.refresh()
-                            }
+                        Note(Icons.Rounded.WifiOff, tr(R.string.rss_unreachable), action = tr(R.string.reload), click = lib::refresh)
+                    } else if (episodes.isEmpty() && exclusive.isEmpty() && !lib.syncing && name in lib.publisherFailed && name !in lib.publisherLoading) {
+                        Note(Icons.Rounded.WifiOff, tr(R.string.no_episodes_loaded), action = tr(R.string.reload)) {
+                            lib.refresh()
                         }
                     }
-                }
-                if (name in lib.publisherLoading && exclusive.isEmpty()) item {
-                    LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 12.dp))
-                } else if (name in lib.publisherFailed && exclusive.isEmpty()) item {
-                    Note(Icons.Rounded.CloudOff, "FAZ+ nicht geladen", action = "Erneut") {
-                        lib.loadPublisher(show, force = true)
+                    // One bar for whatever is still on its way, in a place it opens and closes by itself.
+                    Reveal(exclusive.isEmpty() && (name in lib.publisherLoading || episodes.isEmpty() && lib.syncing)) {
+                        LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 14.dp, bottom = 2.dp))
                     }
                 }
+                if (episodes.isNotEmpty() && name in lib.publisherFailed && name !in lib.publisherLoading && exclusive.isEmpty()) item(key = "failed") { MovingRow {
+                    Note(Icons.Rounded.CloudOff, tr(R.string.plus_not_loaded), action = tr(R.string.reload)) {
+                        lib.loadPublisher(show, force = true)
+                    }
+                } }
                 if (exclusive.isNotEmpty()) {
-                    item { Section("FAZ+") }
+                    item(key = "plus") { MovingRow { Section("FAZ+") } }
                     items(exclusive, key = { "publisher:" + it.id }) {
                         MovingRow { PublisherEpisodeRow(lib, nav, it, onShowPage = true) }
                     }
-                    if (episodes.isNotEmpty()) item { Section("Öffentlich") }
+                    if (episodes.isNotEmpty()) item(key = "public") { MovingRow { Section(tr(R.string.public_section)) } }
                 }
                 items(episodes, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it, false) } }
             }
@@ -260,21 +275,21 @@ fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode,
     SwipeRow(episode.id, lib.swipeEnabled && (start != null || end != null), start, end,
         onStart = { performPublisherSwipe(lib, lib.swipeStart, episode) },
         onEnd = { performPublisherSwipe(lib, lib.swipeEnd, episode) }) {
-        Row(Modifier.fillMaxWidth().clickable(onClickLabel = "FAZ+ abspielen") { Haptics.play(Buzz.Tap); nav.openFaz(episode.page, episode) }
+        Row(Modifier.fillMaxWidth().clickable(onClickLabel = tr(R.string.plus_play)) { Haptics.play(Buzz.Tap); nav.openFaz(episode.page, episode) }
             .padding(start = Margin, end = 8.dp, top = 9.dp, bottom = 9.dp),
             verticalAlignment = Alignment.CenterVertically) {
             // `plus` and `show`: whatever the heading above already says is left out.
             // On its own show page the cover, the show and FAZ+ already stand above the list.
             if (!onShowPage) {
-                Artwork(episode.art, episode.show, 56, 12)
+                Artwork(episode.art, episode.show, 56, 8)
                 Spacer(Modifier.width(13.dp))
             }
             Column(Modifier.weight(1f).padding(end = 13.dp)) {
                 Text(episode.title, style = type.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (active?.playing == true) Wave(ink.primary, Modifier.padding(end = 5.dp).size(14.dp), playing = true)
-                    val facts = fields(if (plus) "FAZ+" else "", if (public == null) "Nur online" else "",
-                        if (heard) "Gehört" else "", if (show) episode.show else "")
+                    Appear(active?.playing == true, 5.dp) { Wave(ink.primary, Modifier.size(14.dp), playing = true) }
+                    val facts = fields(if (plus) "FAZ+" else "", if (public == null) tr(R.string.only_online) else "",
+                        if (heard) tr(R.string.heard) else "", if (show) episode.show else "")
                     if (facts.isNotEmpty()) Text(facts, style = type.bodySmall,
                         color = if (active != null) ink.primary else ink.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -282,11 +297,11 @@ fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode,
             }
             if (public != null) {
                 if (public.id in lib.offline) {
-                    Action(Icons.Rounded.DownloadDone, "Öffentliche Fassung offline spielen", ink.primary) { nav.listen(lib, public) }
+                    Action(Icons.Rounded.DownloadDone, tr(R.string.public_offline), ink.primary) { nav.listen(lib, public) }
                 } else DownloadButton(lib, public, publicEdition = true)
             }
             Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                if (saved) "Von Merkliste entfernen" else "FAZ+ merken", ink.primary) { lib.toggleLink(episode) }
+                if (saved) tr(R.string.unsave_episode) else tr(R.string.plus_save), ink.primary) { lib.toggleLink(episode) }
         }
     }
 }

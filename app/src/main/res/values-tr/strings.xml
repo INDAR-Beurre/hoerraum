@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">tr</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Bugün</string>
+    <string name="tab_search">Ara</string>
+    <string name="tab_library">Kitaplık</string>
+    <string name="shows">Programlar</string>
+    <string name="episodes">Bölümler</string>
+    <string name="episode">Bölüm</string>
+    <string name="new_episodes">Yeni bölümler</string>
+    <string name="newest_episode">En yeni bölüm</string>
+    <string name="continue_listening">Dinlemeye devam et</string>
+    <string name="queue">Sıra</string>
+    <string name="saved">Kaydedilenler</string>
+    <string name="downloads">İndirilenler</string>
+    <string name="history">Geçmiş</string>
+    <string name="marks">Zaman işaretleri</string>
+    <string name="subscriptions">Abonelikler</string>
+    <string name="own_recordings">Kendi seslerim</string>
+    <string name="settings">Ayarlar</string>
+
+    <!-- Buttons -->
+    <string name="back">Geri</string>
+    <string name="close">Kapat</string>
+    <string name="cancel">İptal</string>
+    <string name="cancel_count">İptal (%1$d)</string>
+    <string name="remove">Kaldır</string>
+    <string name="delete">Sil</string>
+    <string name="save">Kaydet</string>
+    <string name="done">Bitti</string>
+    <string name="reset">Sıfırla</string>
+    <string name="undo">Geri al</string>
+    <string name="retry">Tekrar dene</string>
+    <string name="reload">Yeniden yükle</string>
+    <string name="play">Oynat</string>
+    <string name="pause">Duraklat</string>
+    <string name="pause_short">Duraklat</string>
+    <string name="resume">Devam et</string>
+    <string name="back_10">10 saniye geri</string>
+    <string name="forward_30">30 saniye ileri</string>
+    <string name="from_start">Baştan başlat</string>
+    <string name="next_episode">Sonraki bölüm</string>
+    <string name="play_queue">Sırayı oynat</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Bugün</string>
+    <string name="date_yesterday">Dün</string>
+    <string name="minutes_under_one">&lt; 1 dk.</string>
+    <string name="minutes">%1$d dk.</string>
+    <string name="hours_minutes">%1$d sa. %2$d dk.</string>
+    <string name="time_left">%1$s kaldı</string>
+    <string name="in_7_days">7 günde</string>
+    <string name="in_last_7_days">son 7 günde</string>
+    <string name="offline_time">%1$s çevrimdışı</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Henüz yok</string>
+    <string name="rss_feed">RSS akışı</string>
+    <string name="audio_file">Ses dosyası</string>
+    <string name="discover_shows">Programları keşfet</string>
+    <string name="no_subscriptions">Henüz abonelik yok</string>
+    <string name="for_later">Sonrası için</string>
+    <string name="listen_offline">Çevrimdışı dinle</string>
+    <string name="nothing_queued">Sırada bir şey yok</string>
+    <string name="nothing_heard">Henüz bir şey dinlenmedi</string>
+    <string name="import_audio">Ses içe aktar</string>
+    <string name="no_marks">Henüz zaman işareti yok</string>
+    <string name="no_marks_text">Oynatıcıdaki bayrak bir anı saklar.</string>
+    <string name="no_subscriptions_text">Programlarının yeni bölümleri “Bugün” sayfasında görünür.</string>
+    <string name="no_saved">Henüz kayıt yok</string>
+    <string name="no_saved_text">Yer imi, bölümü buraya ekler.</string>
+    <string name="discover_episodes">Bölümleri keşfet</string>
+    <string name="no_downloads">Henüz indirme yok</string>
+    <string name="no_downloads_text">İndirilen bölümler çevrimdışı da çalar.</string>
+    <string name="see_new_episodes">Yeni bölümleri gör</string>
+    <string name="no_history_text">Neyi ne zaman dinlediğini burada görürsün.</string>
+    <string name="no_recordings">Henüz kayıt yok</string>
+    <string name="no_recordings_text">Kendi ses dosyalarını Hörraum’da oynat.</string>
+    <string name="choose_audio">Ses seç</string>
+    <string name="play_from_here">Buradan oynat</string>
+    <string name="remove_mark_at">%1$s işaretini kaldır</string>
+    <string name="remove_mark">Zaman işaretini kaldır</string>
+
+    <!-- Search -->
+    <string name="search">Ara</string>
+    <string name="search_hint">Bölüm veya program</string>
+    <string name="search_clear">Aramayı temizle</string>
+    <string name="search_text">Metinde ara</string>
+    <string name="filter_all">Tümü</string>
+    <string name="filter_transcript">Metin</string>
+    <string name="filter_short">≤ 15 dk.</string>
+    <string name="filter_offline">Cihazda</string>
+    <string name="no_matching_episodes">Eşleşen bölüm yok</string>
+    <string name="no_matches">Sonuç yok</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Abone olundu</string>
+    <string name="subscribe">Abone ol</string>
+    <string name="all_shows">Tümü</string>
+    <string name="newest">En yeni</string>
+    <string name="open_show">Programı aç</string>
+    <string name="load_missing_shows">Eksik programları yükle</string>
+    <string name="to_library">Kitaplığa git</string>
+    <string name="all_heard">Tüm bölümler dinlendi</string>
+    <string name="show_heard">Dinlenenleri göster</string>
+    <string name="no_episodes">Kullanılabilir bölüm yok</string>
+    <string name="no_episodes_loaded">Bölüm yüklenmedi</string>
+    <string name="rss_unreachable">RSS akışına ulaşılamıyor</string>
+    <string name="rss_end_title">RSS aboneliği kaldırılsın mı?</string>
+    <string name="rss_end_text">“%1$s” artık güncellenmeyecek. Kaydedilen ve indirilen bölümler kalır.</string>
+    <string name="rss_add">RSS akışı ekle</string>
+    <string name="rss_add_text">Herkese açık veya kişisel RSS bağlantısı, örneğin Podigee’den.</string>
+    <string name="rss_address">Akış adresi</string>
+    <string name="rss_need_https">Lütfen bir HTTPS akış bağlantısı gir.</string>
+    <string name="rss_failed">Akışa ulaşılamıyor. Adresi ve bağlantıyı kontrol et.</string>
+    <string name="rss_no_podcast">Oynatılabilir HTTPS bölümleri olan bir RSS podcasti bulunamadı.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Podcast listesi</string>
+    <string name="plus_connected">FAZ+ bağlandı</string>
+    <string name="plus_sign_in">FAZ+ girişi yap</string>
+    <string name="plus_none_loaded">FAZ+ bölümü yüklenmedi</string>
+    <string name="plus_not_loaded">FAZ+ yüklenmedi</string>
+    <string name="plus_none_title">FAZ+ aboneliği yok</string>
+    <string name="plus_signed_out">Henüz giriş yapılmadı</string>
+    <string name="plus_unknown">FAZ+ kontrol edilemedi</string>
+    <string name="plus_none_text">Bu hesabın FAZ+ erişimi yok. Ücretsiz bölümler açık kalır.</string>
+    <string name="plus_signed_out_text">Lütfen FAZ.NET girişini tamamla.</string>
+    <string name="plus_unknown_text">Erişim şu anda doğrulanamadı. Lütfen tekrar dene.</string>
+    <string name="plus_other_account">Başka hesap</string>
+    <string name="plus_save_title">FAZ+ içine kaydedilsin mi?</string>
+    <string name="plus_checking">FAZ+ kontrol ediliyor…</string>
+    <string name="plus_open">FAZ+ aç</string>
+    <string name="plus_play">FAZ+ oynat</string>
+    <string name="plus_pause">FAZ+ duraklat</string>
+    <string name="plus_stop">FAZ+ durdur</string>
+    <string name="plus_close">FAZ+ kapat</string>
+    <string name="plus_minimise">FAZ+ küçült</string>
+    <string name="plus_save">FAZ+ bölümünü kaydet</string>
+    <string name="plus_playback">FAZ+ oynatma</string>
+    <string name="plus_unavailable">FAZ+ için kullanılamaz</string>
+    <string name="faz_unavailable">FAZ.NET kullanılamıyor</string>
+    <string name="faz_show_page">FAZ.NET’teki program</string>
+    <string name="faz_no_speed">Bu FAZ sayfası hız değişikliğine izin vermiyor.</string>
+    <string name="faz_no_background">Arka planda oynatma şu anda kullanılamıyor.</string>
+    <string name="faz_no_webview">Android System WebView eksik.</string>
+    <string name="faz_only_links">Yalnızca FAZ.NET podcast ve makale bağlantıları kaydedilebilir.</string>
+    <string name="faz_need_link">Lütfen bir FAZ.NET podcast veya makale bağlantısı kullan.</string>
+    <string name="public_section">Herkese açık</string>
+    <string name="only_public">Yalnızca herkese açık</string>
+    <string name="only_online">Yalnızca çevrimiçi</string>
+    <string name="public_offline">Herkese açık sürümü çevrimdışı oynat</string>
+
+    <!-- Episodes -->
+    <string name="preview">Önizleme</string>
+    <string name="heard">Dinlendi</string>
+    <string name="unheard">Dinlenmedi</string>
+    <string name="episode_details">Bölüm ayrıntıları</string>
+    <string name="episode_more">Bölüm hakkında daha fazla</string>
+    <string name="open_in_app">Hörraum’da aç</string>
+    <string name="save_short">Kaydet</string>
+    <string name="save_episode">Bölümü kaydet</string>
+    <string name="unsave_episode">Kaydedilenlerden kaldır</string>
+    <string name="now_saved">Kaydedildi</string>
+    <string name="now_unsaved">Kaydedilenlerden kaldırıldı</string>
+    <string name="is_playing">Şu anda çalıyor</string>
+    <string name="now_queued">Sıraya eklendi</string>
+    <string name="now_unqueued">Sıradan kaldırıldı</string>
+    <string name="queue_add">Sıraya ekle</string>
+    <string name="queue_remove">Sıradan kaldır</string>
+    <string name="queue_empty">Başka bölüm yok</string>
+    <string name="queue_next">Sırada</string>
+    <string name="queue_clear">Temizle</string>
+    <string name="move_up">Yukarı taşı</string>
+    <string name="move_down">Aşağı taşı</string>
+    <string name="move">Taşı</string>
+    <string name="mark_heard">Dinlendi olarak işaretle</string>
+    <string name="mark_unheard">Dinlenmedi olarak işaretle</string>
+    <string name="library_remove">Kitaplıktan kaldır</string>
+    <string name="share">Paylaş</string>
+    <string name="recording">Kayıt</string>
+    <string name="recording_remove_title">Kayıt kaldırılsın mı?</string>
+    <string name="recording_remove_text">Transkript silinecek. Özgün dosya kalır.</string>
+    <string name="show_notes">Bölüm notları</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">İndirme bekliyor</string>
+    <string name="download_running">İndiriliyor</string>
+    <string name="download_checking">Kontrol ediliyor</string>
+    <string name="download_failed">İndirme başarısız</string>
+    <string name="download">İndir</string>
+    <string name="download_all">Tümünü indir</string>
+    <string name="download_retry">İndirmeyi tekrar dene</string>
+    <string name="download_cancel">İndirmeyi iptal et</string>
+    <string name="download_cancel_state">İndirmeyi iptal et · %1$s</string>
+    <string name="download_remove">İndirmeyi kaldır</string>
+    <string name="download_saved">Çevrimdışı hazır, indirmeyi kaldır</string>
+    <string name="download_remove_title">İndirme kaldırılsın mı?</string>
+    <string name="download_remove_text">Ses ve kayıtlı altyazılar silinecek. Kaldığın yer korunur.</string>
+    <string name="download_remove_playing">Oynatma duraklar. Ses ve kayıtlı altyazılar silinecek. Kaldığın yer korunur.</string>
+    <string name="download_public">Herkese açık sürümü indir</string>
+    <string name="download_public_title">Herkese açık sürüm indirilsin mi?</string>
+    <string name="download_public_text">RSS bölümü FAZ+ sürümünden farklı olabilir.</string>
+    <string name="offline_of">%1$d / %2$d çevrimdışı</string>
+    <string name="offline_all">Tümü çevrimdışı</string>
+    <string name="download_today_text">Hörraum, “Bugün” sayfasındaki bölümleri mobil veriyle de indirir. Bu çok yer kaplayabilir.</string>
+    <string name="download_show_text">Hörraum, buradaki RSS bölümlerini mobil veriyle de indirir. Bu çok yer kaplayabilir.</string>
+
+    <!-- Player -->
+    <string name="speed">Hız</string>
+    <string name="speed_is">Hız %1$s</string>
+    <string name="slower">Daha yavaş</string>
+    <string name="faster">Daha hızlı</string>
+    <string name="sleep_timer">Uyku zamanlayıcısı</string>
+    <string name="timer_end_short">Son</string>
+    <string name="timer_plus_5">+ 5 dk.</string>
+    <string name="timer_end">Bölüm sonu</string>
+    <string name="timer_off">Kapat</string>
+    <string name="mark_save">Zaman işareti koy</string>
+    <string name="mark_saved">Zaman işareti kaydedildi</string>
+    <string name="position">Oynatma konumu</string>
+    <string name="player_minimise">Oynatıcıyı küçült</string>
+    <string name="player_unavailable">Oynatıcı kullanılamıyor. Lütfen uygulamayı yeniden başlat.</string>
+    <string name="player_starting">Oynatıcı hâlâ başlıyor. Birazdan tekrar dene.</string>
+    <string name="play_failed">Oynatılamadı. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="file_missing">Dosya kullanılamıyor. Lütfen yeniden içe aktar.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Şurada oynat</string>
+    <string name="playing_on">%1$s üzerinde oynatılıyor</string>
+    <string name="on_speaker">%1$s üzerinde</string>
+    <string name="play_on_speaker">Hoparlörde oynat</string>
+    <string name="this_phone">Bu telefon</string>
+    <string name="connecting">Bağlanıyor…</string>
+    <string name="connecting_state">Bağlanıyor</string>
+    <string name="cast_needs_play">Chromecast için Google Play Hizmetleri gerekir.</string>
+    <string name="cast_searching">Wi-Fi ağında aranıyor…</string>
+    <string name="cast_none">Bu Wi-Fi ağında cihaz bulunamadı</string>
+    <string name="bluetooth_headphones">Bluetooth ve kulaklık</string>
+    <string name="cast_note">Google Cast ile. Google kullanım verilerini alır.</string>
+    <string name="volume">Ses düzeyi</string>
+    <string name="cast_failed">%1$s cihazına bağlanılamadı.</string>
+    <string name="own_phone_only">Kendi seslerin yalnızca telefonda çalar.</string>
+    <string name="cast_unplayable">Bu cihaz bölümü oynatamıyor.</string>
+
+    <!-- Settings -->
+    <string name="appearance">Görünüm</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Açık</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="glass">Cam</string>
+    <string name="glass_plain">Sade</string>
+    <string name="player">Oynatıcı</string>
+    <string name="player_classic">Klasik</string>
+    <string name="playback">Oynatma</string>
+    <string name="skip_silence">Sessizlikleri atla</string>
+    <string name="auto_continue">Otomatik devam et</string>
+    <string name="news_notify">Yeni bölümleri bildir</string>
+    <string name="hide_heard">Dinlenenleri Bugün’de gizle</string>
+    <string name="auto_heard">Eskileri dinlendi say</string>
+    <string name="today_downloads">Bugün’de indirme düğmesi</string>
+    <string name="swipes">Kaydırma</string>
+    <string name="swipe_right">Sağa</string>
+    <string name="swipe_left">Sola</string>
+    <string name="swipe_heard">Dinlendi</string>
+    <string name="swipe_unheard">Dinlenmedi</string>
+    <string name="swipe_save">Kaydet</string>
+    <string name="swipe_none">İşlem yok</string>
+    <string name="off">Kapalı</string>
+    <string name="refreshing">Yenileniyor…</string>
+    <string name="refresh">Bölümleri yenile</string>
+    <string name="version_licences">Sürüm ve lisanslar</string>
+    <string name="licences">Lisanslar</string>
+    <string name="vibration">Titreşim</string>
+    <string name="vibration_soft">Hafif</string>
+    <string name="vibration_medium">Orta</string>
+    <string name="vibration_strong">Güçlü</string>
+    <string name="colours">Renkler</string>
+    <string name="colours_cover">Kapak</string>
+    <string name="colours_phone">Telefon</string>
+    <string name="colours_own">Özel</string>
+    <string name="violet">Mor</string>
+    <string name="blue">Mavi</string>
+    <string name="teal">Petrol</string>
+    <string name="green">Yeşil</string>
+    <string name="yellow">Sarı</string>
+    <string name="coral">Mercan</string>
+    <string name="pink">Pembe</string>
+    <string name="hue">Renk tonu</string>
+    <string name="glass_adapt">Telefona uyarla</string>
+    <string name="glass_tint">Opaklık</string>
+    <string name="glass_bend">Kırılma</string>
+    <string name="glass_blur">Bulanıklık</string>
+    <string name="glass_fringe">Renk saçağı</string>
+    <string name="glass_sway">Kaydırıcı salınımı</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Transkript</string>
+    <string name="transcript_ai">Yapay zekâ transkripti</string>
+    <string name="transcript_missing">Transkript kullanılamıyor</string>
+    <string name="check_connection">Bağlantını kontrol edip tekrar dene.</string>
+    <string name="to_position">Şu anki yere git</string>
+    <string name="voice">Ses %1$s</string>
+    <string name="speech_on_device">Almanca · bu cihazda Vosk</string>
+    <string name="speech_preparing">Dil modeli hazırlanıyor…</string>
+    <string name="speech_loading">Almanca indiriliyor</string>
+    <string name="speech_starting">Konuşma tanıma başlıyor…</string>
+    <string name="speech_running">Transkript oluşturuluyor</string>
+    <string name="speech_load_failed">Dil modeli indirilemedi. İnterneti ve boş alanı kontrol et.</string>
+    <string name="speech_start_failed">Dil modeli bu cihazda başlatılamıyor.</string>
+    <string name="speech_read_failed">Bu kayıt okunamıyor. Lütfen yerel bir ses dosyası seç.</string>
+    <string name="speech_none">Almanca konuşma algılanmadı.</string>
+    <string name="speech_save_failed">Transkript kaydedilemedi. Boş alanı kontrol et.</string>
+    <string name="speech_unsupported">Konuşma tanıma bu cihazda desteklenmiyor.</string>
+    <string name="speech_leave_open">Bu görünümü kapatabilirsin. Bitene kadar uygulamayı açık tut.</string>
+    <string name="speech_busy">Şu anda başka bir kayıt yazıya dökülüyor.</string>
+    <string name="speech_model_note">Almanca dil modeli Alpha Cephei’den bir kez indirilir (47 MB).</string>
+    <string name="speech_privacy">Kaydın bu cihazda kalır. Yalnızca yazıya dökme iznin olan sesleri kullan. Tanıma hata yapabilir.</string>
+    <string name="speech_create">Transkript oluştur</string>
+    <string name="speech_load_create">Modeli indir ve yazıya dök</string>
+    <string name="transcript_delete">Transkripti sil</string>
+    <string name="transcript_delete_title">Transkript silinsin mi?</string>
+    <string name="transcript_delete_text">Ses dosyası kalır.</string>
+    <string name="delete_failed">Silinemedi</string>
+    <string name="transcript_saved">Transkript kaydedildi</string>
+    <string name="save_failed">Kaydedilemedi</string>
+    <string name="transcript_export">WebVTT olarak kaydet</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Kitaplık kaydedilemedi.</string>
+    <string name="refresh_partly">Bazı programlar yenilenemedi.</string>
+    <string name="download_not_removed">İndirme tamamen kaldırılamadı. Lütfen tekrar dene.</string>
+    <string name="cover_not_removed">Kapak önbellekten kaldırılamadı.</string>
+    <string name="choose_audio_file">Lütfen bir ses dosyası seç.</string>
+    <string name="file_unreadable">Dosya okunamıyor. Lütfen yerel bir ses dosyası seç.</string>
+    <string name="transcript_not_removed">Transkript kaldırılamadı.</string>
+    <string name="link_failed">Bağlantı açılamadı.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d bölüm</item>
+        <item quantity="other">%d bölüm</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d program</item>
+        <item quantity="other">%d program</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d an</item>
+        <item quantity="other">%d an</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d kayıt</item>
+        <item quantity="other">%d kayıt</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">%d bölüm iniyor</item>
+        <item quantity="other">%d bölüm iniyor</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">%d bölüm indirilsin mi?</item>
+        <item quantity="other">%d bölüm indirilsin mi?</item>
+    </plurals>
+</resources>

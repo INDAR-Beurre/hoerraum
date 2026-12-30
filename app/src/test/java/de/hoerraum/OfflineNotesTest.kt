@@ -4,6 +4,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class OfflineNotesTest {
+    @get:org.junit.Rule val german = SpeaksGerman()
+
     private val feed = Show("Meine Sendung", "https://example.podigee.io/feed/mp3?token=sample", "")
     private val original = Episode("a", "Ein ausführliches Gespräch", feed.name,
         "https://audio.podigee-cdn.net/1.mp3", "", "", 0, 0, "Text der alten Version")

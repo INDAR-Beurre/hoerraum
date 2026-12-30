@@ -1,6 +1,14 @@
-# Hörraum 2.5
+# Hörraum 2.6
 
 Android 13 emulator · 720 × 1600 · public app views
+
+## In English
+
+| Today | Search | Player |
+| --- | --- | --- |
+| [<img src="en/01-today.png" alt="Home page in English" width="260">](en/01-today.png) | [<img src="en/02-search.png" alt="Search in English" width="260">](en/02-search.png) | [<img src="en/03-player.png" alt="Player with an English phone" width="260">](en/03-player.png) |
+
+## In German
 
 | Heute | Suche | FAZ+ |
 | --- | --- | --- |
@@ -13,6 +21,10 @@ Android 13 emulator · 720 × 1600 · public app views
 | Player „Glas“ | Player „Klassisch“ | Farben und Player |
 | --- | --- | --- |
 | [<img src="07-player.png" alt="Player with glass controls over the cover" width="260">](07-player.png) | [<img src="08-player-klassisch.png" alt="Player with solid controls under the seek bar" width="260">](08-player-klassisch.png) | [<img src="09-farben.png" alt="Settings for colours and the two players" width="260">](09-farben.png) |
+
+| Lautsprecher |
+| --- |
+| [<img src="10-lautsprecher.png" alt="Choosing a speaker, shown with sample devices" width="260">](10-lautsprecher.png) |
 
 The captures show public views without an account. The login state, saved listening data and playback position stay on the device.
 

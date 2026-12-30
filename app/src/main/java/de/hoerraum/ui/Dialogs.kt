@@ -45,11 +45,19 @@ fun GlassDialog(onDismissRequest: () -> Unit, confirmButton: @Composable () -> U
     title: @Composable (() -> Unit)? = null, text: @Composable (() -> Unit)? = null) {
     val glass = LocalGlassLook.current.refracts && Build.VERSION.SDK_INT >= 31 && crossWindowBlur()
     AlertDialog(onDismissRequest, {
+        // The system moves the window by itself, in and out, however busy the app is.
+        DialogMotion()
         if (glass && Build.VERSION.SDK_INT >= 31) BlurBehind()
         confirmButton()
     }, dismissButton = dismissButton, title = title,
         text = text?.let { inner -> { CompositionLocalProvider(LocalOnGlass provides glass) { inner() } } },
         containerColor = if (glass) sheetTint() else AlertDialogDefaults.containerColor)
+}
+
+@Composable
+private fun DialogMotion() {
+    val window = (LocalView.current.parent as? DialogWindowProvider)?.window ?: return
+    remember(window) { window.setWindowAnimations(de.hoerraum.R.style.DialogMotion); true }
 }
 
 @RequiresApi(31)

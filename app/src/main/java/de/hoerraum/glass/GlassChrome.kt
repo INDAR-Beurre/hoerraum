@@ -1,5 +1,7 @@
 package de.hoerraum.glass
 
+import de.hoerraum.tr
+import de.hoerraum.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -46,7 +48,7 @@ fun GlassChrome(actions: List<ToolbarAction>, back: (() -> Unit)? = null, conten
         if (floats) CompositionLocalProvider(LocalGlassSource provides page) {
             // Drawn last, but read out first, as the buttons stand at the top of the page.
             val spot = Modifier.padding(start = 14.dp, end = 20.dp, top = 6.dp).semantics { isTraversalGroup = true; traversalIndex = -1f }
-            if (back != null) LiquidToolbar(listOf(ToolbarAction(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", onClick = back)),
+            if (back != null) LiquidToolbar(listOf(ToolbarAction(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.back), onClick = back)),
                 Modifier.align(Alignment.TopStart).then(spot))
             if (actions.isNotEmpty()) LiquidToolbar(actions, Modifier.align(Alignment.TopEnd).then(spot))
         }

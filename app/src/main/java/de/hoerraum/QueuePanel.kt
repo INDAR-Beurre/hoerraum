@@ -1,7 +1,17 @@
 package de.hoerraum
 
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onSizeChanged
+import de.hoerraum.glass.sheetEnd
+import kotlinx.coroutines.launch
+import de.hoerraum.motion.Glide
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.VisibilityThreshold
 import de.hoerraum.ui.QuietButton
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.drag
@@ -41,6 +51,10 @@ internal fun QueuePanel(lib: Library, nav: Pages) {
     var order by remember { mutableStateOf<List<String>?>(null) }
     var held by remember { mutableStateOf<String?>(null) }
     var pull by remember { mutableFloatStateOf(0f) }
+    // The row that was let go, on its way from the finger into its place.
+    var landing by remember { mutableStateOf<String?>(null) }
+    val fall = remember { Glide(0f) }
+    val scope = rememberCoroutineScope()
     val group = lib.byId(order ?: lib.queue)
     val latest by rememberUpdatedState(lib.byId(lib.queue).map { it.id })
 
@@ -81,42 +95,53 @@ internal fun QueuePanel(lib: Library, nav: Pages) {
         }
     }
 
-    LazyColumn(Modifier.fillMaxWidth(), list, contentPadding = PaddingValues(bottom = 28.dp)) {
-        lib.current?.let { ep -> item(key = "current") { EpisodeRow(lib, nav, ep) } }
-        if (group.isEmpty()) item(key = "empty") {
-            Note(Icons.AutoMirrored.Rounded.QueueMusic, "Keine weiteren Folgen")
-        } else {
-            item(key = "head") {
+    // It keeps the room it had while it is open: rows on their way up would be cut off at an end that is already there.
+    var room by remember { mutableIntStateOf(0) }
+    LazyColumn(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { room.toDp() })
+        .onSizeChanged { if (it.height > room) room = it.height }, list, contentPadding = sheetEnd(28.dp)) {
+        lib.current?.let { ep -> item(key = "current " + ep.id) { MovingRow { EpisodeRow(lib, nav, ep) } } }
+        if (group.isEmpty()) item(key = "empty") { MovingRow(late = true) {
+            Note(Icons.AutoMirrored.Rounded.QueueMusic, tr(R.string.queue_empty))
+        } } else {
+            item(key = "head") { MovingRow {
                 Row(Modifier.fillMaxWidth().padding(start = Margin, end = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Als Nächstes", Modifier.weight(1f), style = type.titleMedium)
-                    QuietButton(onClick = lib::clearQueue) { Text("Leeren") }
+                    Text(tr(R.string.queue_next), Modifier.weight(1f), style = type.titleMedium)
+                    QuietButton(onClick = lib::clearQueue) { Text(tr(R.string.queue_clear)) }
                     Action(if (lib.current == null) Icons.Rounded.PlayArrow else Icons.Rounded.SkipNext,
-                        if (lib.current == null) "Warteschlange abspielen" else "Nächste Folge", ink.primary) { lib.play(group.first()) }
+                        if (lib.current == null) tr(R.string.play_queue) else tr(R.string.next_episode), ink.primary) { lib.play(group.first()) }
                 }
-            }
+            } }
             itemsIndexed(group, key = { _, ep -> ep.id }) { index, ep ->
-                val mine = held == ep.id
-                Box(Modifier.zIndex(if (mine) 1f else 0f).then(if (mine) Modifier else Modifier.animateItem()).graphicsLayer {
-                    if (held == ep.id) {
-                        translationY = pull
-                        shadowElevation = 8.dp.toPx()
+                val mine = held == ep.id || landing == ep.id
+                // Picked up it rises off the list, and it settles back into it when it is let go.
+                val lift = animateFloatAsState(if (held == ep.id) 1f else 0f, spring(dampingRatio = .62f, stiffness = 420f), label = "Anheben")
+                val ground = ink.surfaceContainerHigh
+                Box(Modifier.zIndex(if (mine) 1f else 0f).then(if (mine) Modifier else Modifier.animateItem(fadeInSpec = tween(165),
+                    placementSpec = spring(.82f, 420f, IntOffset.VisibilityThreshold), fadeOutSpec = tween(140))).graphicsLayer {
+                    if (held == ep.id) translationY = pull else if (landing == ep.id) translationY = fall.value
+                    val up = lift.value
+                    if (up > 0f) {
+                        scaleX = 1f + .025f * up
+                        scaleY = scaleX
+                        shadowElevation = 10.dp.toPx() * up
                         shape = SmoothRow
                         clip = true
                     }
-                }.then(if (mine) Modifier.background(ink.surfaceContainerHigh) else Modifier)
+                }.drawBehind { if (lift.value > 0f) drawRect(ground, alpha = lift.value.coerceAtMost(1f)) }
                     .semantics {
                         customActions = listOfNotNull(
-                            CustomAccessibilityAction("Nach oben") { lib.moveQueue(ep.id, group[index - 1].id); true }.takeIf { index > 0 },
-                            CustomAccessibilityAction("Nach unten") { lib.moveQueue(ep.id, group.getOrNull(index + 2)?.id); true }
+                            CustomAccessibilityAction(tr(R.string.move_up)) { lib.moveQueue(ep.id, group[index - 1].id); true }.takeIf { index > 0 },
+                            CustomAccessibilityAction(tr(R.string.move_down)) { lib.moveQueue(ep.id, group.getOrNull(index + 2)?.id); true }
                                 .takeIf { index < group.lastIndex })
                     }) {
                     EpisodeRow(lib, nav, ep) {
-                        Action(Icons.Rounded.Close, "Aus Warteschlange entfernen", ink.onSurfaceVariant) { lib.removeQueue(ep.id) }
-                        Box(Modifier.size(44.dp, 48.dp).semantics { contentDescription = "Verschieben" }.pointerInput(ep.id) {
+                        Action(Icons.Rounded.Close, tr(R.string.queue_remove), ink.onSurfaceVariant) { lib.removeQueue(ep.id) }
+                        Box(Modifier.size(44.dp, 48.dp).semantics { contentDescription = tr(R.string.move) }.pointerInput(ep.id) {
                             awaitEachGesture {
                                 val down = awaitFirstDown()
                                 down.consume()
                                 val before = lib.queue
+                                landing = null
                                 order = latest
                                 held = ep.id
                                 pull = 0f
@@ -136,9 +161,15 @@ internal fun QueuePanel(lib: Library, nav: Pages) {
                                         lib.moveQueue(ep.id, ids.getOrNull(to + 1))
                                 } finally {
                                     Haptics.play(Buzz.Drop)
+                                    fall.jump(pull)
+                                    landing = ep.id
                                     held = null
                                     pull = 0f
                                     order = null
+                                    scope.launch {
+                                        // Only the one that landed last may say that it has.
+                                        if (fall.glideTo(0f, spring(dampingRatio = .7f, stiffness = 380f, visibilityThreshold = .5f)) && landing == ep.id) landing = null
+                                    }
                                 }
                             }
                         }, contentAlignment = Alignment.Center) {

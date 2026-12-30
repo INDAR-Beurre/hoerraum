@@ -1,0 +1,367 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">en</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Today</string>
+    <string name="tab_search">Search</string>
+    <string name="tab_library">Library</string>
+    <string name="shows">Shows</string>
+    <string name="episodes">Episodes</string>
+    <string name="episode">Episode</string>
+    <string name="new_episodes">New episodes</string>
+    <string name="newest_episode">Latest episode</string>
+    <string name="continue_listening">Continue listening</string>
+    <string name="queue">Queue</string>
+    <string name="saved">Saved</string>
+    <string name="downloads">Downloads</string>
+    <string name="history">History</string>
+    <string name="marks">Time marks</string>
+    <string name="subscriptions">Subscriptions</string>
+    <string name="own_recordings">Own audio</string>
+    <string name="settings">Settings</string>
+
+    <!-- Buttons -->
+    <string name="back">Back</string>
+    <string name="close">Close</string>
+    <string name="cancel">Cancel</string>
+    <string name="cancel_count">Cancel (%1$d)</string>
+    <string name="remove">Remove</string>
+    <string name="delete">Delete</string>
+    <string name="save">Save</string>
+    <string name="done">Done</string>
+    <string name="reset">Reset</string>
+    <string name="undo">Undo</string>
+    <string name="retry">Try again</string>
+    <string name="reload">Load again</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="pause_short">Pause</string>
+    <string name="resume">Continue</string>
+    <string name="back_10">Back 10 seconds</string>
+    <string name="forward_30">Forward 30 seconds</string>
+    <string name="from_start">Play from the start</string>
+    <string name="next_episode">Next episode</string>
+    <string name="play_queue">Play queue</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+    <string name="minutes_under_one">&lt; 1 min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d hr %2$d min</string>
+    <string name="time_left">%1$s left</string>
+    <string name="in_7_days">in 7 days</string>
+    <string name="in_last_7_days">in the last 7 days</string>
+    <string name="offline_time">%1$s offline</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">None yet</string>
+    <string name="rss_feed">RSS feed</string>
+    <string name="audio_file">Audio file</string>
+    <string name="discover_shows">Discover shows</string>
+    <string name="no_subscriptions">No subscriptions yet</string>
+    <string name="for_later">For later</string>
+    <string name="listen_offline">Listen offline</string>
+    <string name="nothing_queued">Nothing planned</string>
+    <string name="nothing_heard">Nothing played yet</string>
+    <string name="import_audio">Import audio</string>
+    <string name="no_marks">No time marks yet</string>
+    <string name="no_marks_text">The flag in the player remembers a moment.</string>
+    <string name="no_subscriptions_text">New episodes of your shows will then appear on “Today”.</string>
+    <string name="no_saved">Nothing saved yet</string>
+    <string name="no_saved_text">The bookmark puts an episode here.</string>
+    <string name="discover_episodes">Discover episodes</string>
+    <string name="no_downloads">No downloads yet</string>
+    <string name="no_downloads_text">Downloaded episodes also play offline.</string>
+    <string name="see_new_episodes">See new episodes</string>
+    <string name="no_history_text">Here you see what you listened to and when.</string>
+    <string name="no_recordings">No recordings yet</string>
+    <string name="no_recordings_text">Play your own audio files in Hörraum.</string>
+    <string name="choose_audio">Choose audio</string>
+    <string name="play_from_here">Play from here</string>
+    <string name="remove_mark_at">Remove time mark %1$s</string>
+    <string name="remove_mark">Remove time mark</string>
+
+    <!-- Search -->
+    <string name="search">Search</string>
+    <string name="search_hint">Episodes or shows</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_text">Search the text</string>
+    <string name="filter_all">All</string>
+    <string name="filter_transcript">Transcript</string>
+    <string name="filter_short">≤ 15 min</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">No matching episodes</string>
+    <string name="no_matches">No matches</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Subscribed</string>
+    <string name="subscribe">Subscribe</string>
+    <string name="all_shows">All</string>
+    <string name="newest">Latest</string>
+    <string name="open_show">Open show</string>
+    <string name="load_missing_shows">Load missing shows</string>
+    <string name="to_library">Go to library</string>
+    <string name="all_heard">All episodes played</string>
+    <string name="show_heard">Show played</string>
+    <string name="no_episodes">No episodes available</string>
+    <string name="no_episodes_loaded">No episodes loaded</string>
+    <string name="rss_unreachable">RSS feed not reachable</string>
+    <string name="rss_end_title">Remove RSS subscription?</string>
+    <string name="rss_end_text">“%1$s” will no longer be updated. Saved and downloaded episodes stay.</string>
+    <string name="rss_add">Add RSS feed</string>
+    <string name="rss_add_text">Public or personal RSS link, for example from Podigee.</string>
+    <string name="rss_address">Feed address</string>
+    <string name="rss_need_https">Please enter an HTTPS feed link.</string>
+    <string name="rss_failed">Feed not reachable. Check the address and connection.</string>
+    <string name="rss_no_podcast">No RSS podcast with playable HTTPS episodes found.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Podcast overview</string>
+    <string name="plus_connected">FAZ+ connected</string>
+    <string name="plus_sign_in">Sign in to FAZ+</string>
+    <string name="plus_none_loaded">No FAZ+ episodes loaded</string>
+    <string name="plus_not_loaded">FAZ+ not loaded</string>
+    <string name="plus_none_title">No FAZ+ subscription</string>
+    <string name="plus_signed_out">Not signed in yet</string>
+    <string name="plus_unknown">FAZ+ could not be checked</string>
+    <string name="plus_none_text">This account has no FAZ+ access. Free episodes stay available.</string>
+    <string name="plus_signed_out_text">Please finish signing in at FAZ.NET.</string>
+    <string name="plus_unknown_text">Your access could not be confirmed just now. Please try again.</string>
+    <string name="plus_other_account">Other account</string>
+    <string name="plus_save_title">Save to FAZ+?</string>
+    <string name="plus_checking">Checking FAZ+ …</string>
+    <string name="plus_open">Open FAZ+</string>
+    <string name="plus_play">Play FAZ+</string>
+    <string name="plus_pause">Pause FAZ+</string>
+    <string name="plus_stop">Stop FAZ+</string>
+    <string name="plus_close">Close FAZ+</string>
+    <string name="plus_minimise">Minimise FAZ+</string>
+    <string name="plus_save">Save FAZ+ episode</string>
+    <string name="plus_playback">FAZ+ playback</string>
+    <string name="plus_unavailable">Not available for FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET not available</string>
+    <string name="faz_show_page">Show on FAZ.NET</string>
+    <string name="faz_no_speed">This FAZ page does not allow changing the speed.</string>
+    <string name="faz_no_background">Background playback is not available right now.</string>
+    <string name="faz_no_webview">Android System WebView is missing.</string>
+    <string name="faz_only_links">Only podcast and article links from FAZ.NET can be saved.</string>
+    <string name="faz_need_link">Please use a podcast or article link from FAZ.NET.</string>
+    <string name="public_section">Public</string>
+    <string name="only_public">Public only</string>
+    <string name="only_online">Online only</string>
+    <string name="public_offline">Play public version offline</string>
+
+    <!-- Episodes -->
+    <string name="preview">Preview</string>
+    <string name="heard">Played</string>
+    <string name="unheard">Unplayed</string>
+    <string name="episode_details">Episode details</string>
+    <string name="episode_more">More about the episode</string>
+    <string name="open_in_app">Open in Hörraum</string>
+    <string name="save_short">Save</string>
+    <string name="save_episode">Save episode</string>
+    <string name="unsave_episode">Remove from saved</string>
+    <string name="now_saved">Saved</string>
+    <string name="now_unsaved">Removed from saved</string>
+    <string name="is_playing">Playing now</string>
+    <string name="now_queued">In the queue</string>
+    <string name="now_unqueued">Removed from queue</string>
+    <string name="queue_add">Add to queue</string>
+    <string name="queue_remove">Remove from queue</string>
+    <string name="queue_empty">No more episodes</string>
+    <string name="queue_next">Up next</string>
+    <string name="queue_clear">Clear</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="move">Move</string>
+    <string name="mark_heard">Mark as played</string>
+    <string name="mark_unheard">Mark as unplayed</string>
+    <string name="library_remove">Remove from library</string>
+    <string name="share">Share</string>
+    <string name="recording">Recording</string>
+    <string name="recording_remove_title">Remove recording?</string>
+    <string name="recording_remove_text">The transcript will be deleted. The original file stays.</string>
+    <string name="show_notes">Show notes</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Waiting to download</string>
+    <string name="download_running">Downloading</string>
+    <string name="download_checking">Checking</string>
+    <string name="download_failed">Download failed</string>
+    <string name="download">Download</string>
+    <string name="download_all">Download all</string>
+    <string name="download_retry">Try download again</string>
+    <string name="download_cancel">Cancel download</string>
+    <string name="download_cancel_state">Cancel download · %1$s</string>
+    <string name="download_remove">Remove download</string>
+    <string name="download_saved">Available offline, remove download</string>
+    <string name="download_remove_title">Remove download?</string>
+    <string name="download_remove_text">The audio and saved captions will be deleted. Your position is kept.</string>
+    <string name="download_remove_playing">Playback will pause. The audio and saved captions will be deleted. Your position is kept.</string>
+    <string name="download_public">Download public version</string>
+    <string name="download_public_title">Download the public version?</string>
+    <string name="download_public_text">The RSS episode can differ from the FAZ+ version.</string>
+    <string name="offline_of">%1$d of %2$d offline</string>
+    <string name="offline_all">All offline</string>
+    <string name="download_today_text">Hörraum downloads the episodes shown on “Today”, using mobile data if needed. This can take up a lot of storage.</string>
+    <string name="download_show_text">Hörraum downloads the RSS episodes listed here, using mobile data if needed. This can take up a lot of storage.</string>
+
+    <!-- Player -->
+    <string name="speed">Speed</string>
+    <string name="speed_is">Speed %1$s</string>
+    <string name="slower">Slower</string>
+    <string name="faster">Faster</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="timer_end_short">End</string>
+    <string name="timer_plus_5">+ 5 min</string>
+    <string name="timer_end">End of episode</string>
+    <string name="timer_off">Turn off</string>
+    <string name="mark_save">Save time mark</string>
+    <string name="mark_saved">Time mark saved</string>
+    <string name="position">Playback position</string>
+    <string name="player_minimise">Minimise player</string>
+    <string name="player_unavailable">Player not available. Please restart the app.</string>
+    <string name="player_starting">The player is still starting. Please try again in a moment.</string>
+    <string name="play_failed">Playback failed. Check your connection and try again.</string>
+    <string name="file_missing">File not available. Please import it again.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Play on</string>
+    <string name="playing_on">Playing on %1$s</string>
+    <string name="on_speaker">On %1$s</string>
+    <string name="play_on_speaker">Play on a speaker</string>
+    <string name="this_phone">This phone</string>
+    <string name="connecting">Connecting …</string>
+    <string name="connecting_state">Connecting</string>
+    <string name="cast_needs_play">Chromecast needs Google Play services.</string>
+    <string name="cast_searching">Searching the Wi-Fi …</string>
+    <string name="cast_none">No device found in this Wi-Fi</string>
+    <string name="bluetooth_headphones">Bluetooth and headphones</string>
+    <string name="cast_note">Uses Google Cast. Google receives usage data.</string>
+    <string name="volume">Volume</string>
+    <string name="cast_failed">Could not connect to %1$s.</string>
+    <string name="own_phone_only">Own audio only plays on the phone.</string>
+    <string name="cast_unplayable">This device cannot play the episode.</string>
+
+    <!-- Settings -->
+    <string name="appearance">Appearance</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="glass">Glass</string>
+    <string name="glass_plain">Plain</string>
+    <string name="player">Player</string>
+    <string name="player_classic">Classic</string>
+    <string name="playback">Playback</string>
+    <string name="skip_silence">Skip silence</string>
+    <string name="auto_continue">Play next automatically</string>
+    <string name="news_notify">Notify about new episodes</string>
+    <string name="hide_heard">Hide played on Today</string>
+    <string name="auto_heard">Mark older ones as played</string>
+    <string name="today_downloads">Download button on Today</string>
+    <string name="swipes">Swipe gestures</string>
+    <string name="swipe_right">To the right</string>
+    <string name="swipe_left">To the left</string>
+    <string name="swipe_heard">Played</string>
+    <string name="swipe_unheard">Unplayed</string>
+    <string name="swipe_save">Save</string>
+    <string name="swipe_none">No action</string>
+    <string name="off">Off</string>
+    <string name="refreshing">Refreshing …</string>
+    <string name="refresh">Refresh episodes</string>
+    <string name="version_licences">Version and licences</string>
+    <string name="licences">Licences</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_soft">Soft</string>
+    <string name="vibration_medium">Medium</string>
+    <string name="vibration_strong">Strong</string>
+    <string name="colours">Colours</string>
+    <string name="colours_cover">Cover</string>
+    <string name="colours_phone">Phone</string>
+    <string name="colours_own">Custom</string>
+    <string name="violet">Violet</string>
+    <string name="blue">Blue</string>
+    <string name="teal">Teal</string>
+    <string name="green">Green</string>
+    <string name="yellow">Yellow</string>
+    <string name="coral">Coral</string>
+    <string name="pink">Pink</string>
+    <string name="hue">Hue</string>
+    <string name="glass_adapt">Adapt to this phone</string>
+    <string name="glass_tint">Opacity</string>
+    <string name="glass_bend">Refraction</string>
+    <string name="glass_blur">Blur</string>
+    <string name="glass_fringe">Colour fringe</string>
+    <string name="glass_sway">Slider wobble</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Transcript</string>
+    <string name="transcript_ai">AI transcript</string>
+    <string name="transcript_missing">Transcript not available</string>
+    <string name="check_connection">Check your connection and try again.</string>
+    <string name="to_position">Go to current position</string>
+    <string name="voice">Voice %1$s</string>
+    <string name="speech_on_device">German · Vosk on this device</string>
+    <string name="speech_preparing">Preparing the language model …</string>
+    <string name="speech_loading">Downloading German</string>
+    <string name="speech_starting">Starting speech recognition …</string>
+    <string name="speech_running">Creating transcript</string>
+    <string name="speech_load_failed">The language model could not be downloaded. Check your internet connection and free storage.</string>
+    <string name="speech_start_failed">The language model cannot be started on this device.</string>
+    <string name="speech_read_failed">This recording cannot be read. Please choose a local audio file.</string>
+    <string name="speech_none">No German speech recognised.</string>
+    <string name="speech_save_failed">The transcript could not be saved. Check free storage.</string>
+    <string name="speech_unsupported">Speech recognition is not supported on this device.</string>
+    <string name="speech_leave_open">You can close this view. Keep the app open until it is finished.</string>
+    <string name="speech_busy">Another recording is being transcribed right now.</string>
+    <string name="speech_model_note">The German language model is downloaded once from Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Your recording stays on this device. Only use audio you are allowed to transcribe. Recognition can make mistakes.</string>
+    <string name="speech_create">Create transcript</string>
+    <string name="speech_load_create">Download model and transcribe</string>
+    <string name="transcript_delete">Delete transcript</string>
+    <string name="transcript_delete_title">Delete transcript?</string>
+    <string name="transcript_delete_text">The audio file stays.</string>
+    <string name="delete_failed">Could not be deleted</string>
+    <string name="transcript_saved">Transcript saved</string>
+    <string name="save_failed">Could not be saved</string>
+    <string name="transcript_export">Save as WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">The library could not be saved.</string>
+    <string name="refresh_partly">Some shows could not be refreshed.</string>
+    <string name="download_not_removed">The download could not be fully removed. Please try again.</string>
+    <string name="cover_not_removed">The cover could not be removed from the cache.</string>
+    <string name="choose_audio_file">Please choose an audio file.</string>
+    <string name="file_unreadable">The file cannot be read. Please choose a local audio file.</string>
+    <string name="transcript_not_removed">The transcript could not be removed.</string>
+    <string name="link_failed">The link could not be opened.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">1 episode</item>
+        <item quantity="other">%d episodes</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">1 show</item>
+        <item quantity="other">%d shows</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">1 moment</item>
+        <item quantity="other">%d moments</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">1 recording</item>
+        <item quantity="other">%d recordings</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">1 episode loading</item>
+        <item quantity="other">%d episodes loading</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Download 1 episode?</item>
+        <item quantity="other">Download %d episodes?</item>
+    </plurals>
+</resources>

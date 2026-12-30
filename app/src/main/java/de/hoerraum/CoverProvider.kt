@@ -1,0 +1,77 @@
+package de.hoerraum
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.graphics.Bitmap
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
+import java.io.File
+import java.io.FileNotFoundException
+import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
+
+/** Covers get an address of this app, because a car's screen loads nothing from the internet itself. */
+internal object Covers {
+    private val known = ConcurrentHashMap<String, String>()
+
+    fun name(url: String) = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
+        .take(16).joinToString("") { "%02x".format(it) }
+
+    fun uri(context: Context, url: String): Uri? {
+        if (!url.startsWith("https://")) return null
+        val name = name(url)
+        known[name] = url
+        return Uri.Builder().scheme("content").authority(context.packageName + ".covers").appendPath(name).build()
+    }
+
+    /** The car may keep an address longer than this process lived. */
+    fun url(context: Context, name: String): String? = known[name] ?: CarShelf.read(Archive(context)).let { shelf ->
+        (shelf.shows.map { it.art } + shelf.episodes.map { it.art }).distinct().firstOrNull { it.startsWith("https://") && name(it) == name }
+            ?.also { known[name] = it }
+    }
+}
+
+/** Hands out covers of the library, and nothing else. */
+class CoverProvider : ContentProvider() {
+    override fun onCreate() = true
+
+    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+        val context = context ?: throw FileNotFoundException()
+        val name = uri.lastPathSegment.orEmpty()
+        if (mode != "r" || uri.pathSegments.size != 1 || !Regex("[0-9a-f]{32}").matches(name)) throw FileNotFoundException()
+        val folder = File(context.cacheDir, "covers")
+        val file = File(folder, "$name.jpg")
+        if (!file.isFile) {
+            val url = Covers.url(context, name) ?: throw FileNotFoundException()
+            val picture = runBlocking { withTimeoutOrNull(12_000) {
+                val request = ImageRequest.Builder(context).data(url).size(SIDE, SIDE).allowHardware(false).build()
+                (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
+            } } ?: throw FileNotFoundException()
+            folder.mkdirs()
+            // Written aside first: two screens can ask for the same cover at once.
+            val part = File.createTempFile(name, ".part", folder)
+            try {
+                part.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                if (!part.renameTo(file) && !file.isFile) throw FileNotFoundException()
+            } finally { part.delete() }
+        }
+        return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    override fun getType(uri: Uri) = "image/jpeg"
+    override fun query(uri: Uri, columns: Array<String>?, where: String?, args: Array<String>?, order: String?): Cursor? = null
+    override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+    override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
+    override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
+
+    private companion object { const val SIDE = 640 }
+}

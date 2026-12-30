@@ -35,6 +35,9 @@ object Motion {
     /** Mini player to full player and back. The edges are clamped, so it must not overshoot. */
     fun player(): FiniteAnimationSpec<Float> = spring(dampingRatio = 1f, stiffness = 330f, visibilityThreshold = Settled)
 
+    /** One page of a sheet after another. Quicker than a whole screen, as the way is shorter. */
+    fun <T> page(threshold: T? = null): FiniteAnimationSpec<T> = spring(dampingRatio = 1f, stiffness = 380f, visibilityThreshold = threshold)
+
     /** Sheets: settles fast with a hair of overshoot. */
     fun sheet(): FiniteAnimationSpec<Float> = spring(dampingRatio = 0.86f, stiffness = 300f, visibilityThreshold = Fine)
 }

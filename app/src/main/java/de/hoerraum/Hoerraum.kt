@@ -1,5 +1,7 @@
 package de.hoerraum
 
+import kotlinx.coroutines.flow.mapLatest
+import androidx.compose.animation.core.animateFloatAsState
 import de.hoerraum.ui.QuietButton
 import de.hoerraum.ui.GlassDialog
 import androidx.compose.animation.*
@@ -21,8 +23,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import kotlin.math.abs
 import androidx.compose.animation.core.Animatable
 import androidx.compose.ui.graphics.graphicsLayer
@@ -55,7 +55,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlin.math.roundToInt
 
-enum class Panel { None, Details, Notes, Transcript, Timer, Speed, Settings, Swipe, Queue, Licenses, Glass }
+enum class Panel { None, Details, Notes, Transcript, Timer, Speed, Settings, Swipe, Queue, Licenses, Glass, Speakers }
 
 @Stable
 class Pages {
@@ -149,13 +149,14 @@ class Pages {
     }
 }
 
-private val places = listOf(
-    LiquidItem("Heute", Icons.Rounded.Home),
-    LiquidItem("Suche", Icons.Rounded.Search),
+private fun tabs() = listOf(
+    LiquidItem(tr(R.string.tab_today), Icons.Rounded.Home),
+    LiquidItem(tr(R.string.tab_search), Icons.Rounded.Search),
     LiquidItem("FAZ+", Icons.Rounded.Headphones),
-    LiquidItem("Mediathek", Icons.Rounded.LibraryMusic)
+    LiquidItem(tr(R.string.tab_library), Icons.Rounded.LibraryMusic)
 )
 
+@OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 @Composable
 fun Hoerraum(library: Library) {
     val entrance = remember { Animatable(0f) }
@@ -164,6 +165,7 @@ fun Hoerraum(library: Library) {
     val bg = MaterialTheme.colorScheme.background
     val scope = rememberCoroutineScope()
     val focus = LocalFocusManager.current
+    val places = remember { tabs() }
     val pager = rememberPagerState { places.size }
     val dragged by pager.interactionSource.collectIsDraggedAsState()
     var swiped by remember { mutableStateOf(false) }
@@ -187,10 +189,10 @@ fun Hoerraum(library: Library) {
                 // Skip intermediate lazy lists on long jumps. Swipes still track the finger.
                 pager.scrollToPage(it)
                 jump.snapTo(if (delta > 0) 1f else -1f)
-                jump.animateTo(0f, tween(235, easing = LinearOutSlowInEasing))
+                jump.animateTo(0f, spring(dampingRatio = .86f, stiffness = 420f, visibilityThreshold = .001f))
             } else {
                 jump.snapTo(0f)
-                pager.animateScrollToPage(it, animationSpec = tween(250, easing = FastOutSlowInEasing))
+                pager.animateScrollToPage(it, animationSpec = spring(dampingRatio = 1f, stiffness = 480f))
             }
         }
     }
@@ -264,7 +266,8 @@ fun Hoerraum(library: Library) {
     LaunchedEffect(Unit) {
         while (ready < places.lastIndex) {
             kotlinx.coroutines.delay(if (ready == 0) 900 else 350)
-            snapshotFlow { pager.isScrollInProgress }.first { !it }
+            // Not under a finger or while a list still runs on: building a page would be felt there.
+            snapshotFlow { pager.isScrollInProgress || Touch.down }.mapLatest { if (!it) kotlinx.coroutines.delay(700); it }.first { !it }
             ready++
         }
     }
@@ -308,14 +311,14 @@ fun Hoerraum(library: Library) {
         // The lists stay composed under the player, so folding it back only has to move it.
         val mini = session?.compact == true || current != null
         Box(Modifier.fillMaxSize().whileTrue { !covered.value }) {
-            if (mini) Spacer(Modifier.fillMaxSize().glassSource(floor, { false }) { drawRect(bg) })
-            Box(Modifier.fillMaxSize().glassSource(source) { drawRect(bg) }) {
+            if (mini && refracts) Spacer(Modifier.fillMaxSize().glassSource(floor, { false }) { drawRect(bg) })
+            Box(Modifier.fillMaxSize().then(if (refracts) Modifier.glassSource(source) { drawRect(bg) } else Modifier)) {
                 Box(Modifier.fillMaxSize().beneath({ maxOf(shelf.progress, all.progress, one.progress) }) {
                     shelf.covering || all.covering || one.covering
                 }.background(bg).statusBarsPadding().padding(start = railSpace),
                     contentAlignment = Alignment.TopCenter) {
                     HorizontalPager(pager, beyondViewportPageCount = ready, modifier = Modifier.widthIn(max = 700.dp).fillMaxSize().graphicsLayer {
-                        translationX = jump.value * 32.dp.toPx()
+                        translationX = jump.value * 44.dp.toPx()
                         alpha = 1f - .28f * abs(jump.value)
                         // Fades each part on its own, not a picture of the whole screen.
                         compositingStrategy = CompositingStrategy.ModulateAlpha
@@ -364,21 +367,36 @@ fun Hoerraum(library: Library) {
                 ScrollFade(bg, Modifier.graphicsLayer { alpha = 1f - one.progress.coerceIn(0f, 1f) }.fillMaxWidth().statusBarsPadding().height(10.dp))
                 // With a mini player the list ends behind it, so no half line is left over between the two bars.
                 val under = with(density) { bars.toDp() } - MiniHeight
-                Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
-                    ScrollFade(bg.copy(alpha = if (mini) 1f else .88f), Modifier.fillMaxWidth()
-                        .height(if (mini) MiniHeight else (under + MiniHeight) * .8f), fromTop = false)
-                    if (mini) Box(Modifier.fillMaxWidth().height(under.coerceAtLeast(0.dp)).background(bg))
+                // Both grounds are there at once while the mini player comes or goes, one fading into the other.
+                val solid = animateFloatAsState(if (mini) 1f else 0f, tween(200), label = "Grund")
+                val both by remember { derivedStateOf { if (solid.value <= 0f) 0 else if (solid.value >= 1f) 2 else 1 } }
+                if (both < 2) ScrollFade(bg.copy(alpha = .88f), Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = 1f - solid.value }
+                    .fillMaxWidth().height((under + if (mini) 0.dp else MiniHeight).coerceAtLeast(MiniHeight) * .8f), fromTop = false)
+                if (both > 0) Column(Modifier.align(Alignment.BottomCenter).graphicsLayer { alpha = solid.value }.fillMaxWidth()) {
+                    ScrollFade(bg, Modifier.fillMaxWidth().height(MiniHeight), fromTop = false)
+                    Box(Modifier.fillMaxWidth().height(under.coerceAtLeast(0.dp)).background(bg))
                 }
             }
             CompositionLocalProvider(LocalGlassSource provides source) {
                 Column(Modifier.align(Alignment.BottomCenter).onSizeChanged { bars = it.height }.navigationBarsPadding()
                     .padding(start = railSpace, bottom = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (session != null && session.compact) {
-                        PublisherMiniPlayer(session, plusStage, Modifier.playerDock(plusStage, !session.preparing) {
-                            session.showControls = true
-                        }) { nav.publisher = null }
-                    } else current?.let {
-                        MiniPlayer(library, nav, it, stage, Modifier.miniPlayer().playerDock(stage) { nav.player = true })
+                    // The first episode brings it up from below, and the last one takes it down again.
+                    AnimatedContent(session?.takeIf { it.compact } ?: current, transitionSpec = {
+                        (slideInVertically(spring(.8f, 360f)) { it } + scaleIn(spring(.8f, 360f), .92f) + fadeIn(tween(170)))
+                            .togetherWith(slideOutVertically(spring(1f, 420f)) { it } + scaleOut(tween(220), .95f) + fadeOut(tween(160))).using(null)
+                    }, contentAlignment = Alignment.BottomCenter, contentKey = { if (it is Episode) "own" else it }, label = "Mini-Player") { playing ->
+                        when (playing) {
+                            is PublisherSession -> {
+                                // One that leaves no longer has a player it could open into.
+                                val idle = remember { PlayerStage(false) }
+                                val here = playing === session
+                                PublisherMiniPlayer(playing, if (here) plusStage else idle, if (here) Modifier.playerDock(plusStage, !playing.preparing) {
+                                    playing.showControls = true
+                                } else Modifier) { if (nav.publisher === playing) nav.publisher = null }
+                            }
+                            is Episode -> MiniPlayer(library, nav, playing, stage, Modifier.miniPlayer().playerDock(stage) { nav.player = true })
+                            else -> Unit
+                        }
                     }
                     if (!wide) {
                         Spacer(Modifier.height(8.dp))
@@ -398,7 +416,7 @@ fun Hoerraum(library: Library) {
             }
         }
         if (current != null) PlayerHost(stage, full, current.artwork(library), current.show, { nav.player = it }, {
-            MiniWords(current.title, current.show)
+            MiniWords(current.title, whereOr(current.origin))
             MiniKey(if (library.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow)
             MiniKey(Icons.Rounded.Forward30)
         }) { handle, wash ->
@@ -433,24 +451,24 @@ fun Hoerraum(library: Library) {
         }
         GlassDialog(onDismissRequest = ::dismissCheck,
             title = { Text(when (access) {
-                Access.Free -> "Kein FAZ+ Abonnement"
-                Access.SignedOut -> "Noch nicht angemeldet"
-                else -> "FAZ+ nicht prüfbar"
+                Access.Free -> tr(R.string.plus_none_title)
+                Access.SignedOut -> tr(R.string.plus_signed_out)
+                else -> tr(R.string.plus_unknown)
             }) },
             text = { Text(when (access) {
-                Access.Free -> "Dieses Konto hat keinen FAZ+ Zugang. Kostenlose Folgen bleiben verfügbar."
-                Access.SignedOut -> "Bitte schließe die Anmeldung bei FAZ.NET ab."
-                else -> "Der Zugriff ließ sich gerade nicht bestätigen. Bitte versuche es erneut."
+                Access.Free -> tr(R.string.plus_none_text)
+                Access.SignedOut -> tr(R.string.plus_signed_out_text)
+                else -> tr(R.string.plus_unknown_text)
             }) },
             confirmButton = { QuietButton(onClick = {
                 library.access = Access.Unknown
                 nav.publisher = PublisherSession(FAZ_ACCOUNT, null)
-            }) { Text(if (access == Access.Free) "Anderes Konto" else "Erneut versuchen") } },
-            dismissButton = { QuietButton(onClick = ::dismissCheck) { Text("Schließen") } })
+            }) { Text(if (access == Access.Free) tr(R.string.plus_other_account) else tr(R.string.retry)) } },
+            dismissButton = { QuietButton(onClick = ::dismissCheck) { Text(tr(R.string.close)) } })
     }
     library.sharedUrl?.let { url ->
         GlassDialog(onDismissRequest = { library.sharedUrl = null },
-            title = { Text("Bei FAZ+ speichern?") },
+            title = { Text(tr(R.string.plus_save_title)) },
             text = { Text(linkLabel(url)) },
             confirmButton = { QuietButton(onClick = {
                 library.saveLink(url)
@@ -458,8 +476,8 @@ fun Hoerraum(library: Library) {
                 nav.panel = Panel.None
                 nav.player = false
                 nav.goTo = 2
-            }) { Text("Speichern") } },
-            dismissButton = { QuietButton(onClick = { library.sharedUrl = null }) { Text("Abbrechen") } })
+            }) { Text(tr(R.string.save)) } },
+            dismissButton = { QuietButton(onClick = { library.sharedUrl = null }) { Text(tr(R.string.cancel)) } })
     }
 }
 
@@ -503,10 +521,13 @@ private fun RowScope.MiniWords(title: String, show: String) = Column(Modifier.we
     Text(show, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.bodySmall, color = ink.onSurfaceVariant)
 }
 
+/** The speaker it plays on, or else the show. */
+private fun whereOr(show: String) = Speakers.active?.let { tr(R.string.on_speaker, it.name) } ?: show
+
 /** A key of the mini player as it looks on the way there. */
 @Composable
 private fun MiniKey(icon: androidx.compose.ui.graphics.vector.ImageVector) =
-    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = ink.onSurface) }
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { SwapIcon(icon, null, tint = ink.onSurface) }
 
 /** Both mini players share one place and one size, which is where the full player folds into. */
 internal fun Modifier.miniPlayer() = padding(horizontal = 16.dp).widthIn(max = 548.dp).fillMaxWidth()
@@ -536,12 +557,12 @@ private fun MiniPlayer(lib: Library, nav: Pages, episode: Episode, stage: Player
                 (slideOutVertically { height -> -height / 2 } + fadeOut(tween(120)))
         }, contentKey = { ep -> ep.id }, label = "Mini-Player") { ep ->
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Artwork(ep.artwork(lib), ep.show, 42, 15)
-                MiniWords(ep.title, ep.show)
+                Artwork(ep.artwork(lib), ep.show, 42, 8)
+                MiniWords(ep.title, whereOr(ep.origin))
             }
         }
         Action(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-            if (lib.playing) "Pausieren" else "Abspielen") { lib.toggle(episode) }
-        Action(Icons.Rounded.Forward30, "30 Sekunden vor") { lib.seek(lib.position + 30_000) }
+            if (lib.playing) tr(R.string.pause) else tr(R.string.play)) { lib.toggle(episode) }
+        Action(Icons.Rounded.Forward30, tr(R.string.forward_30)) { lib.seek(lib.position + 30_000) }
     }
 }

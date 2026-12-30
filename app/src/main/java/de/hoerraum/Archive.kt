@@ -58,9 +58,12 @@ internal fun openEnclosure(audio: String): HttpsURLConnection {
 // Account URLs must never be accepted from Android shares.
 internal const val FAZ_ACCOUNT = "https://abo.faz.net/login"
 const val FAZ_PODCASTS = "https://www.faz.net/podcasts/"
+/** Stored with every imported recording. What the listener reads is [origin]. */
 const val OWN_RECORDINGS = "Eigene Audios"
 
 val Episode.local: Boolean get() = audio.startsWith("content://")
+/** Where it is from, in words. */
+val Episode.origin: String get() = if (local) tr(R.string.own_recordings) else show
 
 private val sharedLink = Regex("""https://[^\s<>"]+""", RegexOption.IGNORE_CASE)
 
@@ -103,6 +106,8 @@ internal fun isAudioResponse(mime: String) =
 class Archive(private val context: Context) {
     val prefs = context.getSharedPreferences("library", Context.MODE_PRIVATE)
     private val cache = AtomicFile(File(context.filesDir, "library.json"))
+    /** Changes with every write. The file's own time only counts whole seconds on some phones. */
+    internal val stamp get() = writes.get()
     private val audioDir = File(context.filesDir, "episodes").apply { mkdirs() }
 
     // Only the first reader in this process can see leftovers from a killed transfer.
@@ -176,6 +181,7 @@ class Archive(private val context: Context) {
     // AtomicFile does not coordinate readers in other Archive instances (downloads and sync).
     private companion object {
         val libraryLock = Any()
+        val writes = java.util.concurrent.atomic.AtomicInteger()
         val transferLocks = Array(64) { Mutex() }
         var cleaned = false
     }
@@ -194,6 +200,7 @@ class Archive(private val context: Context) {
         try {
             out.write(bytes)
             cache.finishWrite(out)
+            writes.incrementAndGet()
         } catch (e: Exception) {
             cache.failWrite(out)
             throw e

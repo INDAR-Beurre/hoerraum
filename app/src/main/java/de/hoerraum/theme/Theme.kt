@@ -3,6 +3,17 @@
 
 package de.hoerraum.theme
 
+import androidx.compose.ui.graphics.luminance
+import androidx.activity.compose.LocalActivity
+import kotlin.coroutines.coroutineContext
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.runtime.withFrameNanos
+import de.hoerraum.glass.Power
+import de.hoerraum.glass.Phone
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -20,8 +31,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.em
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.getValue
 import com.materialkolor.PaletteStyle
@@ -156,7 +165,8 @@ internal fun HoerraumTheme(dark: Boolean, accent: String = "", cover: Pair<Strin
         accent == CoverColours -> CoverSeeds.scheme(context, cover.first, cover.second, dark)
             ?.let { remember(it, plain) { plain.wearing(it) } } ?: plain
         accent == Wallpaper && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            // Read from the system once, or every step of the fade would start another one.
+            LocalConfiguration.current.let { remember(dark, it) { if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context) } }
         accent.isNotEmpty() && seed != null ->
             rememberDynamicColorScheme(seedColor = seed, isDark = dark, style = PaletteStyle.TonalSpot)
         else -> plain
@@ -169,19 +179,54 @@ internal fun HoerraumTheme(dark: Boolean, accent: String = "", cover: Pair<Strin
     )
 }
 
-/** Fades every colour the app uses, so switching light, dark or accent never flashes. */
+/** The way from one set of colours to the next. */
+private class Fade(start: ColorScheme) { var shown by mutableStateOf(start) }
+
+/**
+ * Fades every colour the app uses, so another accent never flashes. Between light and dark see [Veil]. Each step draws the
+ * whole app anew, and there are no more of them than can be told apart: fewer still on a weak phone.
+ */
 @Composable
 private fun ColorScheme.animated(): ColorScheme {
-    @Composable
-    fun Color.fade(): Color { val now by animateColorAsState(this, tween(320), label = "Farbe"); return now }
-    return copy(
-        primary = primary.fade(), onPrimary = onPrimary.fade(),
-        primaryContainer = primaryContainer.fade(), onPrimaryContainer = onPrimaryContainer.fade(),
-        secondaryContainer = secondaryContainer.fade(), onSecondaryContainer = onSecondaryContainer.fade(),
-        background = background.fade(), onBackground = onBackground.fade(),
-        surface = surface.fade(), onSurface = onSurface.fade(), onSurfaceVariant = onSurfaceVariant.fade(),
-        surfaceContainerLowest = surfaceContainerLowest.fade(), surfaceContainerLow = surfaceContainerLow.fade(),
-        surfaceContainer = surfaceContainer.fade(), surfaceContainerHigh = surfaceContainerHigh.fade(),
-        surfaceContainerHighest = surfaceContainerHighest.fade(), outlineVariant = outlineVariant.fade()
+    val target = this
+    val fade = remember { Fade(target) }
+    val steps = when (Phone.power) { Power.Full -> 12; Power.Light -> 6; Power.Plain -> 4 }
+    val window = LocalActivity.current?.window
+    LaunchedEffect(target) {
+        if (fade.shown === target) return@LaunchedEffect
+        if (window != null && (target.background.luminance() > .5f) != (fade.shown.background.luminance() > .5f))
+            return@LaunchedEffect Veil.over(window) { fade.shown = target }
+        val from = fade.shown
+        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+        var share = if (scale == 0f) 1f else 0f
+        var step = 0
+        // A slow frame holds the fade up instead of jumping over the rest of it.
+        var last = withFrameNanos { it }
+        while (share < 1f) {
+            val time = withFrameNanos { it }
+            share += ((time - last) / (320e6f * scale)).coerceAtMost(1.6f / steps)
+            last = time
+            val now = (share * steps).toInt()
+            if (now != step && now < steps) { step = now; fade.shown = lerp(from, target, now / steps.toFloat()) }
+        }
+        fade.shown = target
+    }
+    return fade.shown
+}
+
+private fun lerp(from: ColorScheme, to: ColorScheme, share: Float): ColorScheme {
+    fun mix(role: ColorScheme.() -> Color) = lerp(from.role(), to.role(), share)
+    return to.copy(
+        primary = mix { primary }, onPrimary = mix { onPrimary },
+        primaryContainer = mix { primaryContainer }, onPrimaryContainer = mix { onPrimaryContainer },
+        secondary = mix { secondary }, onSecondary = mix { onSecondary },
+        secondaryContainer = mix { secondaryContainer }, onSecondaryContainer = mix { onSecondaryContainer },
+        tertiary = mix { tertiary }, onTertiary = mix { onTertiary },
+        tertiaryContainer = mix { tertiaryContainer }, onTertiaryContainer = mix { onTertiaryContainer },
+        background = mix { background }, onBackground = mix { onBackground },
+        surface = mix { surface }, onSurface = mix { onSurface }, onSurfaceVariant = mix { onSurfaceVariant },
+        surfaceContainerLowest = mix { surfaceContainerLowest }, surfaceContainerLow = mix { surfaceContainerLow },
+        surfaceContainer = mix { surfaceContainer }, surfaceContainerHigh = mix { surfaceContainerHigh },
+        surfaceContainerHighest = mix { surfaceContainerHighest }, outlineVariant = mix { outlineVariant }
     )
 }

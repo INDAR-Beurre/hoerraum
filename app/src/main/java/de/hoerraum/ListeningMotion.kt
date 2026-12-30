@@ -51,8 +51,8 @@ internal fun ListeningFeedback(lib: Library, modifier: Modifier = Modifier) {
             Row(Modifier.semantics { liveRegion = LiveRegionMode.Polite }.padding(start = 14.dp, end = 7.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ListeningGlyph(event.heard)
-                Text(if (event.heard) "Gehört" else "Ungehört", style = type.titleSmall, color = ink.inverseOnSurface)
-                QuietButton(onClick = { lib.undoListening(event) }) { Text("Rückgängig", color = ink.inversePrimary) }
+                Text(if (event.heard) tr(R.string.heard) else tr(R.string.unheard), style = type.titleSmall, color = ink.inverseOnSurface)
+                QuietButton(onClick = { lib.undoListening(event) }) { Text(tr(R.string.undo), color = ink.inversePrimary) }
             }
         }
     }
@@ -85,7 +85,8 @@ private fun ListeningGlyph(heard: Boolean) {
 }
 
 @Composable
-internal fun LazyItemScope.MovingRow(content: @Composable () -> Unit) {
-    Column(Modifier.animateItem(fadeInSpec = tween(165), placementSpec = spring(.9f, 450f),
+internal fun LazyItemScope.MovingRow(late: Boolean = false, content: @Composable () -> Unit) {
+    // [late] waits until what stood in the same place is gone.
+    Column(Modifier.animateItem(fadeInSpec = tween(165, if (late) 150 else 0), placementSpec = spring(.9f, 450f),
         fadeOutSpec = tween(165))) { content() }
 }

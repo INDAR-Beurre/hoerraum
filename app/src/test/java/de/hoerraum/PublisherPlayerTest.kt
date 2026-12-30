@@ -79,4 +79,11 @@ class PublisherPlayerTest {
         assertEquals("", session.command)
         assertFalse(session.compact)
     }
+
+    @Test fun signingInCountsAsDoneOnEveryPageItMayEndOn() {
+        for (url in listOf("https://www.faz.net/", "https://www.faz.net", "https://www.faz.net/podcasts", "https://abo.faz.net/", "https://abo.faz.net"))
+            assertTrue(url, isReturnLanding(url))
+        for (url in listOf("https://abo.faz.net/checkout", "https://www.faz.net/aktuell/politik/", "https://abo.faz.net.example.com/", "http://abo.faz.net/", ""))
+            assertFalse(url, isReturnLanding(url))
+    }
 }

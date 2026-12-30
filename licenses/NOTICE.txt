@@ -24,6 +24,14 @@ The selected rounded AndroidX icons are unmodified Kotlin files from
 androidx.compose.material:material-icons-extended:1.7.8, distributed by Google.
 Only the used vectors are compiled to keep DEX size and build memory low.
 
+The speaker, display, phone and Cast symbols are paths from Google's Material Icons,
+https://github.com/google/material-design-icons, Apache License 2.0.
+
+Google Cast SDK, Google LLC
+com.google.android.gms:play-services-cast-framework, used under the Android Software
+Development Kit License, https://developer.android.com/studio/terms, and the
+Google Cast SDK terms, https://developers.google.com/cast/docs/terms
+
 The Apache 2.0 license in Material-Glass.txt also applies to the following.
 AndroidX, Compose, Material 3 and Media3, The Android Open Source Project
 Kotlin and coroutines, JetBrains

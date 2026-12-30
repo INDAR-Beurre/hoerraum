@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">pt</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Hoje</string>
+    <string name="tab_search">Buscar</string>
+    <string name="tab_library">Biblioteca</string>
+    <string name="shows">Programas</string>
+    <string name="episodes">Episódios</string>
+    <string name="episode">Episódio</string>
+    <string name="new_episodes">Novos episódios</string>
+    <string name="newest_episode">Último episódio</string>
+    <string name="continue_listening">Continuar ouvindo</string>
+    <string name="queue">Fila</string>
+    <string name="saved">Salvos</string>
+    <string name="downloads">Downloads</string>
+    <string name="history">Histórico</string>
+    <string name="marks">Marcadores</string>
+    <string name="subscriptions">Inscrições</string>
+    <string name="own_recordings">Áudios próprios</string>
+    <string name="settings">Configurações</string>
+
+    <!-- Buttons -->
+    <string name="back">Voltar</string>
+    <string name="close">Fechar</string>
+    <string name="cancel">Cancelar</string>
+    <string name="cancel_count">Cancelar (%1$d)</string>
+    <string name="remove">Remover</string>
+    <string name="delete">Excluir</string>
+    <string name="save">Salvar</string>
+    <string name="done">Concluído</string>
+    <string name="reset">Redefinir</string>
+    <string name="undo">Desfazer</string>
+    <string name="retry">Tentar de novo</string>
+    <string name="reload">Recarregar</string>
+    <string name="play">Reproduzir</string>
+    <string name="pause">Pausar</string>
+    <string name="pause_short">Pausa</string>
+    <string name="resume">Continuar</string>
+    <string name="back_10">Voltar 10 segundos</string>
+    <string name="forward_30">Avançar 30 segundos</string>
+    <string name="from_start">Começar do início</string>
+    <string name="next_episode">Próximo episódio</string>
+    <string name="play_queue">Reproduzir a fila</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Hoje</string>
+    <string name="date_yesterday">Ontem</string>
+    <string name="minutes_under_one">&lt; 1 min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="time_left">Faltam %1$s</string>
+    <string name="in_7_days">em 7 dias</string>
+    <string name="in_last_7_days">nos últimos 7 dias</string>
+    <string name="offline_time">%1$s off-line</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Nenhum ainda</string>
+    <string name="rss_feed">Feed RSS</string>
+    <string name="audio_file">Arquivo de áudio</string>
+    <string name="discover_shows">Descobrir programas</string>
+    <string name="no_subscriptions">Nenhuma inscrição ainda</string>
+    <string name="for_later">Para depois</string>
+    <string name="listen_offline">Ouvir off-line</string>
+    <string name="nothing_queued">Nada planejado</string>
+    <string name="nothing_heard">Nada ouvido ainda</string>
+    <string name="import_audio">Importar áudio</string>
+    <string name="no_marks">Nenhum marcador ainda</string>
+    <string name="no_marks_text">A bandeira no player guarda um momento.</string>
+    <string name="no_subscriptions_text">Os novos episódios dos seus programas aparecerão em “Hoje”.</string>
+    <string name="no_saved">Nada salvo ainda</string>
+    <string name="no_saved_text">O marcador traz um episódio para cá.</string>
+    <string name="discover_episodes">Descobrir episódios</string>
+    <string name="no_downloads">Nenhum download ainda</string>
+    <string name="no_downloads_text">Os episódios baixados também tocam off-line.</string>
+    <string name="see_new_episodes">Ver novos episódios</string>
+    <string name="no_history_text">Aqui você vê o que ouviu e quando.</string>
+    <string name="no_recordings">Nenhuma gravação ainda</string>
+    <string name="no_recordings_text">Ouça seus próprios arquivos de áudio no Hörraum.</string>
+    <string name="choose_audio">Escolher áudio</string>
+    <string name="play_from_here">Reproduzir daqui</string>
+    <string name="remove_mark_at">Remover o marcador %1$s</string>
+    <string name="remove_mark">Remover o marcador</string>
+
+    <!-- Search -->
+    <string name="search">Buscar</string>
+    <string name="search_hint">Episódios ou programas</string>
+    <string name="search_clear">Limpar busca</string>
+    <string name="search_text">Buscar no texto</string>
+    <string name="filter_all">Todos</string>
+    <string name="filter_transcript">Texto</string>
+    <string name="filter_short">≤ 15 min</string>
+    <string name="filter_offline">Off-line</string>
+    <string name="no_matching_episodes">Nenhum episódio encontrado</string>
+    <string name="no_matches">Nenhum resultado</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Inscrito</string>
+    <string name="subscribe">Inscrever-se</string>
+    <string name="all_shows">Todos</string>
+    <string name="newest">Último</string>
+    <string name="open_show">Abrir programa</string>
+    <string name="load_missing_shows">Carregar programas ausentes</string>
+    <string name="to_library">Ir para a biblioteca</string>
+    <string name="all_heard">Todos os episódios ouvidos</string>
+    <string name="show_heard">Mostrar ouvidos</string>
+    <string name="no_episodes">Nenhum episódio disponível</string>
+    <string name="no_episodes_loaded">Nenhum episódio carregado</string>
+    <string name="rss_unreachable">Feed RSS inacessível</string>
+    <string name="rss_end_title">Remover a inscrição RSS?</string>
+    <string name="rss_end_text">“%1$s” não será mais atualizado. Os episódios salvos e baixados permanecem.</string>
+    <string name="rss_add">Adicionar feed RSS</string>
+    <string name="rss_add_text">Link RSS público ou pessoal, por exemplo do Podigee.</string>
+    <string name="rss_address">Endereço do feed</string>
+    <string name="rss_need_https">Digite um link de feed HTTPS.</string>
+    <string name="rss_failed">Feed inacessível. Verifique o endereço e a conexão.</string>
+    <string name="rss_no_podcast">Nenhum podcast RSS com episódios HTTPS reproduzíveis encontrado.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Visão geral dos podcasts</string>
+    <string name="plus_connected">FAZ+ conectado</string>
+    <string name="plus_sign_in">Entrar no FAZ+</string>
+    <string name="plus_none_loaded">Nenhum episódio FAZ+ carregado</string>
+    <string name="plus_not_loaded">FAZ+ não carregado</string>
+    <string name="plus_none_title">Sem assinatura FAZ+</string>
+    <string name="plus_signed_out">Ainda não conectado</string>
+    <string name="plus_unknown">Não foi possível verificar o FAZ+</string>
+    <string name="plus_none_text">Esta conta não tem acesso ao FAZ+. Os episódios gratuitos continuam disponíveis.</string>
+    <string name="plus_signed_out_text">Conclua o login no FAZ.NET.</string>
+    <string name="plus_unknown_text">Não foi possível confirmar o acesso agora. Tente de novo.</string>
+    <string name="plus_other_account">Outra conta</string>
+    <string name="plus_save_title">Salvar no FAZ+?</string>
+    <string name="plus_checking">Verificando FAZ+…</string>
+    <string name="plus_open">Abrir FAZ+</string>
+    <string name="plus_play">Reproduzir FAZ+</string>
+    <string name="plus_pause">Pausar FAZ+</string>
+    <string name="plus_stop">Encerrar FAZ+</string>
+    <string name="plus_close">Fechar FAZ+</string>
+    <string name="plus_minimise">Minimizar FAZ+</string>
+    <string name="plus_save">Salvar episódio FAZ+</string>
+    <string name="plus_playback">Reprodução do FAZ+</string>
+    <string name="plus_unavailable">Indisponível para FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET indisponível</string>
+    <string name="faz_show_page">Programa no FAZ.NET</string>
+    <string name="faz_no_speed">Esta página da FAZ não permite mudar a velocidade.</string>
+    <string name="faz_no_background">A reprodução em segundo plano não está disponível agora.</string>
+    <string name="faz_no_webview">O Android System WebView está ausente.</string>
+    <string name="faz_only_links">Só é possível salvar links de podcasts e artigos do FAZ.NET.</string>
+    <string name="faz_need_link">Use um link de podcast ou artigo do FAZ.NET.</string>
+    <string name="public_section">Públicos</string>
+    <string name="only_public">Só públicos</string>
+    <string name="only_online">Só on-line</string>
+    <string name="public_offline">Reproduzir a versão pública off-line</string>
+
+    <!-- Episodes -->
+    <string name="preview">Prévia</string>
+    <string name="heard">Ouvido</string>
+    <string name="unheard">Não ouvido</string>
+    <string name="episode_details">Detalhes do episódio</string>
+    <string name="episode_more">Mais sobre o episódio</string>
+    <string name="open_in_app">Abrir no Hörraum</string>
+    <string name="save_short">Salvar</string>
+    <string name="save_episode">Salvar episódio</string>
+    <string name="unsave_episode">Remover dos salvos</string>
+    <string name="now_saved">Salvo</string>
+    <string name="now_unsaved">Removido dos salvos</string>
+    <string name="is_playing">Tocando agora</string>
+    <string name="now_queued">Na fila</string>
+    <string name="now_unqueued">Removido da fila</string>
+    <string name="queue_add">Adicionar à fila</string>
+    <string name="queue_remove">Remover da fila</string>
+    <string name="queue_empty">Nenhum outro episódio</string>
+    <string name="queue_next">A seguir</string>
+    <string name="queue_clear">Limpar</string>
+    <string name="move_up">Mover para cima</string>
+    <string name="move_down">Mover para baixo</string>
+    <string name="move">Mover</string>
+    <string name="mark_heard">Marcar como ouvido</string>
+    <string name="mark_unheard">Marcar como não ouvido</string>
+    <string name="library_remove">Remover da biblioteca</string>
+    <string name="share">Compartilhar</string>
+    <string name="recording">Gravação</string>
+    <string name="recording_remove_title">Remover a gravação?</string>
+    <string name="recording_remove_text">A transcrição será excluída. O arquivo original permanece.</string>
+    <string name="show_notes">Notas do episódio</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Aguardando</string>
+    <string name="download_running">Baixando</string>
+    <string name="download_checking">Verificando</string>
+    <string name="download_failed">Falha no download</string>
+    <string name="download">Baixar</string>
+    <string name="download_all">Baixar tudo</string>
+    <string name="download_retry">Tentar baixar de novo</string>
+    <string name="download_cancel">Cancelar download</string>
+    <string name="download_cancel_state">Cancelar download · %1$s</string>
+    <string name="download_remove">Remover download</string>
+    <string name="download_saved">Disponível off-line, remover download</string>
+    <string name="download_remove_title">Remover o download?</string>
+    <string name="download_remove_text">O áudio e as legendas salvas serão excluídos. Sua posição é mantida.</string>
+    <string name="download_remove_playing">A reprodução será pausada. O áudio e as legendas salvas serão excluídos. Sua posição é mantida.</string>
+    <string name="download_public">Baixar a versão pública</string>
+    <string name="download_public_title">Baixar a versão pública?</string>
+    <string name="download_public_text">O episódio RSS pode ser diferente da versão FAZ+.</string>
+    <string name="offline_of">%1$d de %2$d off-line</string>
+    <string name="offline_all">Todos off-line</string>
+    <string name="download_today_text">O Hörraum baixa os episódios exibidos em “Hoje”, inclusive com dados móveis. Isso pode ocupar muito espaço.</string>
+    <string name="download_show_text">O Hörraum baixa os episódios RSS listados aqui, inclusive com dados móveis. Isso pode ocupar muito espaço.</string>
+
+    <!-- Player -->
+    <string name="speed">Velocidade</string>
+    <string name="speed_is">Velocidade %1$s</string>
+    <string name="slower">Mais lento</string>
+    <string name="faster">Mais rápido</string>
+    <string name="sleep_timer">Timer para dormir</string>
+    <string name="timer_end_short">Fim</string>
+    <string name="timer_plus_5">+ 5 min</string>
+    <string name="timer_end">Fim do episódio</string>
+    <string name="timer_off">Desativar</string>
+    <string name="mark_save">Salvar marcador</string>
+    <string name="mark_saved">Marcador salvo</string>
+    <string name="position">Posição da reprodução</string>
+    <string name="player_minimise">Minimizar o player</string>
+    <string name="player_unavailable">Player indisponível. Reinicie o app.</string>
+    <string name="player_starting">O player ainda está iniciando. Tente de novo em instantes.</string>
+    <string name="play_failed">Falha na reprodução. Verifique a conexão e tente de novo.</string>
+    <string name="file_missing">Arquivo indisponível. Importe-o de novo.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Reproduzir em</string>
+    <string name="playing_on">Reproduzindo em %1$s</string>
+    <string name="on_speaker">Em %1$s</string>
+    <string name="play_on_speaker">Reproduzir em uma caixa de som</string>
+    <string name="this_phone">Este telefone</string>
+    <string name="connecting">Conectando…</string>
+    <string name="connecting_state">Conectando</string>
+    <string name="cast_needs_play">O Chromecast precisa do Google Play Services.</string>
+    <string name="cast_searching">Buscando no Wi-Fi…</string>
+    <string name="cast_none">Nenhum dispositivo neste Wi-Fi</string>
+    <string name="bluetooth_headphones">Bluetooth e fones</string>
+    <string name="cast_note">Via Google Cast. O Google recebe dados de uso.</string>
+    <string name="volume">Volume</string>
+    <string name="cast_failed">Não foi possível conectar a %1$s.</string>
+    <string name="own_phone_only">Os áudios próprios só tocam no telefone.</string>
+    <string name="cast_unplayable">Este dispositivo não consegue reproduzir o episódio.</string>
+
+    <!-- Settings -->
+    <string name="appearance">Aparência</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="glass">Vidro</string>
+    <string name="glass_plain">Simples</string>
+    <string name="player">Player</string>
+    <string name="player_classic">Clássico</string>
+    <string name="playback">Reprodução</string>
+    <string name="skip_silence">Pular silêncios</string>
+    <string name="auto_continue">Continuar automaticamente</string>
+    <string name="news_notify">Avisar sobre novos episódios</string>
+    <string name="hide_heard">Ocultar ouvidos em Hoje</string>
+    <string name="auto_heard">Marcar antigos como ouvidos</string>
+    <string name="today_downloads">Botão de download em Hoje</string>
+    <string name="swipes">Gestos</string>
+    <string name="swipe_right">Para a direita</string>
+    <string name="swipe_left">Para a esquerda</string>
+    <string name="swipe_heard">Ouvido</string>
+    <string name="swipe_unheard">Não ouvido</string>
+    <string name="swipe_save">Salvar</string>
+    <string name="swipe_none">Nenhuma ação</string>
+    <string name="off">Não</string>
+    <string name="refreshing">Atualizando…</string>
+    <string name="refresh">Atualizar episódios</string>
+    <string name="version_licences">Versão e licenças</string>
+    <string name="licences">Licenças</string>
+    <string name="vibration">Vibração</string>
+    <string name="vibration_soft">Suave</string>
+    <string name="vibration_medium">Média</string>
+    <string name="vibration_strong">Forte</string>
+    <string name="colours">Cores</string>
+    <string name="colours_cover">Capa</string>
+    <string name="colours_phone">Telefone</string>
+    <string name="colours_own">Própria</string>
+    <string name="violet">Violeta</string>
+    <string name="blue">Azul</string>
+    <string name="teal">Petróleo</string>
+    <string name="green">Verde</string>
+    <string name="yellow">Amarelo</string>
+    <string name="coral">Coral</string>
+    <string name="pink">Rosa</string>
+    <string name="hue">Matiz</string>
+    <string name="glass_adapt">Adaptar ao telefone</string>
+    <string name="glass_tint">Opacidade</string>
+    <string name="glass_bend">Refração</string>
+    <string name="glass_blur">Desfoque</string>
+    <string name="glass_fringe">Franja colorida</string>
+    <string name="glass_sway">Balanço dos controles</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Transcrição</string>
+    <string name="transcript_ai">Transcrição por IA</string>
+    <string name="transcript_missing">Transcrição indisponível</string>
+    <string name="check_connection">Verifique a conexão e tente de novo.</string>
+    <string name="to_position">Ir para a posição atual</string>
+    <string name="voice">Voz %1$s</string>
+    <string name="speech_on_device">Alemão · Vosk neste dispositivo</string>
+    <string name="speech_preparing">Preparando o modelo de voz…</string>
+    <string name="speech_loading">Baixando alemão</string>
+    <string name="speech_starting">Iniciando o reconhecimento de fala…</string>
+    <string name="speech_running">Criando a transcrição</string>
+    <string name="speech_load_failed">Não foi possível baixar o modelo de voz. Verifique a internet e o espaço livre.</string>
+    <string name="speech_start_failed">O modelo de voz não pode ser iniciado neste dispositivo.</string>
+    <string name="speech_read_failed">Não é possível ler esta gravação. Escolha um arquivo de áudio local.</string>
+    <string name="speech_none">Nenhuma fala em alemão reconhecida.</string>
+    <string name="speech_save_failed">Não foi possível salvar a transcrição. Verifique o espaço livre.</string>
+    <string name="speech_unsupported">O reconhecimento de fala não é compatível com este dispositivo.</string>
+    <string name="speech_leave_open">Você pode fechar esta tela. Mantenha o app aberto até terminar.</string>
+    <string name="speech_busy">Outra gravação está sendo transcrita agora.</string>
+    <string name="speech_model_note">O modelo alemão é baixado uma única vez da Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Sua gravação fica neste dispositivo. Use apenas áudio que você tem permissão para transcrever. O reconhecimento pode cometer erros.</string>
+    <string name="speech_create">Criar transcrição</string>
+    <string name="speech_load_create">Baixar modelo e transcrever</string>
+    <string name="transcript_delete">Excluir transcrição</string>
+    <string name="transcript_delete_title">Excluir a transcrição?</string>
+    <string name="transcript_delete_text">O arquivo de áudio permanece.</string>
+    <string name="delete_failed">Falha ao excluir</string>
+    <string name="transcript_saved">Transcrição salva</string>
+    <string name="save_failed">Falha ao salvar</string>
+    <string name="transcript_export">Salvar como WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Não foi possível salvar a biblioteca.</string>
+    <string name="refresh_partly">Alguns programas não puderam ser atualizados.</string>
+    <string name="download_not_removed">Não foi possível remover o download por completo. Tente de novo.</string>
+    <string name="cover_not_removed">Não foi possível remover a capa do cache.</string>
+    <string name="choose_audio_file">Escolha um arquivo de áudio.</string>
+    <string name="file_unreadable">Não é possível ler o arquivo. Escolha um arquivo de áudio local.</string>
+    <string name="transcript_not_removed">Não foi possível remover a transcrição.</string>
+    <string name="link_failed">Não foi possível abrir o link.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d episódio</item>
+        <item quantity="many">%d episódios</item>
+        <item quantity="other">%d episódios</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d programa</item>
+        <item quantity="many">%d programas</item>
+        <item quantity="other">%d programas</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d momento</item>
+        <item quantity="many">%d momentos</item>
+        <item quantity="other">%d momentos</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d gravação</item>
+        <item quantity="many">%d gravações</item>
+        <item quantity="other">%d gravações</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">Baixando %d episódio</item>
+        <item quantity="many">Baixando %d episódios</item>
+        <item quantity="other">Baixando %d episódios</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Baixar %d episódio?</item>
+        <item quantity="many">Baixar %d episódios?</item>
+        <item quantity="other">Baixar %d episódios?</item>
+    </plurals>
+</resources>

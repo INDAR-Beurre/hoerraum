@@ -63,7 +63,13 @@ internal object CoverSeeds {
     private val known = mutableStateMapOf<String, Int>()
     /** What was on disk. Apart from [known], as it is filled while composing. */
     private val stored = HashMap<String, Int>()
-    private val schemes = HashMap<Pair<Int, Boolean>, ColorScheme>()
+    private val schemes = java.util.concurrent.ConcurrentHashMap<Pair<Int, Boolean>, ColorScheme>()
+
+    /** Works out the colours of every cover seen before, away from the frames that will need them. */
+    fun warm(context: Context, dark: Boolean) {
+        val seeds = store(context).all.values.filterIsInstance<Int>().distinct() + Shade.entries.map { it.seed }
+        for (seed in seeds.take(120)) of(seed, dark)
+    }
 
     private fun store(context: Context) = context.getSharedPreferences("covers", Context.MODE_PRIVATE)
     private fun key(url: String) = url.hashCode().toString(36) + url.length
@@ -72,17 +78,40 @@ internal object CoverSeeds {
     private fun value(context: Context, url: String) =
         known[url] ?: stored.getOrPut(url) { store(context).getInt(key(url), 0) }
 
-    fun knows(context: Context, url: String) = value(context, url) != 0
+    fun knows(context: Context, url: String) = value(context, url) != 0 && field(context, url) != null
+
+    /** The cover in a few dots, for the page behind it. At hand from the first frame, once the cover was seen. */
+    private val fields = java.util.concurrent.ConcurrentHashMap<String, IntArray>()
+    fun field(context: Context, url: String): IntArray? = fields[url] ?: store(context).getString("w" + key(url), null)?.let(::dots)?.also { fields[url] = it }
+
+    /** Learned quietly while the cover stands somewhere, so the page it leads to need not change colour. */
+    suspend fun learnAhead(context: Context, url: String) {
+        if (knows(context, url)) return
+        kotlinx.coroutines.delay(700)
+        if (busy.add(url)) try { learn(context, url) } finally { busy.remove(url) }
+    }
+    private val busy: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     suspend fun learn(context: Context, url: String) {
         val result = SingletonImageLoader.get(context).execute(ImageRequest.Builder(context).data(url)
             .size(64).allowHardware(false).memoryCachePolicy(CachePolicy.DISABLED).build()).image ?: return
         val seed = withContext(Dispatchers.Default) {
-            val small = Bitmap.createScaledBitmap(result.toBitmap(), 32, 32, true)
-            coverSeed(IntArray(32 * 32).also { small.getPixels(it, 0, 32, 0, 0, 32, 32) })
+            val cover = result.toBitmap()
+            fun small(side: Int) = IntArray(side * side).also { Bitmap.createScaledBitmap(cover, side, side, true).getPixels(it, 0, side, 0, 0, side, side) }
+            fields[url] = small(WashSide)
+            coverSeed(small(32))
         } ?: Grey
+        withContext(Dispatchers.Default) { of(seed, false); of(seed, true) }
         known[url] = seed
-        store(context).edit().putInt(key(url), seed).apply()
+        withContext(Dispatchers.Default) {
+            val store = store(context)
+            store.edit().apply {
+                // Some feeds bring a new picture with every episode.
+                store.all.filterValues { it is String }.keys.let { if (it.size > 200) it.forEach(::remove) }
+                putInt(key(url), seed)
+                fields[url]?.let { putString("w" + key(url), dots(it)) }
+            }.apply()
+        }
     }
 
     /** The colours for a cover, or for the [name] of a show whose cover is missing or could not be loaded. */
@@ -97,6 +126,14 @@ internal object CoverSeeds {
 
     fun of(seed: Int, dark: Boolean): ColorScheme = schemes.getOrPut(seed to dark) { coverScheme(seed, dark) }
 }
+
+internal fun dots(pixels: IntArray): String = java.util.Base64.getEncoder().encodeToString(
+    ByteArray(pixels.size * 3) { (pixels[it / 3] shr (16 - 8 * (it % 3))).toByte() })
+internal fun dots(text: String): IntArray? = runCatching { java.util.Base64.getDecoder().decode(text) }.getOrNull()
+    ?.takeIf { it.size == WashSide * WashSide * 3 }?.let { bytes ->
+        fun part(at: Int) = bytes[at].toInt() and 255
+        IntArray(WashSide * WashSide) { (255 shl 24) or (part(it * 3) shl 16) or (part(it * 3 + 1) shl 8) or part(it * 3 + 2) }
+    }
 
 internal fun coverScheme(seed: Int, dark: Boolean): ColorScheme =
     if (seed == Grey) dynamicColorScheme(seedColor = Color(0xFF808080), isDark = dark, style = PaletteStyle.Neutral)

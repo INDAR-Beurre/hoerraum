@@ -1,5 +1,7 @@
 package de.hoerraum.ai
 
+import de.hoerraum.tr
+import de.hoerraum.R
 import android.content.Context
 import android.net.Uri
 import java.io.File
@@ -104,38 +106,38 @@ internal object SpeechJob {
     fun start(context: Context, audio: Uri, id: String) {
         if (running?.isCompleted == false) return
         val app = context.applicationContext
-        state.value = SpeechState(id, "Sprachmodell wird vorbereitet …")
+        state.value = SpeechState(id, tr(R.string.speech_preparing))
         running = worker.launch {
             var failure: String? = null
-            var help = "Das Sprachmodell konnte nicht geladen werden. Internet und freien Speicher prüfen."
+            var help = tr(R.string.speech_load_failed)
             try {
                 val path = GermanModel.install(app.noBackupFilesDir) { percent ->
                     if (state.value?.percent != percent) {
-                        state.value = SpeechState(id, "Deutsch wird geladen", percent)
+                        state.value = SpeechState(id, tr(R.string.speech_loading), percent)
                     }
                 }
                 currentCoroutineContext().ensureActive()
-                state.value = SpeechState(id, "Spracherkennung startet …")
-                help = "Das Sprachmodell lässt sich auf diesem Gerät nicht starten."
+                state.value = SpeechState(id, tr(R.string.speech_starting))
+                help = tr(R.string.speech_start_failed)
                 LibVosk.vosk_set_log_level(-1)
                 val cues = Model(path.absolutePath).use { model ->
-                    help = "Diese Aufnahme lässt sich nicht lesen. Bitte eine lokale Audiodatei auswählen."
+                    help = tr(R.string.speech_read_failed)
                     recognize(app, audio, model) { percent ->
-                        val next = SpeechState(id, "Transkript wird erstellt", percent)
+                        val next = SpeechState(id, tr(R.string.speech_running), percent)
                         if (next != state.value) state.value = next
                     }
                 }
                 currentCoroutineContext().ensureActive()
                 if (cues.isEmpty()) {
-                    failure = "Keine deutsche Sprache erkannt."
+                    failure = tr(R.string.speech_none)
                 } else {
-                    help = "Transkript konnte nicht gespeichert werden. Freien Speicher prüfen."
+                    help = tr(R.string.speech_save_failed)
                     saveTranscript(app, id, cues)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: LinkageError) {
-                failure = "Die Spracherkennung wird auf diesem Gerät nicht unterstützt."
+                failure = tr(R.string.speech_unsupported)
             } catch (_: Exception) {
                 failure = help
             } finally {

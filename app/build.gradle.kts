@@ -9,8 +9,8 @@ android {
         applicationId = "de.hoerraum"
         minSdk = 26
         targetSdk = 37
-        versionCode = 21
-        versionName = "2.5"
+        versionCode = 23
+        versionName = "2.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -34,6 +34,12 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     buildFeatures { compose = true; buildConfig = true }
+    androidResources {
+        // Android's own settings offer these for Hörraum, whatever language the phone speaks.
+        generateLocaleConfig = true
+        // Languages only the libraries know would hide a second language the listener understands.
+        localeFilters += listOf("en", "de", "fr", "es", "it", "pt", "nl", "pl", "cs", "tr")
+    }
     sourceSets["main"].assets.srcDir(rootProject.file("licenses"))
 }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -51,6 +57,7 @@ dependencies {
     implementation("androidx.media3:media3-session:1.11.2")
     implementation("androidx.media3:media3-exoplayer:1.11.2")
     implementation("androidx.media3:media3-datasource-okhttp:1.11.2")
+    implementation("androidx.media3:media3-cast:1.11.2")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")

@@ -1,5 +1,14 @@
 package de.hoerraum
 
+import de.hoerraum.ui.fading
+import de.hoerraum.glass.sheetEnd
+import de.hoerraum.ui.Reveal
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.*
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -15,10 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 import androidx.compose.ui.platform.LocalFocusManager
 import kotlinx.coroutines.CancellationException
 
@@ -31,7 +37,7 @@ internal fun readableCaptions(cues: List<Caption>): List<Caption> {
     return cues.mapIndexed { index, cue ->
         val speaker = speakers[index] ?: return@mapIndexed cue
         val label = if (multiple && speakers.getOrNull(index - 1) != speaker)
-            "Stimme " + (speaker.toIntOrNull()?.takeIf { it < Int.MAX_VALUE }?.plus(1) ?: speaker) + " · " else ""
+            tr(R.string.voice, speaker.toIntOrNull()?.takeIf { it < Int.MAX_VALUE }?.plus(1) ?: speaker) + " · " else ""
         cue.copy(text = label + cue.text.replaceFirst(speakerPrefix, ""))
     }
 }
@@ -69,7 +75,7 @@ internal fun matchingTranscript(episode: PublisherEpisode, feed: List<Episode>) 
     matchingFeedEpisode(episode, feed)?.takeIf { it.transcript.httpsOn("podigee-cdn.net").isNotEmpty() }
 
 @Composable
-fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) -> Unit,
+fun PublisherTranscript(lib: Library, ep: Episode, position: () -> Long, seek: (Long) -> Unit,
     session: PublisherSession? = null) {
     var captions by remember(ep.id) { mutableStateOf<List<Caption>?>(null) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -83,8 +89,11 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
             catch (_: Exception) { emptyList() }
     }
     val all = remember(captions) { readableCaptions(captions.orEmpty()) }
-    val rows = remember(all, query) { if (query.isBlank()) all else all.filter { it.text.contains(query.trim(), true) } }
-    val current = rows.binarySearchBy(position) { it.start }.let { if (it >= 0) it else (-it - 2).coerceAtLeast(0) }
+    val rows = remember(all, query) { all.withIndex().filter { query.isBlank() || it.value.text.contains(query.trim(), true) } }
+    val now by rememberUpdatedState(position)
+    val current by remember(rows) { derivedStateOf {
+        rows.binarySearchBy(now()) { it.value.start }.let { if (it >= 0) it else (-it - 2).coerceAtLeast(0) }
+    } }
     LaunchedEffect(rows) {
         if (rows.isNotEmpty()) list.scrollToItem(if (query.isBlank()) current else 0)
     }
@@ -93,43 +102,61 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: Long, seek: (Long) 
     val dragged by list.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) follow = false }
     LaunchedEffect(current, follow) {
-        if (follow && query.isBlank() && rows.isNotEmpty() && !list.isScrollInProgress) {
-            list.animateScrollToItem(current, -list.layoutInfo.viewportSize.height / 4)
-        }
+        if (follow && query.isBlank() && rows.isNotEmpty() && !list.isScrollInProgress) list.readTo(current)
     }
-    Column(Modifier.fillMaxWidth().padding(bottom = 14.dp)) {
+    Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically) {
             Text(ep.show, Modifier.weight(1f), style = type.titleMedium, maxLines = 1)
             if (session == null) PlayIcon(lib, ep) { lib.toggle(ep) }
             else Action(if (session.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                if (session.playing) "Pausieren" else "Abspielen") { session.request(!session.playing) }
-            Action(Icons.Rounded.MyLocation, "Zur aktuellen Stelle") {
+                if (session.playing) tr(R.string.pause) else tr(R.string.play)) { session.request(!session.playing) }
+            Action(Icons.Rounded.MyLocation, tr(R.string.to_position)) {
                 focus.clearFocus()
                 query = ""
                 follow = true
             }
         }
-        when {
-            captions == null -> LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(vertical = 30.dp))
-            all.isEmpty() -> Note(Icons.Rounded.CloudOff, "Transkript nicht verfügbar", "Verbindung prüfen und erneut versuchen.",
-                "Erneut laden") { attempt++ }
-            else -> {
-                SearchField(query, "Im Text suchen") { query = it }
-                if (rows.isEmpty()) Text("Keine Treffer", Modifier.gutter())
-                LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list) {
-                    items(rows) { cue ->
-                        val active = position in cue.start until cue.end
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp).clip(RoundedCornerShape(8.dp))
-                            .background(if (active) ink.primaryContainer else Color.Transparent)
-                            .clickable { Haptics.play(Buzz.Tap); focus.clearFocus(); seek(cue.start) }
-                            .padding(horizontal = 10.dp, vertical = 13.dp),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text(clock(cue.start), color = ink.primary, style = type.labelMedium)
-                            Text(cue.text, style = type.bodyMedium, fontWeight = if (active) FontWeight.Medium else FontWeight.Normal)
-                        }
+        AnimatedContent(if (captions == null) 0 else if (all.isEmpty()) 1 else 2, Modifier.fillMaxWidth().weight(1f), transitionSpec = {
+            (fadeIn(tween(220, 60)) + slideInVertically(spring(1f, 380f)) { it / 24 }).togetherWith(fadeOut(tween(110))).using(null)
+        }, label = "Transkript") { state -> when (state) {
+            0 -> Box(Modifier.fillMaxSize()) { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(vertical = 30.dp)) }
+            1 -> Note(Icons.Rounded.CloudOff, tr(R.string.transcript_missing), tr(R.string.check_connection),
+                tr(R.string.reload)) { attempt++ }
+            else -> Column(Modifier.fillMaxSize()) {
+                SearchField(query, tr(R.string.search_text)) { query = it }
+                Reveal(rows.isEmpty()) { Text(tr(R.string.no_matches), Modifier.gutter()) }
+                LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, contentPadding = sheetEnd(14.dp)) {
+                    items(rows, key = { it.index }) { (_, cue) ->
+                        val active by remember(cue) { derivedStateOf { now() in cue.start until cue.end } }
+                        CueRow(clock(cue.start), cue.text, active, Modifier.padding(horizontal = 10.dp).animateItem(fadeInSpec = tween(140),
+                            placementSpec = null, fadeOutSpec = tween(100))) { focus.clearFocus(); seek(cue.start) }
                     }
                 }
             }
-        }
+        } }
     }
+}
+
+/** A line of spoken text. The one being said is lit, and the light moves on softly to the next. */
+@Composable
+internal fun CueRow(time: String, text: String, active: Boolean, modifier: Modifier, click: () -> Unit) {
+    val lit = animateFloatAsState(if (active) 1f else 0f, tween(if (active) 260 else 420), label = "Zeile")
+    val ground = ink.primaryContainer
+    val quiet = ink.onSurface.copy(alpha = .82f)
+    val loud = ink.onSurface
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).drawBehind { drawRect(ground, alpha = lit.value) }
+        .clickable { Haptics.play(Buzz.Tap); click() }.padding(horizontal = 10.dp, vertical = 13.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(time, color = ink.primary, style = type.labelMedium)
+        // Its weight stays the same: heavier letters would break the lines anew under the eye.
+        Text(text, Modifier.weight(1f), style = type.bodyMedium, color = fading(if (active) loud else quiet, active, tween(260)))
+    }
+}
+
+/** Brings line [index] to where it is read, a quarter down. A near one glides there, a far one is gone to at once and then settles. */
+internal suspend fun LazyListState.readTo(index: Int) {
+    val quarter = layoutInfo.viewportSize.height / 4
+    val near = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
+    if (near != null) animateScrollBy((near.offset - quarter).toFloat(), spring(dampingRatio = 1f, stiffness = 90f))
+    else animateScrollToItem(index, -quarter)
 }

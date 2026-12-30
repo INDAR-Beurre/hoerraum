@@ -4,6 +4,7 @@
 // page, and strengths are in dp and set by the person using the app.
 package de.hoerraum.glass
 
+import androidx.compose.ui.graphics.drawscope.scale
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
@@ -20,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
@@ -38,7 +38,6 @@ import androidx.compose.ui.node.LayoutAwareModifierNode
 import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.node.requireGraphicsContext
 import androidx.compose.ui.node.invalidateDraw
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import org.intellij.lang.annotations.Language
@@ -212,8 +211,8 @@ private class RefractNode(var source: GlassSource, var look: GlassLook, var ligh
     var panes: DrawScope.() -> List<Pane>) :
     Modifier.Node(), DrawModifierNode, LayoutAwareModifierNode, CompositionLocalConsumerModifierNode {
     private var layer: GraphicsLayer? = null
+    private var fog: GraphicsLayer? = null
     private var coordinates: LayoutCoordinates? = null
-    private val shader = RuntimeShader(GlassShader)
     private var drawn: Any? = null
     private val centers = FloatArray(MaxPanes * 2)
     private val halves = FloatArray(MaxPanes * 2)
@@ -225,7 +224,9 @@ private class RefractNode(var source: GlassSource, var look: GlassLook, var ligh
 
     override fun onDetach() {
         layer?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
+        fog?.let { requireGraphicsContext().releaseGraphicsLayer(it) }
         layer = null
+        fog = null
         drawn = null
         coordinates = null
     }
@@ -260,11 +261,13 @@ private class RefractNode(var source: GlassSource, var look: GlassLook, var ligh
         if (size.width <= 0 || size.height <= 0) return false
         val glass = layer ?: requireGraphicsContext().createGraphicsLayer().also { layer = it }
 
-        if (source.flat) {
-            val now = listOf(page, size, left, top, look, light, shapes.map { listOf(it.bounds, it.radius, it.tint, it.merge) })
-            if (now == drawn) { translate(left, top) { drawLayer(glass) }; return true }
-            drawn = now
-        } else drawn = null
+        // What changes on the page reaches the glass by itself. It is only set up anew for another shape or place.
+        val now = Setup(page, size, if (source.flat) Offset.Zero else at, left, top, look, light, formed, shapes)
+        if (now == drawn) { translate(left, top) { drawLayer(glass) }; return true }
+        drawn = now
+        // Splitting the colours takes two more looks at the page for every pixel. On a weak phone they stay together.
+        val swift = look.power != Power.Full
+        val shader = Shaders.of(shapes.size == 1, swift)
         val height = shapes.minOf { it.bounds.height }.toDp().value
         val fitting = edgeFor(height)
         // A lens over words and symbols keeps its middle flat, so they stay readable. A small one is all dome.
@@ -282,54 +285,175 @@ private class RefractNode(var source: GlassSource, var look: GlassLook, var ligh
             tints[i * 4 + 2] = pane.tint.blue
             tints[i * 4 + 3] = pane.tint.alpha
         }
-        shader.setIntUniform("count", shapes.size)
-        shader.setFloatUniform("centers", centers)
-        shader.setFloatUniform("halves", halves)
-        shader.setFloatUniform("radii", radii)
-        shader.setFloatUniform("merges", merges)
-        shader.setFloatUniform("tints", tints)
+        if (shapes.size == 1) {
+            shader.setFloatUniform("middle", centers[0], centers[1])
+            shader.setFloatUniform("reach", halves[0], halves[1])
+            shader.setFloatUniform("curve", radii[0].coerceIn(0f, minOf(halves[0], halves[1])))
+            shader.setFloatUniform("tone", tints[0], tints[1], tints[2], tints[3])
+        } else {
+            shader.setIntUniform("count", shapes.size)
+            shader.setFloatUniform("centers", centers)
+            shader.setFloatUniform("halves", halves)
+            shader.setFloatUniform("radii", radii)
+            shader.setFloatUniform("merges", merges)
+            shader.setFloatUniform("tints", tints)
+        }
         shader.setFloatUniform("page", size.width.toFloat(), size.height.toFloat())
         shader.setFloatUniform("extrusion", extrusion.dp.toPx() * (.4f + 1.2f * look.bend))
         shader.setFloatUniform("bevel", bevel.dp.toPx())
         shader.setFloatUniform("strength", strength)
-        shader.setFloatUniform("fringe", fringe)
+        if (!swift) shader.setFloatUniform("fringe", fringe)
         // Never so much that the same spot is seen twice, or a thin track would flood the whole rim.
         shader.setFloatUniform("dome", if (optic.dome) .08f * formed else 0f, if (optic.dome) (.22f + .40f * look.bend) * formed else 0f)
         shader.setFloatUniform("rim", (if (light) .85f else .55f) * formed)
         shader.setFloatUniform("edge", (if (light) .10f else 0f) * formed)
-        val bend = RenderEffect.createRuntimeShaderEffect(shader, "background")
-        glass.renderEffect = (if (blur < .5f) bend else RenderEffect.createChainEffect(bend,
-            RenderEffect.createBlurEffect(blur, blur, Shader.TileMode.CLAMP))).asComposeRenderEffect()
-        glass.record(size = size) { translate(-at.x - left, -at.y - top) { drawLayer(page) } }
+        // The effect keeps the values it is made with, so one shader serves every piece of glass.
+        glass.renderEffect = RenderEffect.createRuntimeShaderEffect(shader, "background").asComposeRenderEffect()
+        if (blur < .5f) glass.record(size = size) { translate(-at.x - left, -at.y - top) { drawLayer(page) } }
+        else {
+            // The page is painted and blurred small. After the blur nobody can tell, and it is a fraction of the work.
+            val shrink = shrinkFor(blur, swift)
+            val soft = fog ?: requireGraphicsContext().createGraphicsLayer().also { fog = it }
+            soft.renderEffect = RenderEffect.createBlurEffect(blur / shrink, blur / shrink, Shader.TileMode.CLAMP).asComposeRenderEffect()
+            soft.record(size = IntSize(ceil(size.width / shrink).toInt() + 1, ceil(size.height / shrink).toInt() + 1)) {
+                scale(1f / shrink, Offset.Zero) { translate(-at.x - left, -at.y - top) { drawLayer(page) } }
+            }
+            glass.record(size = size) { scale(shrink, Offset.Zero) { drawLayer(soft) } }
+        }
         translate(left, top) { drawLayer(glass) }
         return true
+    }
+
+    /** Everything one setup of the glass depends on. */
+    private class Setup(val page: GraphicsLayer, val size: IntSize, val at: Offset, val left: Float, val top: Float,
+        val look: GlassLook, val light: Boolean, val formed: Float, val panes: List<Pane>) {
+        override fun equals(other: Any?) = other is Setup && page === other.page && size == other.size && at == other.at &&
+            left == other.left && top == other.top && look == other.look && light == other.light && formed == other.formed &&
+            panes.size == other.panes.size && panes.indices.all { panes[it].same(other.panes[it]) }
+        override fun hashCode() = size.hashCode()
+        private fun Pane.same(other: Pane) = bounds == other.bounds && radius == other.radius && tint == other.tint && merge == other.merge
+    }
+}
+
+/** By how much the page may shrink before a blur of [blur] pixels without the text in it starting to flicker. */
+internal fun shrinkFor(blur: Float, swift: Boolean): Float = when {
+    blur < 3f -> 1f
+    swift && blur >= 6f -> 4f
+    else -> 2f
+}
+
+/** Building one takes a while on a slow phone, and there are only four. */
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private object Shaders {
+    private val made = arrayOfNulls<RuntimeShader>(4)
+    fun of(single: Boolean, swift: Boolean): RuntimeShader {
+        val index = (if (single) 2 else 0) + if (swift) 1 else 0
+        return made[index] ?: RuntimeShader(glassShader(single, swift)).also { made[index] = it }
     }
 }
 
 /**
  * All panes of one control merge into one distance field, raised into a bevelled surface. The page is
  * bent through its normals, the colours split a little, each pane adds its tint, and light runs along
- * the rim. Past the bevel the surface is flat, which skips the four extra field reads.
+ * the rim. Past the bevel the surface is flat, which skips the normals. A [single] pane knows its own
+ * slope and needs no field; a [swift] one keeps the colours together.
  */
-@Language("AGSL")
-private val GlassShader = """
+internal fun glassShader(single: Boolean, swift: Boolean) = """
     uniform shader background;
+    uniform float2 page;
+    uniform float extrusion;
+    uniform float bevel;
+    uniform float strength;
+    uniform float2 dome;
+    uniform float rim;
+    uniform float edge;
+    ${if (swift) "" else "uniform float fringe;"}
+
+    const float eps = 2.0;
+
+    float raised(float d) {
+        float t = clamp(d / bevel, 0.0, 1.0);
+        return extrusion * sqrt(1.0 - (1.0 - t) * (1.0 - t));
+    }
+
+    ${if (single) SingleField else MergedField}
+
+    half4 look(float2 at) {
+        return background.eval(clamp(at, float2(0.5), page - 0.5));
+    }
+
+    half4 tinted(half4 seen, float4 tint) {
+        return half4(mix(seen.rgb, half3(tint.rgb), half(tint.a)), mix(seen.a, 1.0, half(tint.a)));
+    }
+
+    half4 main(float2 point) {
+        float4 tint;
+        float d = pane(point, tint);
+        float mask = smoothstep(-0.75, 0.75, d);
+        if (mask <= 0.0) return half4(0.0);
+        if (d > bevel + eps) return tinted(look(point), tint);
+
+        float3 n = normalize(float3(slope(point, d), 2.0 * eps));
+        float2 facing = normalize(n.xy + float2(1.0e-5, 0.0));
+        float2 offset;
+        ${if (swift) "" else "float2 split;"}
+        if (dome.x + dome.y > 0.0) {
+            // A lens: magnified in the middle, and drawn in more and more towards the rim.
+            float far = clamp(1.0 - d / bevel, 0.0, 1.0);
+            offset = -facing * bevel * far * (dome.x + dome.y * far);
+            ${if (swift) "" else "split = -facing * fringe * far * far;"}
+        } else {
+            float2 bent = refract(float3(0.0, 0.0, 1.0), n, 1.0 / 1.5).xy;
+            offset = bent * strength;
+            ${if (swift) "" else "split = bent * fringe;"}
+        }
+        half4 green = look(point + offset);
+        ${if (swift) "half4 color = tinted(green, tint);" else """
+        half4 red = look(point + offset + split);
+        half4 blue = look(point + offset - split);
+        // Where one of the split looks finds nothing, there is no colour to split.
+        half4 color = tinted(half4(mix(green.r, red.r, red.a), green.g, mix(green.b, blue.b, blue.a), green.a), tint);"""}
+
+        float along = pow(abs(dot(facing, float2(0.7071, 0.7071))), 4.0);
+        // Light and shade cover what is behind an open lens as much as they show themselves.
+        half glow = half((1.0 - n.z) * (0.15 + 0.85 * along) * rim);
+        half shade = half(edge * (1.0 - smoothstep(0.0, 2.5, d)));
+        half alpha = min(color.a + glow + shade, 1.0);
+        // On a white page light alone cannot show an edge.
+        return half4(clamp(color.rgb + glow - shade, 0.0, alpha), alpha) * half(mask);
+    }
+""".trimIndent()
+
+/** One rounded pane. How steep it is follows from the distance to its rim alone. */
+@Language("AGSL", prefix = "const float eps = 2.0; float raised(float d) { return d; }")
+private const val SingleField = """
+    uniform float2 middle;
+    uniform float2 reach;
+    uniform float curve;
+    uniform float4 tone;
+
+    float pane(float2 point, out float4 tint) {
+        tint = tone;
+        float2 q = abs(point - middle) - reach + curve;
+        return curve - length(max(q, 0.0)) - min(max(q.x, q.y), 0.0);
+    }
+
+    float2 slope(float2 point, float d) {
+        float2 p = point - middle;
+        float2 q = abs(p) - reach + curve;
+        float2 away = q.x > 0.0 && q.y > 0.0 ? normalize(q) : (q.x > q.y ? float2(1.0, 0.0) : float2(0.0, 1.0));
+        return away * float2(p.x < 0.0 ? -1.0 : 1.0, p.y < 0.0 ? -1.0 : 1.0) * (raised(d + eps) - raised(d - eps));
+    }
+"""
+
+@Language("AGSL", prefix = "const float eps = 2.0; float raised(float d) { return d; }")
+private const val MergedField = """
     uniform int count;
     uniform float2 centers[$MaxPanes];
     uniform float2 halves[$MaxPanes];
     uniform float radii[$MaxPanes];
     uniform float merges[$MaxPanes];
     uniform float4 tints[$MaxPanes];
-    uniform float2 page;
-    uniform float extrusion;
-    uniform float bevel;
-    uniform float strength;
-    uniform float fringe;
-    uniform float2 dome;
-    uniform float rim;
-    uniform float edge;
-
-    const float eps = 2.0;
 
     float box(float2 p, float2 halfSize, float radius) {
         float r = clamp(radius, 0.0, min(halfSize.x, halfSize.y));
@@ -343,31 +467,18 @@ private val GlassShader = """
         return mix(b, a, h) + k * h * (1.0 - h);
     }
 
-    float field(float2 point) {
+    float height(float2 point) {
         float d = -1.0e5;
         for (int i = 0; i < $MaxPanes; i++) {
             if (i >= count) break;
             d = join(d, box(point - centers[i], halves[i], radii[i]), merges[i]);
         }
-        return d;
+        return raised(d);
     }
 
-    float height(float2 point) {
-        float t = clamp(field(point) / bevel, 0.0, 1.0);
-        return extrusion * sqrt(1.0 - (1.0 - t) * (1.0 - t));
-    }
-
-    half4 look(float2 at) {
-        return background.eval(clamp(at, float2(0.5), page - 0.5));
-    }
-
-    half4 tinted(half4 seen, float4 tint) {
-        return half4(mix(seen.rgb, half3(tint.rgb), half(tint.a)), mix(seen.a, 1.0, half(tint.a)));
-    }
-
-    half4 main(float2 point) {
+    float pane(float2 point, out float4 tint) {
         float d = -1.0e5;
-        float4 tint = float4(0.0);
+        tint = float4(0.0);
         for (int i = 0; i < $MaxPanes; i++) {
             if (i >= count) break;
             float next = box(point - centers[i], halves[i], radii[i]);
@@ -376,40 +487,11 @@ private val GlassShader = """
             tint = mix(tints[i], tint, h);
             d = join(d, next, k);
         }
-        float mask = smoothstep(-0.75, 0.75, d);
-        if (mask <= 0.0) return half4(0.0);
-        if (d > bevel + eps) return tinted(look(point), tint);
-
-        float3 n = normalize(float3(
-            height(point - float2(eps, 0.0)) - height(point + float2(eps, 0.0)),
-            height(point - float2(0.0, eps)) - height(point + float2(0.0, eps)),
-            2.0 * eps));
-        float2 facing = normalize(n.xy + float2(1.0e-5, 0.0));
-        float2 offset;
-        float2 split;
-        if (dome.x + dome.y > 0.0) {
-            // A lens: magnified in the middle, and drawn in more and more towards the rim.
-            float far = clamp(1.0 - d / bevel, 0.0, 1.0);
-            offset = -facing * bevel * far * (dome.x + dome.y * far);
-            split = -facing * fringe * far * far;
-        } else {
-            float3 bent = refract(float3(0.0, 0.0, 1.0), n, 1.0 / 1.5);
-            offset = bent.xy * strength;
-            split = bent.xy * fringe;
-        }
-        half4 red = look(point + offset + split);
-        half4 green = look(point + offset);
-        half4 blue = look(point + offset - split);
-        // Where one of the split looks finds nothing, there is no colour to split.
-        half4 color = tinted(half4(mix(green.r, red.r, red.a), green.g, mix(green.b, blue.b, blue.a), green.a), tint);
-
-        float slope = 1.0 - n.z;
-        float along = pow(abs(dot(facing, float2(0.7071, 0.7071))), 4.0);
-        // Light and shade cover what is behind an open lens as much as they show themselves.
-        half glow = half(slope * (0.15 + 0.85 * along) * rim);
-        half shade = half(edge * (1.0 - smoothstep(0.0, 2.5, d)));
-        half alpha = min(color.a + glow + shade, 1.0);
-        // On a white page light alone cannot show an edge.
-        return half4(clamp(color.rgb + glow - shade, 0.0, alpha), alpha) * half(mask);
+        return d;
     }
-""".trimIndent()
+
+    float2 slope(float2 point, float d) {
+        return float2(height(point - float2(eps, 0.0)) - height(point + float2(eps, 0.0)),
+            height(point - float2(0.0, eps)) - height(point + float2(0.0, eps)));
+    }
+"""

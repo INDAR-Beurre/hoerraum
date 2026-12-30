@@ -5,6 +5,8 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class LibraryTest {
+    @get:org.junit.Rule val german = SpeaksGerman()
+
     @Test fun onlyCanonicalPublisherPagesCanBeSaved() {
         assertEquals("https://www.faz.net/podcasts/zeit/folge-1234567.html",
             publisherLink("Mein Podcast https://faz.net/podcasts/zeit/folge-1234567.html?utm_source=abc#position"))

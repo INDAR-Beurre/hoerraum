@@ -1,6 +1,7 @@
 // Adapted for Hörraum from nazrielnr/material-glass 1491ce5 (Apache-2.0).
 package de.hoerraum.ui
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -20,19 +21,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.liquidTouch
 import de.hoerraum.glass.LocalGlassLook
@@ -40,36 +36,6 @@ import de.hoerraum.glass.isLightSurface
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
-
-/**
- * A rectangle whose corners ease into its sides (a squircle). A plain rounded corner jumps from
- * straight to curved; this one starts bending earlier, over about half as much again as [radius].
- */
-data class SmoothShape(private val radius: Dp, private val bottom: Dp = radius) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        // The length of side each corner takes, and how close its handles sit to the true corner.
-        val p = with(density) { minOf(radius.toPx() * 1.528f, size.minDimension / 2f) }
-        val q = with(density) { minOf(bottom.toPx() * 1.528f, size.minDimension / 2f) }
-        val k = p * 0.18f
-        val j = q * 0.18f
-        val w = size.width
-        val h = size.height
-        return Outline.Generic(
-            Path().apply {
-                moveTo(p, 0f)
-                lineTo(w - p, 0f)
-                cubicTo(w - k, 0f, w, k, w, p)
-                lineTo(w, h - q)
-                cubicTo(w, h - j, w - j, h, w - q, h)
-                lineTo(q, h)
-                cubicTo(j, h, 0f, h - j, 0f, h - q)
-                lineTo(0f, p)
-                cubicTo(0f, k, k, 0f, p, 0f)
-                close()
-            }
-        )
-    }
-}
 
 /**
  * A line along the inside of a clipped [shape], over its content. A regular border draws a free shape
@@ -107,14 +73,18 @@ fun Modifier.glassEdge(shape: Shape): Modifier = if (LocalGlassLook.current.refr
 private fun softLine() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
 
 /** Corners of a row in a grouped block: round outside, nearly square where two rows meet. */
-fun listShape(first: Boolean, last: Boolean): Shape = SmoothShape(if (first) 22.dp else 6.dp, if (last) 22.dp else 6.dp)
+fun listShape(first: Boolean, last: Boolean): Shape {
+    val top = if (first) 14.dp else 4.dp
+    val bottom = if (last) 14.dp else 4.dp
+    return RoundedCornerShape(top, top, bottom, bottom)
+}
 
-/** A bordered squircle card. With [onClick] light wells up under the finger. */
+/** A bordered card. With [onClick] light wells up under the finger. */
 @Composable
 fun SoftCard(
     modifier: Modifier = Modifier,
     onClick: (() -> Unit)? = null,
-    shape: Shape = SmoothShape(22.dp),
+    shape: Shape = RoundedCornerShape(14.dp),
     color: Color = MaterialTheme.colorScheme.surfaceContainer,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -191,7 +161,7 @@ fun ListRow(
 
 /** An icon on a wash of its own colour: the leading mark of rows and tiles. */
 @Composable
-fun IconTile(icon: ImageVector, color: Color, modifier: Modifier = Modifier, shape: Shape = SmoothShape(13.dp)) {
+fun IconTile(icon: ImageVector, color: Color, modifier: Modifier = Modifier, shape: Shape = RoundedCornerShape(9.dp)) {
     Box(
         modifier.size(44.dp).clip(shape).background(color.copy(alpha = 0.16f)),
         contentAlignment = Alignment.Center

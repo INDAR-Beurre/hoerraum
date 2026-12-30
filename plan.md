@@ -4,17 +4,17 @@ Hörraum plays public podcast feeds and supports **FAZ+ Premium** through the pu
 
 ## Personal RSS subscriptions
 
-Choose **Mediathek → RSS-Feed hinzufügen** to add a public or personal HTTPS podcast feed. The feed address and show metadata stay in a separate local subscription list. Each refresh checks these feeds alongside the F.A.Z. catalogue. The feed and media hosts receive requests directly from the device. These requests use a separate client without the FAZ browser session. Removing a subscription stops updates and keeps saved and downloaded episodes.
+Choose **Library → RSS feed** to add a public or personal HTTPS podcast feed. The feed address and show metadata stay in a separate local subscription list. Each refresh checks these feeds alongside the F.A.Z. catalogue. The feed and media hosts receive requests directly from the device. These requests use a separate client without the FAZ browser session. Removing a subscription stops updates and keeps saved and downloaded episodes.
 
 ## Swipe actions and heard state
 
-Episode rows in the public feed, show pages and FAZ+ listings reveal an action while dragged horizontally and spring back after release. Each direction has an independent persisted setting for heard, unheard, bookmark, queue or no action. Queue assignment remains unavailable for FAZ+ publisher-page episodes. Heard state is stored locally, survives refresh and can optionally hide completed public episodes on Heute. The same commands stay available from the episode details sheet.
+Episode rows in the public feed, show pages and FAZ+ listings reveal an action while dragged horizontally and spring back after release. Each direction has an independent persisted setting for heard, unheard, bookmark, queue or no action. Queue assignment remains unavailable for FAZ+ publisher-page episodes. Heard state is stored locally, survives refresh and can optionally hide completed public episodes on Today. The same commands stay available from the episode details sheet.
 
 ## What the subscription can do
 
 Hörraum starts with a built-in catalogue and restores locally discovered shows. It checks the public FAZ.NET podcast directory and sends a fixed publisher query to the Apple podcast directory to discover additional public Podigee feeds. No Apple account is needed. User search terms and FAZ credentials stay out of these requests. A show must appear in a supported listing before Hörraum can discover it.
 
-The app checks for stale feeds at startup and when it returns to the foreground. Pull down on **Heute** or **FAZ+** to refresh both public and subscriber listings immediately. If a feed fails, the previous results stay available. Search by title or show. Tap the bookmark beside an episode to save it under **Mediathek → Gemerkt**. Bookmarks are local to Hörraum.
+The app checks for stale feeds at startup and when it returns to the foreground. Pull down on **Today** or **FAZ+** to refresh both public and subscriber listings immediately. If a feed fails, the previous results stay available. Search by title or show. Tap the bookmark beside an episode to save it under **Library → Saved**. Bookmarks are local to Hörraum.
 
 Use the account icon on **FAZ+** to sign in with FAZ.NET inside Hörraum. Tap **Angemeldet** to check access and return to Hörraum. The app checks whether FAZ grants access to a restricted podcast page without reading account fields or payment details. The embedded browser keeps the publisher session until FAZ expires it or you sign out. Tapping a listed podcast requests playback through the selected article’s own Podcast button. With a valid FAZ+ session, you can leave the article hidden. If FAZ requires authentication or a consent decision, Hörraum shows that prompt inside the app. The app never forwards FAZ+ links to an external browser.
 
@@ -43,18 +43,18 @@ For FAZ+, the publisher handles account state. Native paid episodes would need p
 ## Delivery plan
 
 1. **Verify the sources.** Keep a curated catalogue of publisher RSS feeds and official pages, test link handling, reject unsafe redirects and skip malformed entries. Use stable IDs so a corrected title keeps its listening position.
-2. **Make everyday listening quick.** Put the current episode on Heute. Subscribers to a show can narrow that feed. Keep search available across the catalogue. Save progress, queue and time marks locally. Retain the last valid listing when a feed fails.
+2. **Make everyday listening quick.** Put the current episode on Today. Subscribers to a show can narrow that feed. Keep search available across the catalogue. Save progress, queue and time marks locally. Retain the last valid listing when a feed fails.
 3. **Preserve subscription access.** Offer the FAZ+ tab from every destination. Pause native audio after Android accepts the FAZ.NET handoff. Accept only approved HTTPS article and podcast paths in saved links. Remove query strings and fragments. Never show a false “connected” badge.
 4. **Support reading while listening.** Prefer timed WebVTT supplied by the show. Offer tap-to-seek and search. For recordings the listener may transcribe, install the [German Vosk model](https://alphacephei.com/vosk/models) on demand, verify its digest and decode locally. The small model is roughly 47 MB to download. Recognition may mishear proper names. Export and delete personal transcripts independently of the recording.
 5. **Validate the Android experience.** Check streaming, interruption and resume, offline audio, search, sharing, dark mode and error states. Use a synthetic German speech sample to test the native decoder and model. Keep account-only acceptance checks separate from public tests.
 
 ## How to use the build
 
-- **Heute** shows the newest edition. Tap the title to listen, hold it for details, or tap a cover to open the show. Pull down to refresh. The settings menu also provides manual refresh.
+- **Today** shows the newest edition. Tap the title to listen, hold it for details, or tap a cover to open the show. Pull down to refresh. The settings menu also provides manual refresh.
 - **Suche** matches titles, shows and episode descriptions. Filter by transcript availability, short episodes or offline audio.
 - **Player** opens from the mini-player above the tabs. Scrub or skip 10 seconds back and 30 seconds ahead. Change speed, skip silence, add a time mark or set a sleep timer. The queue menu can move an episode earlier or remove it.
-- **Mediathek** contains saved episodes, downloads, history, time marks, followed shows and recordings. Tap a download arrow or choose **Alle herunterladen** on a show. WorkManager continues queued transfers with a connection. Completed files stay private to the app. The player and details sheet offer cached **Shownotes** with chapter links when provided.
-- **Mediathek → Audio importieren → KI-Transkript** opens on-device speech recognition for a file you can process. Keep the app open until the job finishes. Removing the library entry leaves the original audio intact.
+- **Library** contains saved episodes, downloads, history, time marks, followed shows and recordings. Tap a download arrow or choose **Download all** on a show. WorkManager continues queued transfers with a connection. Completed files stay private to the app. The player and details sheet offer cached **Show notes** with chapter links when provided.
+- **Library → Own audio → AI transcript** opens on-device speech recognition for a file you can process. Keep the app open until the job finishes. Removing the library entry leaves the original audio intact.
 
 ## Engineering decisions
 

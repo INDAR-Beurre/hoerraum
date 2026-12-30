@@ -1,6 +1,16 @@
 // Adapted for Hörraum from nazrielnr/material-glass 1491ce5 (Apache-2.0).
 package de.hoerraum.glass
 
+import de.hoerraum.tr
+import de.hoerraum.R
+import de.hoerraum.ui.fading
+import de.hoerraum.ui.SwapIcon
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
@@ -49,12 +59,13 @@ class LiquidItem(val label: String, val icon: ImageVector, val filled: ImageVect
 
 @Composable
 private fun inkOf(selected: Boolean): Color = with(MaterialTheme.colorScheme) {
-    when {
+    val held = LocalLensHeld.current
+    fading(when {
         !selected -> onSurface
         // On the solid pill; once the pill has turned into a lens the colour moves to the icon.
-        LocalLensHeld.current -> primary
+        held -> primary
         else -> onPrimary
-    }
+    }, selected to held, tween(150))
 }
 
 /** Large text grows the names under the icons only as far as four of them fit side by side. */
@@ -143,7 +154,7 @@ fun LiquidToolbar(actions: List<ToolbarAction>, modifier: Modifier = Modifier) {
                     .background(if (action.on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface.copy(alpha = .10f * touch))
                     .clickable(source, indication = null, role = Role.Button, onClick = Haptics.with(action = action.onClick)),
                 contentAlignment = Alignment.Center
-            ) { Icon(action.icon, action.label, Modifier.size(22.dp), tint = inkOf(action.on)) }
+            ) { SwapIcon(action.icon, action.label, Modifier.size(22.dp), tint = inkOf(action.on)) }
         }
     }
 }
@@ -153,7 +164,7 @@ fun LiquidSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    placeholder: String = "Suchen"
+    placeholder: String = tr(R.string.search)
 ) {
     val scheme = MaterialTheme.colorScheme
     Row(
@@ -176,9 +187,10 @@ fun LiquidSearchField(
                 field()
             }
         )
-        if (query.isNotEmpty()) {
+        AnimatedVisibility(query.isNotEmpty(), enter = scaleIn(spring(.55f, 520f), .4f) + fadeIn(tween(110)),
+            exit = scaleOut(tween(120), .5f) + fadeOut(tween(110))) {
             Icon(
-                Icons.Rounded.Cancel, "Suche leeren",
+                Icons.Rounded.Cancel, tr(R.string.search_clear),
                 Modifier.clip(CircleShape).clickable(onClick = Haptics.with { onQueryChange("") }),
                 tint = scheme.onSurfaceVariant
             )

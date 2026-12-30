@@ -2,13 +2,8 @@ package de.hoerraum
 
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -39,7 +34,6 @@ import coil3.compose.AsyncImage
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 val ink @Composable get() = MaterialTheme.colorScheme
@@ -49,31 +43,29 @@ fun Modifier.gutter() = padding(horizontal = Margin)
 
 fun clock(ms: Long): String {
     val total = ms.coerceAtLeast(0) / 1000
-    return if (total >= 3600) String.format(Locale.GERMAN,"%d:%02d:%02d",total / 3600,total / 60 % 60,total % 60)
-        else String.format(Locale.GERMAN,"%02d:%02d",total / 60,total % 60)
+    return if (total >= 3600) String.format(Locale.ROOT, "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
+        else String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
 }
 
 fun lengthLabel(ms: Long): String {
     val minutes = (ms + 30_000) / 60_000
     return when {
         ms <= 0 -> ""
-        minutes < 1 -> "< 1 Min."
-        minutes < 60 -> "$minutes Min."
-        else -> (minutes / 60).toString() + " Std. " + (minutes % 60) + " Min."
+        minutes < 1 -> tr(R.string.minutes_under_one)
+        minutes < 60 -> tr(R.string.minutes, minutes)
+        else -> tr(R.string.hours_minutes, minutes / 60, minutes % 60)
     }
 }
 
-private val shortDate = DateTimeFormatter.ofPattern("d. MMM", Locale.GERMAN)
-private val longDate = DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMAN)
 
 fun published(ms: Long): String {
     if (ms <= 0) return ""
     val day = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()
     val now = LocalDate.now()
     return when (day) {
-        now -> "Heute"
-        now.minusDays(1) -> "Gestern"
-        else -> day.format(if (day.year == now.year) shortDate else longDate)
+        now -> tr(R.string.date_today)
+        now.minusDays(1) -> tr(R.string.date_yesterday)
+        else -> Words.date(day, day.year != now.year)
     }
 }
 
@@ -124,9 +116,8 @@ internal fun initials(name: String): String {
 }
 
 @Composable
-fun Artwork(url: String, description: String, side: Int, radius: Int = 16, modifier: Modifier = Modifier) {
-    // At thumbnail size nobody sees the finer curve, but a list pays for clipping it on every frame.
-    val shape = if (side <= 64) androidx.compose.foundation.shape.RoundedCornerShape(radius.dp) else SmoothShape(radius.dp)
+fun Artwork(url: String, description: String, side: Int, radius: Int = 10, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(radius.dp)
     // A show without a picture, or with one that does not load, stands there with its letters in its own colour.
     var failed by remember(url) { mutableStateOf(url.isBlank()) }
     val named = if (failed && description.isNotBlank() && LocalCoverColours.current)
@@ -141,6 +132,10 @@ fun Artwork(url: String, description: String, side: Int, radius: Int = 16, modif
         else if (!covered) Wave(ink.primary, Modifier.fillMaxSize(.46f))
         if (url.isNotBlank()) AsyncImage(url, description, Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
             onSuccess = { covered = true; failed = false }, onError = { failed = true })
+        if (covered && LocalCoverColours.current) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            LaunchedEffect(url) { CoverSeeds.learnAhead(context, url) }
+        }
     }
 }
 
@@ -161,7 +156,10 @@ fun Action(icon: ImageVector, label: String, color: Color = ink.onSurface, click
                 else -> Buzz.Tap
             })
             click()
-        }, contentAlignment = Alignment.Center) { Icon(icon, label, tint = color) }
+        }, contentAlignment = Alignment.Center) {
+        val tint = fading(color, icon, tween(180))
+        SwapIcon(icon, label, tint = tint)
+    }
 }
 
 @Composable
@@ -183,10 +181,10 @@ fun TitleRow(text: String, nav: Pages, back: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(start = if (back == null) Margin else if (floating) 84.dp else 6.dp,
         end = if (floating) 92.dp else 10.dp, top = if (floating) 6.dp else 4.dp, bottom = 10.dp)
         .heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (back != null && !floating) Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", click = back)
+        if (back != null && !floating) Action(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.back), click = back)
         Text(text, Modifier.weight(1f), style = type.headlineMedium, letterSpacing = (-.9).sp,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
-        if (!floating) Action(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }
+        if (!floating) Action(Icons.Rounded.Tune, tr(R.string.settings)) { nav.panel = Panel.Settings }
     }
 }
 
@@ -211,11 +209,13 @@ fun PlayIcon(lib: Library, ep: Episode, onClick: () -> Unit) {
         Box(Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX }) {
             CoverTheme(ep.artwork(lib), ep.show) {
                 SoftIconButton(if (ep.audio.isEmpty()) Icons.Rounded.Headphones else if (active) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (ep.audio.isEmpty()) "In Hörraum öffnen" else if (active) "Pausieren" else "Abspielen",
+                    if (ep.audio.isEmpty()) tr(R.string.open_in_app) else if (active) tr(R.string.pause) else tr(R.string.play),
                     style = if (current) SoftButtonStyle.Primary else SoftButtonStyle.Tonal, size = 42.dp, onClick = onClick)
             }
         }
-        if (active && lib.buffering) CircularProgressIndicator(Modifier.size(42.dp), strokeWidth = 2.dp)
+        if (current) Box(Modifier.pop(active && lib.buffering)) {
+            if (active && lib.buffering) CircularProgressIndicator(Modifier.size(42.dp), strokeWidth = 2.dp)
+        }
     }
 }
 
@@ -231,9 +231,9 @@ private fun rowStatus(lib: Library, ep: Episode): RowStatus {
     val left = ep.duration - if (current) lib.position else lib.progress(ep.id)
     val label = when {
         transfer != null -> downloadLabel(transfer)
-        failed -> "Download fehlgeschlagen"
-        ep.preview -> "Vorschau"
-        left in 1 until ep.duration - 1000 -> "Noch " + lengthLabel(left)
+        failed -> tr(R.string.download_failed)
+        ep.preview -> tr(R.string.preview)
+        left in 1 until ep.duration - 1000 -> tr(R.string.time_left, lengthLabel(left))
         else -> lengthLabel(ep.duration)
     }
     val heard = lib.isHeard(ep.id) && transfer == null && !failed && !ep.preview && !playing
@@ -251,26 +251,25 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, m
         onEnd = { performEpisodeSwipe(lib, lib.swipeEnd, ep) }, modifier) {
         Row(Modifier.fillMaxWidth().combinedClickable(
             onClick = { Haptics.play(Buzz.Tap); if (ep.audio.isNotBlank()) nav.listen(lib, ep) else nav.openFaz(ep.page) },
-            onLongClickLabel = "Episodendetails", onLongClick = { nav.info(ep) })
+            onLongClickLabel = tr(R.string.episode_details), onLongClick = { nav.info(ep) })
             .padding(start = Margin, end = 14.dp, top = 11.dp, bottom = 11.dp), verticalAlignment = Alignment.CenterVertically) {
             if (showArt) {
-                Artwork(ep.artwork(lib), ep.show, 56, 12)
+                Artwork(ep.artwork(lib), ep.show, 56, 8)
                 Spacer(Modifier.width(13.dp))
             }
             Column(Modifier.weight(1f).padding(end = 2.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(ep.title, style = type.titleSmall, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, lineHeight = 20.sp,
-                    color = if (status.current) ink.primary else ink.onSurface)
+                    color = fading(if (status.current) ink.primary else ink.onSurface, status.current))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    if (status.playing) Wave(ink.primary, Modifier.size(14.dp), playing = true)
-                    if (status.saved) Icon(Icons.Rounded.Bookmark, "Gemerkt", Modifier.size(14.dp), ink.primary)
-                    AnimatedContent(status.heard, transitionSpec = {
-                        (fadeIn(tween(140)) + slideInVertically { it / 2 }) togetherWith
-                            (fadeOut(tween(100)) + slideOutVertically { -it / 2 })
-                    }, label = "Folgenstatus", modifier = Modifier.weight(1f, fill = false)) { heard ->
-                        Text(fields(published(ep.date), if (heard) "Gehört" else status.label),
-                            style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Row(Modifier.weight(1f, fill = false), verticalAlignment = Alignment.CenterVertically) {
+                        Appear(status.playing, 5.dp) { Wave(ink.primary, Modifier.size(14.dp), playing = true) }
+                        Appear(status.saved, 5.dp) { Icon(Icons.Rounded.Bookmark, tr(R.string.now_saved), Modifier.size(14.dp), ink.primary) }
+                        Swap(status.heard, Modifier.weight(1f, fill = false)) { heard ->
+                            Text(fields(published(ep.date), if (heard) tr(R.string.heard) else status.label),
+                                style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
-                    if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, "Transkript", Modifier.size(15.dp),
+                    if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, tr(R.string.transcript), Modifier.size(15.dp),
                         ink.onSurfaceVariant.copy(alpha = .75f))
                 }
             }
@@ -291,14 +290,14 @@ internal fun episodeSwipeVisual(
     queued: Boolean,
     queueAvailable: Boolean = true,
 ): SwipeVisual? = when (action) {
-    SwipeAction.MarkHeard -> SwipeVisual("Gehört", Icons.Rounded.CheckCircle, ink.primary, ink.onPrimary)
-    SwipeAction.MarkUnheard -> SwipeVisual("Ungehört", Icons.Rounded.Replay10, ink.tertiary, ink.onTertiary)
-    SwipeAction.ToggleSave -> SwipeVisual(if (saved) "Entfernen" else "Merken",
+    SwipeAction.MarkHeard -> SwipeVisual(tr(R.string.heard), Icons.Rounded.CheckCircle, ink.primary, ink.onPrimary)
+    SwipeAction.MarkUnheard -> SwipeVisual(tr(R.string.unheard), Icons.Rounded.Replay10, ink.tertiary, ink.onTertiary)
+    SwipeAction.ToggleSave -> SwipeVisual(if (saved) tr(R.string.remove) else tr(R.string.save_short),
         if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkAdd,
         ink.secondaryContainer, ink.onSecondaryContainer)
-    SwipeAction.ToggleQueue -> if (queueAvailable) SwipeVisual(if (queued) "Entfernen" else "Warteschlange",
+    SwipeAction.ToggleQueue -> if (queueAvailable) SwipeVisual(if (queued) tr(R.string.remove) else tr(R.string.queue),
         Icons.AutoMirrored.Rounded.PlaylistAdd, ink.surfaceContainerHighest, ink.onSurface)
-        else SwipeVisual("Nur öffentlich", Icons.Rounded.Headphones, ink.surfaceContainerHighest, ink.onSurfaceVariant)
+        else SwipeVisual(tr(R.string.only_public), Icons.Rounded.Headphones, ink.surfaceContainerHighest, ink.onSurfaceVariant)
     SwipeAction.None -> null
 }
 
@@ -309,13 +308,13 @@ internal fun performEpisodeSwipe(lib: Library, action: SwipeAction, ep: Episode)
         SwipeAction.ToggleSave -> {
             val wasSaved = ep.id in lib.saved
             lib.save(ep)
-            lib.notice(if (wasSaved) "Aus Merkliste entfernt" else "Gemerkt")
+            lib.notice(if (wasSaved) tr(R.string.now_unsaved) else tr(R.string.now_saved))
         }
-        SwipeAction.ToggleQueue -> if (ep.id == lib.currentId) lib.notice("Läuft gerade")
+        SwipeAction.ToggleQueue -> if (ep.id == lib.currentId) lib.notice(tr(R.string.is_playing))
             else {
                 val queued = ep.id in lib.queue
                 lib.enqueue(ep)
-                lib.notice(if (queued) "Aus Warteschlange entfernt" else "In der Warteschlange")
+                lib.notice(if (queued) tr(R.string.now_unqueued) else tr(R.string.now_queued))
             }
         SwipeAction.None -> Unit
     }
@@ -328,9 +327,9 @@ internal fun performPublisherSwipe(lib: Library, action: SwipeAction, ep: Publis
         SwipeAction.ToggleSave -> {
             val wasSaved = ep.page in lib.links
             lib.toggleLink(ep)
-            lib.notice(if (wasSaved) "Aus Merkliste entfernt" else "Gemerkt")
+            lib.notice(if (wasSaved) tr(R.string.now_unsaved) else tr(R.string.now_saved))
         }
-        SwipeAction.ToggleQueue -> lib.notice("Für FAZ+ nicht verfügbar")
+        SwipeAction.ToggleQueue -> lib.notice(tr(R.string.plus_unavailable))
         SwipeAction.None -> Unit
     }
 }
@@ -349,7 +348,7 @@ fun ShowRow(show: Show, subtitle: String, icon: ImageVector = Icons.Rounded.Chev
             Text(show.name, style = type.titleMedium)
             if (subtitle.isNotBlank()) Text(subtitle, style = type.bodySmall, color = ink.onSurfaceVariant)
         }
-        Icon(icon, null, tint = ink.onSurfaceVariant)
+        SwapIcon(icon, null, tint = ink.onSurfaceVariant)
     }
 }
 
@@ -370,9 +369,10 @@ fun Options(names: List<String>, selected: Int, inset: androidx.compose.ui.unit.
     FlowRow(Modifier.fillMaxWidth().padding(horizontal = inset), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
         names.forEachIndexed { index, label ->
             val on = selected == index
+            val ground = fading(ink.primaryContainer.copy(alpha = if (on) 1f else 0f), on)
+            val words = fading(if (on) ink.onPrimaryContainer else ink.onSurfaceVariant, on)
             Surface(selected = on, onClick = { Haptics.play(Buzz.Tap); click(index) }, shape = RoundedCornerShape(8.dp),
-                color = if (on) ink.primaryContainer else Color.Transparent,
-                contentColor = if (on) ink.onPrimaryContainer else ink.onSurfaceVariant) {
+                color = ground, contentColor = words) {
                 Text(label, Modifier.padding(horizontal = 10.dp, vertical = 10.dp), style = type.labelLarge)
             }
         }

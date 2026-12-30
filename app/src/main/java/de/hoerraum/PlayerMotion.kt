@@ -1,7 +1,9 @@
 package de.hoerraum
 
+import androidx.annotation.StringRes
+import de.hoerraum.glass.SheetPages
+import de.hoerraum.ui.SwapText
 import androidx.compose.foundation.background
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.geometry.Offset
@@ -44,17 +46,12 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import de.hoerraum.glass.GlassIconButton
 import de.hoerraum.glass.LiquidSheet
 import de.hoerraum.glass.SheetSize
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import de.hoerraum.ui.rememberAcknowledgement
 import android.os.SystemClock
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import de.hoerraum.ui.SmoothShape
-import de.hoerraum.ui.glassEdge
 
 /**
  * The cover with the transport over its lower edge, the one place in the player where the glass has
@@ -106,7 +103,7 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
     }
     Box(Modifier.fillMaxSize().then(if (session.sheet != null) Modifier.clearAndSetSemantics { } else Modifier).glassSource(own, needed = { session.sheet != null || closing.value }) { }) {
         Column(Modifier.systemBarsPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PlayerBar(handle, stage) { session.showControls = false }
+            PlayerBar(handle, stage, { session.showControls = false })
             PublisherBody(lib, session, episode, stage, wash, feed, transcript != null)
         }
     }
@@ -114,17 +111,17 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
     session.sheet?.let { open -> SideEffect { last = open } }
     val sheet = session.sheet ?: last
     val close = { session.sheet = null }
-    CompositionLocalProvider(LocalGlassSource provides own) { LiquidSheet(session.sheet != null, close, sheet.title,
+    CompositionLocalProvider(LocalGlassSource provides own) { LiquidSheet(session.sheet != null, close, tr(sheet.title),
         if (sheet == PublisherSheet.Speed || sheet == PublisherSheet.Timer) SheetSize.Fit else SheetSize.Large) {
-        when (sheet) {
+        SheetPages(sheet, false) { page -> when (page) {
             PublisherSheet.Notes -> if (feed != null) ShowNotes(lib, feed, if (session.durationMs > 0) session::seek else null)
-            PublisherSheet.Transcript -> if (transcript != null) PublisherTranscript(lib, transcript, session.positionMs, session::seek, session)
+            PublisherSheet.Transcript -> if (transcript != null) PublisherTranscript(lib, transcript, { session.positionMs }, session::seek, session)
             PublisherSheet.Speed -> PublisherSpeed(session)
             PublisherSheet.Timer -> TimerChoices(session.sleepUntil, null, { session.sleepUntil += it * 60_000L }) { minutes ->
                 session.sleepUntil = if (minutes == 0) 0L else SystemClock.elapsedRealtime() + minutes * 60_000L
                 close()
             }
-        }
+        } }
     } }
 }
 
@@ -138,13 +135,13 @@ private fun PublisherBody(lib: Library, session: PublisherSession, episode: Publ
     PlayerLayout(Modifier, stage, lib.classicPlayer, { side ->
         CoverStage(episode.art, episode.show, side, stage, wash, keys.takeIf { !lib.classicPlayer })
     }, {
-        Tool({ session.sheet = PublisherSheet.Speed }, "Geschwindigkeit " + rateLabel(session.rate), active = session.rate != 1f) {
-            Text(rateLabel(session.rate), style = type.titleMedium, maxLines = 1, softWrap = false)
+        Tool({ session.sheet = PublisherSheet.Speed }, tr(R.string.speed_is, rateLabel(session.rate)), active = session.rate != 1f) {
+            SwapText(rateLabel(session.rate), style = type.titleMedium)
         }
         TimerTool(session.sleepUntil) { session.sheet = PublisherSheet.Timer }
-        if (session.durationMs > 0) Tool({ session.seek(0) }, "Von vorn beginnen") { Icon(Icons.Rounded.Refresh, null) }
-        if (feed != null && feed.showNotes.isNotBlank()) Tool({ session.sheet = PublisherSheet.Notes }, "Shownotes") { Icon(Icons.Rounded.Info, null) }
-        if (hasTranscript) Tool({ session.sheet = PublisherSheet.Transcript }, "Transkript") { Icon(Icons.Rounded.Subtitles, null) }
+        if (session.durationMs > 0) Tool({ session.seek(0) }, tr(R.string.from_start)) { Icon(Icons.Rounded.Refresh, null) }
+        if (feed != null && feed.showNotes.isNotBlank()) Tool({ session.sheet = PublisherSheet.Notes }, tr(R.string.show_notes)) { Icon(Icons.Rounded.Info, null) }
+        if (hasTranscript) Tool({ session.sheet = PublisherSheet.Transcript }, tr(R.string.transcript)) { Icon(Icons.Rounded.Subtitles, null) }
     }) {
         val saved = episode.page in lib.links
         Text(episode.title, Modifier.fillMaxWidth().padding(top = 8.dp), style = if (lib.classicPlayer) BoldTitle else type.titleLarge, maxLines = if (LocalLowPlayer.current) 1 else 4, overflow = TextOverflow.Ellipsis)
@@ -153,7 +150,7 @@ private fun PublisherBody(lib: Library, session: PublisherSession, episode: Publ
             Row(Modifier.offset(x = 14.dp)) {
                 if (feed != null) DownloadButton(lib, feed, publicEdition = true)
                 Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
-                    if (saved) "Von Merkliste entfernen" else "FAZ+ merken",
+                    if (saved) tr(R.string.unsave_episode) else tr(R.string.plus_save),
                     if (saved) ink.primary else ink.onSurfaceVariant) { lib.toggleLink(episode) }
             }
         }
@@ -162,7 +159,7 @@ private fun PublisherBody(lib: Library, session: PublisherSession, episode: Publ
     }
 }
 
-internal enum class PublisherSheet(val title: String) { Notes("Shownotes"), Transcript("Transkript"), Speed("Geschwindigkeit"), Timer("Schlaftimer") }
+internal enum class PublisherSheet(@param:StringRes val title: Int) { Notes(R.string.show_notes), Transcript(R.string.transcript), Speed(R.string.speed), Timer(R.string.sleep_timer) }
 
 /** The classic player speaks up: a heavier, tighter title. */
 internal val BoldTitle @Composable get() = type.titleLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold,
@@ -193,7 +190,7 @@ internal fun SeekRow(position: () -> Long, durationMs: Long, key: Any, seek: (Lo
     val latest by rememberUpdatedState(seek)
     val length by rememberUpdatedState(total)
     Column(Modifier.fillMaxWidth()) {
-        GlassSlider(ratio, { drag = it }, "Abspielposition", onFinished = {
+        GlassSlider(ratio, { drag = it }, tr(R.string.position), onFinished = {
             drag?.let { latest((it * length).toLong()) }
             drag = null
         })
@@ -257,15 +254,15 @@ internal fun coverSide(width: Dp, height: Dp) =
 
 /** One grip in the middle. The whole bar pulls the player down, and a tap on the grip folds it away. */
 @Composable
-internal fun PlayerBar(handle: Modifier, stage: PlayerStage, minimize: () -> Unit) {
+internal fun PlayerBar(handle: Modifier, stage: PlayerStage, minimize: () -> Unit, beside: (@Composable () -> Unit)? = null) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     // Bends downwards while it is touched or pulled, pointing where the player goes.
     val bend = animateFloatAsState(if (pressed) 1f else 0f, spring(.5f, 420f), label = "grip")
     val color = ink.onSurface.copy(alpha = .38f)
     Box(handle.fillMaxWidth().goneBy(stage, .9f, .78f), contentAlignment = Alignment.TopCenter) {
-        Canvas(Modifier.clickable(source, null, onClickLabel = "Schließen", role = Role.Button) { Haptics.play(Buzz.Tap); minimize() }
-            .semantics { contentDescription = "Player minimieren" }.size(120.dp, 44.dp)) {
+        Canvas(Modifier.clickable(source, null, onClickLabel = tr(R.string.close), role = Role.Button) { Haptics.play(Buzz.Tap); minimize() }
+            .semantics { contentDescription = tr(R.string.player_minimise) }.size(120.dp, 44.dp)) {
             val wide = 21.dp.toPx()
             val deep = (3.5.dp.toPx() + 6.dp.toPx() * bend.value.coerceAtLeast(0f) +
                 26.dp.toPx() * (1f - stage.progress).coerceIn(0f, .2f))
@@ -273,6 +270,12 @@ internal fun PlayerBar(handle: Modifier, stage: PlayerStage, minimize: () -> Uni
             drawPath(Path().apply {
                 moveTo(center.x - wide, top); lineTo(center.x, top + deep); lineTo(center.x + wide, top)
             }, color, style = Stroke(4.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        // Never reaches under the grip, however long a name gets.
+        if (beside != null) Row(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.weight(1f).widthIn(min = 60.dp))
+            Spacer(Modifier.width(72.dp))
+            Box(Modifier.weight(1f).padding(end = 12.dp), contentAlignment = Alignment.CenterEnd) { beside() }
         }
     }
 }
