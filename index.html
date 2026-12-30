@@ -20,8 +20,8 @@
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="preload" href="assets/fonts/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=2a29a2f0b3" />
-    <script src="app.js?v=bc3dd43d71" defer></script>
+    <link rel="stylesheet" href="styles.css?v=45b8f613e8" />
+    <script src="app.js?v=453a0ef036" defer></script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -44,15 +44,15 @@
         <div class="hero-copy">
           <h1 id="hero-title"><span class="nowrap">F.A.Z.-Podcasts</span> für&nbsp;Android</h1>
           <p>Alle öffentlichen Sendungen, FAZ+ und deine eigenen <span class="nowrap">RSS-Feeds</span> in einer kostenlosen App.</p>
-          <a class="button" href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v2.0.2/Hoerraum-2.0.2.apk">APK herunterladen</a>
+          <a class="button" href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v2.5/Hoerraum-2.5.apk">APK herunterladen</a>
         </div>
 
         <div class="lineup" data-lineup>
-          <img class="screen far" src="assets/images/04-mediathek.webp" alt="Mediathek mit Gemerkt, Downloads, Verlauf, Zeitmarken und Abos" width="720" height="1600" />
+          <img class="screen far" src="assets/images/04-mediathek.webp" alt="Mediathek mit bunten Feldern für Abos, Gemerkt, Downloads, Warteschlange und Verlauf" width="720" height="1600" />
           <img class="screen near" src="assets/images/02-suche.webp" alt="Suche mit Filtern und den Covern der Sendungen" width="720" height="1600" />
           <img class="screen" src="assets/images/01-heute.webp" alt="Startansicht Heute mit der neuesten Folge, Sendungen und neuen Folgen" width="720" height="1600" fetchpriority="high" />
           <img class="screen near" src="assets/images/07-player.webp" alt="Player mit Cover, Zeitleiste und Wiedergabesteuerung" width="720" height="1600" />
-          <img class="screen far" src="assets/images/05-fruehdenker.webp" alt="Sendungsseite Frühdenker mit Folgenliste" width="720" height="1600" />
+          <img class="screen far" src="assets/images/05-sendung.webp" alt="Sendungsseite Wissen in der Farbe ihres Covers" width="720" height="1600" />
         </div>
       </section>
 
@@ -62,7 +62,15 @@
             <h2>Neue Folgen laden</h2>
             <p>Auf „Heute“ stehen die neuesten Folgen deiner Sendungen. Lade sie einzeln oder alle zusammen herunter und hör unterwegs ohne Netz. Kommt bei einem Abo etwas Neues, meldet sich die App.</p>
           </div>
-          <figure class="detail"><img src="assets/images/detail-heute.webp" alt="Neue Folgen mit der Schaltfläche „Alle herunterladen“ und einem Download-Symbol je Folge" width="720" height="900" loading="lazy" /></figure>
+          <figure class="detail"><img src="assets/images/feature-heute.webp" alt="Neue Folgen mit der Schaltfläche „Alle herunterladen“ und einem Download-Symbol je Folge" width="720" height="1600" loading="lazy" /></figure>
+        </article>
+
+        <article class="feature">
+          <div class="feature-copy">
+            <h2>Jede Sendung hat ihre Farbe</h2>
+            <p>Hörraum nimmt die Farben vom Cover oder von deinem Handy. Du kannst auch selbst eine aussuchen. Den Player gibt es aus Glas oder ganz klassisch.</p>
+          </div>
+          <figure class="detail"><img src="assets/images/feature-farben.webp" alt="Einstellungen mit den Farben Cover, Telefon und Eigene und den Playern Glas und Klassisch" width="720" height="1600" loading="lazy" /></figure>
         </article>
 
         <article class="feature">
@@ -70,15 +78,15 @@
             <h2>Glas, das du selbst einstellst</h2>
             <p>Leiste, Menüs und Regler brechen, was dahinter liegt. Deckkraft, Brechung und Unschärfe bestimmst du, oder du schaltest den Effekt aus.</p>
           </div>
-          <figure class="detail"><img src="assets/images/detail-glas.webp" alt="Einstellungen für Liquid Glass mit Vorschau und Reglern für Deckkraft, Brechung, Unschärfe und Farbsaum" width="720" height="900" loading="lazy" /></figure>
+          <figure class="detail"><img src="assets/images/feature-glas.webp" alt="Einstellungen für Liquid Glass mit Vorschau und Reglern für Deckkraft, Brechung, Unschärfe und Farbsaum" width="720" height="1600" loading="lazy" /></figure>
         </article>
 
         <article class="feature">
           <div class="feature-copy">
             <h2>Stimmen besser verstehen</h2>
-            <p>Voice Boost hebt Sprache deutlicher hervor. Tempo, Zeitmarken, Schlaftimer und Warteschlange liegen direkt daneben.</p>
+            <p>Voice Boost hebt Sprache deutlicher hervor. Du findest ihn im Player beim Tempo, und lange Pausen überspringt die App dort auf Wunsch auch.</p>
           </div>
-          <figure class="detail"><img src="assets/images/detail-player.webp" alt="Player mit Zeitleiste, Pause, Tempo, Voice Boost, Zeitmarke, Schlaftimer und Warteschlange" width="720" height="900" loading="lazy" /></figure>
+          <figure class="detail"><img src="assets/images/feature-stimme.webp" alt="Tempo von 1× bis 2× mit den Schaltern Voice Boost und Stille überspringen" width="720" height="1600" loading="lazy" /></figure>
         </article>
 
         <article class="feature">
@@ -86,7 +94,7 @@
             <h2>Shownotes mitlesen</h2>
             <p>Shownotes kannst du auch offline lesen. Tippst du auf einen Zeitstempel, springt die Folge an diese Stelle.</p>
           </div>
-          <figure class="detail detail-white"><img src="assets/images/detail-shownotes.webp" alt="Formatierte Shownotes einer Folge des F.A.Z. Wirtschaftspodcasts" width="720" height="900" loading="lazy" /></figure>
+          <figure class="detail"><img src="assets/images/feature-shownotes.webp" alt="Shownotes einer Folge des F.A.Z. Wirtschaftspodcasts" width="720" height="1600" loading="lazy" /></figure>
         </article>
 
         <article class="feature">
@@ -94,7 +102,7 @@
             <h2>Die passende Folge finden</h2>
             <p>Suche nach Sendungen und Folgen. Filter zeigen dir nur Folgen mit Transkript, bis 15 Minuten oder aus deinen Downloads.</p>
           </div>
-          <figure class="detail"><img src="assets/images/detail-suche.webp" alt="Suchfeld mit den Filtern Alle, Transkript, bis 15 Minuten und Offline" width="720" height="900" loading="lazy" /></figure>
+          <figure class="detail"><img src="assets/images/feature-suche.webp" alt="Suche nach Klima mit Treffern aus FAZ+ und den öffentlichen Folgen" width="720" height="1600" loading="lazy" /></figure>
         </article>
 
         <article class="feature">
@@ -102,7 +110,7 @@
             <h2>Alles in der Mediathek</h2>
             <p>Hier findest du gemerkte Folgen, Downloads, Verlauf und Zeitmarken. Du kannst auch eigene <span class="nowrap">RSS-Feeds</span> und Audiodateien hinzufügen.</p>
           </div>
-          <figure class="detail"><img src="assets/images/detail-mediathek.webp" alt="Mediathek mit Gemerkt, Downloads, Verlauf, Zeitmarken, Abos und Eigene Audios" width="720" height="900" loading="lazy" /></figure>
+          <figure class="detail"><img src="assets/images/feature-mediathek.webp" alt="Mediathek mit Abos, Gemerkt, Downloads, Warteschlange und den Hörzeiten der Woche" width="720" height="1600" loading="lazy" /></figure>
         </article>
       </section>
 
@@ -124,12 +132,12 @@
 
       <section class="download" id="download" aria-labelledby="download-title">
         <h2 id="download-title">Hörraum herunterladen</h2>
-        <p>Version 2.0.2 für Android 8 oder neuer, 44,1&nbsp;MB. Bei einem Update bleiben Abos, Downloads und Hörstände erhalten.</p>
-        <a class="button" href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v2.0.2/Hoerraum-2.0.2.apk">APK herunterladen</a>
-        <a class="text-link" href="https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.0.2">Was ist neu?</a>
+        <p>Version 2.5 für Android 8 oder neuer, 44,2&nbsp;MB. Bei einem Update bleiben Abos, Downloads und Hörstände erhalten.</p>
+        <a class="button" href="https://github.com/INDAR-Beurre/hoerraum/releases/download/v2.5/Hoerraum-2.5.apk">APK herunterladen</a>
+        <a class="text-link" href="https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.5">Was ist neu?</a>
         <details>
           <summary>SHA-256-Prüfsumme</summary>
-          <code id="checksum">2c8086d2417b612a7caefa8bf1723a0792cb5871f6e80e443a6c55ac83efe9f3</code>
+          <code id="checksum">9e45ad3c43ef10f65e37781a386b5580e392f485984e1e69d19ba99c33bf362d</code>
           <button type="button" data-copy="#checksum">Kopieren</button>
           <span class="visually-hidden" role="status"></span>
         </details>

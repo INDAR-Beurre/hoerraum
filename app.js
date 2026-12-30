@@ -28,10 +28,7 @@ stage.className = "stage";
 
 function activate(index) {
   articles.forEach((article, i) => article.classList.toggle("is-active", i === index));
-  figures.forEach((figure, i) => {
-    figure.classList.toggle("is-active", i === index);
-    figure.classList.toggle("is-past", i < index);
-  });
+  figures.forEach((figure, i) => figure.classList.toggle("is-active", i === index));
 }
 
 const observer = new IntersectionObserver(entries => {
