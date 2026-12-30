@@ -1,6 +1,6 @@
 # Hörraum website
 
-Static German landing page for Hörraum, published with GitHub Pages at <https://indar-beurre.github.io/hoerraum/>.
+Static German landing page for Hörraum, published with GitHub Pages at <https://xbeurre.github.io/hoerraum/>.
 
 The page presents the current release, real Android captures, the player tools and the integrated FAZ+ sign-in flow. It uses Plus Jakarta Sans, the typeface of the app, public show artwork and the app's public screenshots. Version 2.0 brings adjustable liquid glass, a player that grows out of the mini player, touch vibration and eight accent colours. The site leads with real captures from the app.
 
