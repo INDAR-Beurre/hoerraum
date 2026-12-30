@@ -10,7 +10,7 @@ The site has no framework, analytics, cookies or remote scripts. It loads its fo
 - styles.css contains the responsive layout and reduced-motion rules.
 - app.js handles the hero scroll movement, the film, the pinned feature images on wide screens and checksum copying.
 - assets/video contains the film. film-scroll-wide.mp4 and film-scroll-tall.mp4 are silent and follow the scroll position, hoerraum-film.mp4 is the 30-second film with sound behind the button. Add #film-ton to the address to open it directly.
-- assets/images contains the 2.5 screenshots, the detail crops used in the feature section and the social card.
+- assets/images contains the 2.6 screenshots, the detail crops used in the feature section and the social card.
 
 Preview the page by opening index.html in a browser. No build step is required.
 
