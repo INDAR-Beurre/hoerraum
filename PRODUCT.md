@@ -47,7 +47,7 @@ Hörraum pairs a plain near-black page with bright app screenshots, real show ar
 ## Evidence on Hand
 
 - App repository and release notes: https://github.com/INDAR-Beurre/hoerraum
-- Latest published release at build time: Hörraum 2.0
+- Latest published release at build time: Hörraum 2.0.1
 - App screenshots under docs/screenshots
 - Show artwork from the app's public station catalogue
 - No testimonials, ratings, press quotes or adoption metrics are available, so none should be invented.
