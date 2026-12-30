@@ -214,3 +214,11 @@ The release APK then took four runs of 2,200 random touches, swipes, rotations a
 No physical Android device or live paid account was used for this release. The tools of the FAZ+ player and Android versions other than 14 were not exercised.
 
 APK size: 44,103,855 bytes. APK SHA-256 `f42b512ffde774aa106b095c466ec9711419d7688275a49525736329b6b0eb80`.
+
+## Hörraum 2.0.1
+
+Version code 19 makes sliders and switches easier to feel. In 2.0 a phone whose motor cannot play composed effects got nothing while a slider was dragged; it now plays the phone's own tick.
+
+It passed 88 JVM tests, 10 JavaScript access scenarios and four playback script scenarios. Nine network instrumentation tests passed on the Android 14 emulator and the optional speech-model test was skipped. Release lint reported zero errors, 57 warnings and six hints. The vibration log showed a click on grabbing a slider, ticks on the way and a click on letting go, and one effect per switch. The same was seen in a debug build that was told its motor cannot compose effects. The APK installed over 2.0 and took 2,200 random touches without a crash or ANR. No physical device was used.
+
+APK size: 44,103,851 bytes. APK SHA-256 `634fcd7e1b7f711e6121fd60c54a04ef4946b01e906d7558e81b87a2eda9aadc`.

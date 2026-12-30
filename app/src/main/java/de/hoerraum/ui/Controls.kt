@@ -262,7 +262,7 @@ fun GlassSlider(
                         val start = awaitHorizontalTouchSlopOrCancellation(down.id) { c, _ -> c.consume() }
                         if (start != null) {
                             dragging = true
-                            Haptics.play(Buzz.Press)
+                            Haptics.play(Buzz.Grab)
                             finger = (start.position.x - halfPx) / travelPx
                             change(valueAt(finger))
                             horizontalDrag(start.id) {
@@ -272,6 +272,7 @@ fun GlassSlider(
                                 it.consume()
                                 change(valueAt(finger))
                             }
+                            Haptics.play(Buzz.Drop)
                         } else {
                             val up = currentEvent.changes.firstOrNull { it.id == down.id }
                             if (up != null && !up.pressed && !up.isConsumed) {

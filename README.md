@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, an adjustable liquid glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.0 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.0) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.0.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.0.1) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |

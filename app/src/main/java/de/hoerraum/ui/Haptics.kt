@@ -38,13 +38,13 @@ internal fun notesFor(buzz: Buzz, deep: Boolean): List<Beat> {
     val low = if (deep) Composition.PRIMITIVE_LOW_TICK else Composition.PRIMITIVE_TICK
     val thud = if (deep) Composition.PRIMITIVE_THUD else Composition.PRIMITIVE_CLICK
     return when (buzz) {
-        Buzz.Detent -> listOf(Beat(Composition.PRIMITIVE_TICK, .42f))
-        Buzz.Press -> listOf(Beat(low, .5f))
+        Buzz.Detent -> listOf(Beat(Composition.PRIMITIVE_TICK, .54f))
+        Buzz.Press -> listOf(Beat(low, .54f))
         Buzz.Tap -> listOf(Beat(Composition.PRIMITIVE_CLICK, .55f))
         Buzz.Play -> listOf(Beat(Composition.PRIMITIVE_CLICK, .95f), Beat(thud, .4f, 40))
         Buzz.Pause -> listOf(Beat(Composition.PRIMITIVE_CLICK, .8f))
         Buzz.On -> listOf(Beat(Composition.PRIMITIVE_TICK, .6f), Beat(Composition.PRIMITIVE_CLICK, .9f, 50))
-        Buzz.Off -> listOf(Beat(Composition.PRIMITIVE_CLICK, .6f), Beat(low, .45f, 45))
+        Buzz.Off -> listOf(Beat(Composition.PRIMITIVE_CLICK, .8f), Beat(low, .54f, 45))
         Buzz.Grab -> listOf(Beat(Composition.PRIMITIVE_CLICK, .8f), Beat(low, .7f, 25))
         Buzz.Drop -> listOf(Beat(Composition.PRIMITIVE_CLICK, .7f))
         Buzz.Edge -> listOf(Beat(thud, .6f))
@@ -58,12 +58,14 @@ internal fun notesFor(buzz: Buzz, deep: Boolean): List<Beat> {
 object Haptics {
     const val Off = 0
     const val Strongest = 3
+    /** A coarse motor needs this long to come to rest, or a row of marks is only a rattle. */
+    private const val Rest = 55L
     private val strengths = floatArrayOf(0f, .45f, .75f, 1f)
 
     @Volatile private var level = 2
     private var motor: Vibrator? = null
     private var app: Context? = null
-    private var composes = false
+    @Volatile private var composes = false
     private var deep = false
     private var until = 0L
 
@@ -105,21 +107,20 @@ object Haptics {
         val now = SystemClock.uptimeMillis()
         // A new effect ends the one before it. A mark on the way must not swallow the click it follows.
         if (now < until && buzz.light) return
-        until = now + buzz.millis
+        until = now + if (composes) buzz.millis else maxOf(buzz.millis, Rest)
         queue.execute {
             val motor = motor ?: return@execute
             try {
                 val effect = when {
                     Build.VERSION.SDK_INT >= 30 && composes -> composed(buzz, strength)
-                    // On a coarse motor a row of small marks is only a rattle.
-                    buzz.light -> null
                     Build.VERSION.SDK_INT >= 29 -> VibrationEffect.createPredefined(when (buzz) {
-                        Buzz.Tap, Buzz.Drop, Buzz.Off -> VibrationEffect.EFFECT_TICK
+                        Buzz.Detent, Buzz.Press, Buzz.Tap, Buzz.Drop -> VibrationEffect.EFFECT_TICK
                         Buzz.Grab -> VibrationEffect.EFFECT_HEAVY_CLICK
                         else -> VibrationEffect.EFFECT_CLICK
                     })
-                    else -> VibrationEffect.createOneShot(if (buzz == Buzz.Grab) 22 else 12, VibrationEffect.DEFAULT_AMPLITUDE)
-                } ?: return@execute
+                    else -> VibrationEffect.createOneShot(if (buzz == Buzz.Grab) 22 else if (buzz.light) 8 else 12,
+                        VibrationEffect.DEFAULT_AMPLITUDE)
+                }
                 send(motor, effect)
             } catch (_: RuntimeException) {
                 // Some makers' motors refuse effects they claim to know. Touch feedback is never worth a crash.
