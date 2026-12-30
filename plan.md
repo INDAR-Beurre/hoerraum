@@ -38,7 +38,7 @@ For FAZ+, the publisher handles account state. Native paid episodes would need p
 - The [F.A.Z. podcast listing](https://podcasts.apple.com/de/podcast/f-a-z-podcast-f%C3%BCr-deutschland/id1494882653) names FAZ.NET, the F.A.Z. app, Apple Podcasts and Spotify for exclusive listening. Apple Podcasts is distinct from Apple Music.
 - I found **no documented consumer playback API, subscriber RSS generator or OAuth registration for an independent FAZ+ client**. This finding concerns public documentation. Private distribution agreements may exist. An active subscription confers access through supported channels. It does not supply a reusable application token.
 - The public [Podcast für Deutschland feed](https://podcastfuerdeutschland.podigee.io/feed/mp3) advertises MP3 enclosures and timed transcripts. A live check of the first 30 entries per show across 17 feeds returned 447 entries, 368 with WebVTT. These counts change. The public [VW series feed](https://vw-serie.podigee.io/feed/mp3) shows why the app also needs a publisher link. The public list can omit episodes entirely.
-- [F.A.Z. terms](https://agb.faz.net/agb), in particular sections I.3 and I.4, limit automated processing and reuse. The design uses podcast feeds made available to readers, displays supplied transcripts and leaves protected streams on FAZ.NET. It does not scrape the subscriber site, train models on articles or send publisher audio to a transcription provider. This is a conservative product choice.
+- [F.A.Z. terms](https://agb.faz.net/agb), in particular sections I.3 and I.4, limit automated processing and reuse. The design uses podcast feeds made available to readers, displays supplied transcripts and leaves protected streams on FAZ.NET. It reads episode titles and links from the public FAZ.NET podcast pages about every four hours, and more often while the app is open. It does not extract articles or audio from the subscriber area, train models on articles or send publisher audio to a transcription provider. This is a conservative product choice.
 
 ## Delivery plan
 
@@ -66,9 +66,7 @@ The search corpus is the recent RSS catalogue and retained library items. It doe
 
 ## Next decision for native subscriber playback
 
-Ask F.A.Z. whether they offer a personal RSS URL or partner playback SDK for authorized subscribers. A proposed message is below. No message has been sent.
-
-> Guten Tag, ich nutze FAZ+ Premium und möchte Ihre exklusiven Podcasts auf Android in einem unabhängigen Podcast-Player hören. Stellen Sie dafür einen persönlichen RSS-Feed, eine dokumentierte Schnittstelle oder einen autorisierten Anmeldeweg zur Verfügung? Welche Rechte gelten für Offline-Wiedergabe und vorhandene Transkripte?
+Ask F.A.Z. whether they offer a personal RSS URL or partner playback SDK for authorized subscribers.
 
 If the publisher documents such a route, build a separate entitlement provider to that specification. Verify revocation, expired sessions, device limits, offline policy and transcript rights before enabling subscriber playback. Keep the browser route available. Future priorities after that are configurable archive depth, chapter markers where published, and optional Wi-Fi-only automatic downloads.
 
