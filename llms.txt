@@ -1,0 +1,34 @@
+# Hörraum
+
+Base URL: https://xbeurre.github.io/hoerraum/
+
+> Kostenlose, quelloffene Android-Podcast-App (Kotlin / Jetpack Compose) für einen kuratierten F.A.Z.-Podcast-Katalog, FAZ+ und eigene RSS-Feeds — lokal, ohne eigenes Nutzerkonto und ohne eigenen Server. (Independent open-source Android podcast client for F.A.Z. podcasts, FAZ+ subscriber audio, and custom RSS feeds.)
+
+### Kurzprofil / Summary
+- **Platform**: Android 8.0+ (incl. Android Auto and opt-in Google Cast)
+- **Latest Release**: v2.6 (44.6 MB APK, 10 interface languages)
+- **License**: Apache-2.0
+- **Author**: Alexandre Galke ([xBeurre on GitHub](https://github.com/xBeurre), [Main Site](https://xbeurre.github.io/))
+- **Independence Notice**: Unabhängiges Open-Source-Projekt ohne Verbindung zur Frankfurter Allgemeinen Zeitung (not affiliated with F.A.Z.).
+
+## Machine-Readable Endpoints
+- [Full Reference (llms-full.txt)](https://xbeurre.github.io/hoerraum/llms-full.txt): Complete bilingual (German & English) documentation covering features, privacy model, APK download, SHA-256 checksum, and links.
+- [Landing Page Markdown Mirror](https://xbeurre.github.io/hoerraum/index.html.md): Clean Markdown representation of the Hörraum landing page.
+- [XML Sitemap](https://xbeurre.github.io/hoerraum/sitemap.xml): Sitemap for the Hörraum website.
+- [Author Root llms.txt](https://xbeurre.github.io/llms.txt): Root discovery index for all projects and GitHub Pages sites by Alexandre Galke (xBeurre).
+
+## App & Downloads
+- [Hörraum Website](https://xbeurre.github.io/hoerraum/): German landing page with screenshots, 30-second app film, feature overview, privacy explanation, and direct APK download.
+- [Direct APK Download (v2.6)](https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk): Android 8+ APK (44.6 MB, SHA-256 `358175487cf8108db2ba83583c36829bb699cdae383d1574aae1b59bbb9eb889`).
+- [Release Notes v2.6](https://github.com/xBeurre/hoerraum/releases/tag/v2.6): Speakers, Android Auto, ten languages, and latest improvements.
+- [All Releases](https://github.com/xBeurre/hoerraum/releases): Full version history on GitHub.
+
+## Source Code & Documentation
+- [GitHub Repository](https://github.com/xBeurre/hoerraum): Full Kotlin, Jetpack Compose, Material 3, and Media3 source code.
+- [English README](https://github.com/xBeurre/hoerraum/blob/main/README.md): Project overview, architecture, and build instructions in English.
+- [German README](https://github.com/xBeurre/hoerraum/blob/main/README.de.md): Deutsche Projektbeschreibung.
+- [Third-Party Licenses (NOTICE.txt)](https://github.com/xBeurre/hoerraum/blob/main/licenses/NOTICE.txt): Open-source dependency attributions.
+
+## Optional
+- [Product Specification (PRODUCT.md)](https://xbeurre.github.io/hoerraum/PRODUCT.md): Product positioning, capabilities, and constraints for the Hörraum website.
+- [Web App Manifest](https://xbeurre.github.io/hoerraum/site.webmanifest): Static site manifest metadata.

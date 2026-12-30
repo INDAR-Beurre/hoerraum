@@ -1,0 +1,57 @@
+# Hörraum — Vollständige Dokumentation / Complete Reference
+
+Canonical URL: https://xbeurre.github.io/hoerraum/
+Repository: https://github.com/xBeurre/hoerraum
+Author: Alexandre Galke (xBeurre) — https://xbeurre.github.io/
+License: Apache-2.0
+Latest Release: v2.6 (2026-12-30)
+
+> Hörraum ist eine kostenlose, quelloffene Android-App für F.A.Z.-Podcasts, FAZ+ und eigene RSS-Feeds — lokal gespeichert, ohne eigenes Konto und ohne eigenen Server.
+> Hörraum is a free, open-source Android podcast player (Kotlin, Jetpack Compose, Material 3, Media3) with a curated F.A.Z. show catalogue, publisher-hosted FAZ+ sign-in, custom RSS feeds, offline playback, timed transcripts, Voice Boost, Android Auto, and 10 languages.
+
+**Unabhängigkeitshinweis / Independence Notice**: Hörraum is an independent project with no affiliation with the Frankfurter Allgemeine Zeitung (F.A.Z.). Show names, artwork, and content belong to their respective rights holders.
+
+---
+
+## Release & Download (v2.6)
+
+- **Version**: 2.6
+- **Requirement**: Android 8.0 or newer
+- **Package Size**: 44.6 MB
+- **Direct APK**: https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk
+- **Release Notes**: https://github.com/xBeurre/hoerraum/releases/tag/v2.6
+- **SHA-256 Checksum**: `358175487cf8108db2ba83583c36829bb699cdae383d1574aae1b59bbb9eb889`
+- **Upgrade Behavior**: Subscriptions, downloads, and playback positions are preserved when updating.
+- **Languages**: 10 interface languages following the Android system language.
+
+---
+
+## Core Features
+
+1. **Curated F.A.Z. Catalogue & Custom RSS Feeds**: Browse public F.A.Z. shows, add any custom RSS podcast feed, or import local audio files.
+2. **FAZ+ Integration**: Sign in directly to FAZ.NET inside the app to access subscriber-only episodes grouped by show; authentication, consent, and subscriber audio are handled directly by the publisher.
+3. **Offline Downloads**: Download episodes individually or batch-download all newest episodes from the "Heute" (Today) view. Deleting a download removes audio, captions, temporary files, and episode-specific image caches completely.
+4. **Timed Transcripts & Offline Shownotes**: Follow synchronized transcripts from public feeds (plus optional on-device German transcription for imported audio) and read formatted shownotes offline with clickable timestamps that jump playback directly to the moment.
+5. **Audio Controls & Voice Boost**: Playback speed from 1× to 2×, Voice Boost (speech-band emphasis, leveling, and stereo side attenuation), automatic silence skipping, sleep timer, queue, bookmarks, and configurable swipe gestures.
+6. **Adaptive Material 3 & Liquid Glass Design**: Dynamic accent colors derived from show artwork, Android wallpaper/system colors, or custom color selection; choice between Liquid Glass and classic player styles.
+7. **Search & Filtering**: Search across shows and episodes (both public and FAZ+), with filters for episodes with transcripts, episodes up to 15 minutes, or downloaded episodes.
+8. **Android Auto & Speaker Casting**: Built-in Android Auto support and opt-in Google Cast playback to external speakers.
+
+---
+
+## Privacy & Local-First Architecture
+
+- **No Hörraum Account & No Backend Server**: Subscriptions, downloads, playback history, queue, and timestamps/bookmarks are stored strictly locally on the device.
+- **Direct Feed Fetching**: Public podcasts are fetched directly from RSS feeds; FAZ+ runs directly against FAZ.NET.
+- **Opt-In Google Cast**: Casting uses Google Cast (which transmits usage data to Google when active), so Hörraum keeps Cast disabled until the user explicitly taps the speaker icon in the player for the first time.
+- **Zero-Tracker Website**: The Hörraum landing page at `https://xbeurre.github.io/hoerraum/` uses no frameworks, no analytics, no cookies, and no remote scripts.
+
+---
+
+## Links
+
+- Website: https://xbeurre.github.io/hoerraum/
+- Repository: https://github.com/xBeurre/hoerraum
+- All Releases: https://github.com/xBeurre/hoerraum/releases
+- Third-Party Licenses: https://github.com/xBeurre/hoerraum/blob/main/licenses/NOTICE.txt
+- Author Root `llms.txt`: https://xbeurre.github.io/llms.txt

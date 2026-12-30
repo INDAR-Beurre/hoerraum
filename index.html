@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hörraum: F.A.Z.-Podcasts für Android</title>
     <meta name="description" content="Kostenlose Android-App für F.A.Z.-Podcasts, FAZ+, eigene RSS-Feeds, Shownotes und Offline-Downloads. Ohne eigenes Konto." />
+    <meta name="author" content="Alexandre Galke" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
     <meta name="theme-color" content="#0b0b0c" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="de_DE" />
@@ -17,11 +19,69 @@
     <meta property="og:image:alt" content="Zwei Ansichten der Hörraum-App auf Android" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://xbeurre.github.io/hoerraum/" />
+    <link rel="alternate" type="text/markdown" href="https://xbeurre.github.io/hoerraum/index.html.md" title="Markdown version" />
+    <link rel="alternate" type="text/plain" href="https://xbeurre.github.io/hoerraum/llms.txt" title="LLMs directory" />
+    <link rel="describedby" type="text/plain" href="https://xbeurre.github.io/hoerraum/llms.txt" />
+    <link rel="sitemap" type="application/xml" href="https://xbeurre.github.io/hoerraum/sitemap.xml" />
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="preload" href="assets/fonts/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="styles.css?v=85ba7e15aa" />
     <script src="app.js?v=32d92ab372" defer></script>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "@id": "https://xbeurre.github.io/hoerraum/#website",
+            "url": "https://xbeurre.github.io/hoerraum/",
+            "name": "Hörraum",
+            "inLanguage": "de",
+            "description": "Kostenlose Android-App für F.A.Z.-Podcasts, FAZ+, eigene RSS-Feeds, Shownotes und Offline-Downloads. Ohne eigenes Konto."
+          },
+          {
+            "@type": "MobileApplication",
+            "@id": "https://xbeurre.github.io/hoerraum/#app",
+            "name": "Hörraum",
+            "applicationCategory": "MultimediaApplication",
+            "operatingSystem": "Android 8.0+",
+            "softwareVersion": "2.6",
+            "fileSize": "44.6MB",
+            "inLanguage": ["de", "en"],
+            "isAccessibleForFree": true,
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "EUR"
+            },
+            "downloadUrl": "https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk",
+            "releaseNotes": "https://github.com/xBeurre/hoerraum/releases/tag/v2.6",
+            "license": "https://spdx.org/licenses/Apache-2.0.html",
+            "url": "https://xbeurre.github.io/hoerraum/",
+            "codeRepository": "https://github.com/xBeurre/hoerraum",
+            "image": "https://xbeurre.github.io/hoerraum/assets/images/og.jpg",
+            "description": "Unabhängiger Open-Source-Podcast-Player für Android mit kuratiertem F.A.Z.-Katalog, FAZ+-Anmeldung, eigenen RSS-Feeds, Offline-Downloads, zeitgesteuerten Transkripten, Voice Boost und Android Auto.",
+            "featureList": [
+              "Kuratiertes F.A.Z.-Podcast-Verzeichnis und eigene RSS-Feeds",
+              "Direkte FAZ+-Anmeldung über FAZ.NET",
+              "Offline-Downloads einzeln oder gesammelt",
+              "Zeitgesteuerte Transkripte und Offline-Shownotes mit klickbaren Zeitstempeln",
+              "Voice Boost, Stille überspringen, Wiedergabetempo 1x bis 2x, Sleep-Timer",
+              "Android Auto und opt-in Google Cast",
+              "Kein eigenes Nutzerkonto und kein eigener Server"
+            ],
+            "author": {
+              "@type": "Person",
+              "name": "Alexandre Galke",
+              "alternateName": "xBeurre",
+              "url": "https://xbeurre.github.io/",
+              "sameAs": ["https://github.com/xBeurre"]
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main">Zum Inhalt springen</a>
