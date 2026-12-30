@@ -20,8 +20,8 @@
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="preload" href="assets/fonts/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=45b8f613e8" />
-    <script src="app.js?v=453a0ef036" defer></script>
+    <link rel="stylesheet" href="styles.css?v=a59c9473cd" />
+    <script src="app.js?v=32d92ab372" defer></script>
   </head>
   <body id="top">
     <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -54,6 +54,20 @@
           <img class="screen near" src="assets/images/07-player.webp" alt="Player mit Cover, Zeitleiste und Wiedergabesteuerung" width="720" height="1600" />
           <img class="screen far" src="assets/images/05-sendung.webp" alt="Sendungsseite Wissen in der Farbe ihres Covers" width="720" height="1600" />
         </div>
+      </section>
+
+      <section class="film" id="film" aria-labelledby="film-title" data-film>
+        <div class="film-stage">
+          <h2 class="visually-hidden" id="film-title">Hörraum in 30 Sekunden</h2>
+          <div class="film-frame">
+            <video muted playsinline disablepictureinpicture preload="none" tabindex="-1" aria-label="Rundgang durch die App: Startseite, Player mit Glas-Bedienung, Fortschrittsregler, Farben der Sendungen, Voice Boost und Mediathek" data-film-scroll></video>
+          </div>
+          <a class="button button-quiet" href="assets/video/hoerraum-film.mp4" data-film-open>Mit Ton ansehen</a>
+        </div>
+        <dialog class="film-dialog" aria-label="Film mit Ton" data-film-dialog>
+          <video src="assets/video/hoerraum-film.mp4" poster="assets/video/film-poster.webp" width="1920" height="1080" preload="none" controls playsinline></video>
+          <button class="button button-quiet" type="button" data-film-close>Schließen</button>
+        </dialog>
       </section>
 
       <section class="features" id="funktionen" aria-label="Funktionen" data-features>
