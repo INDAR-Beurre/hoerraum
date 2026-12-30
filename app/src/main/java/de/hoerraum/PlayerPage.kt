@@ -69,7 +69,7 @@ internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStag
         }) {
             Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
                 Text(ep.title, Modifier.fillMaxWidth().clickable(remember { MutableInteractionSource() }, null) { Haptics.play(Buzz.Tap); nav.info(ep) },
-                    style = if (lib.classicPlayer) BoldTitle else type.titleLarge, maxLines = if (LocalLowPlayer.current) 1 else 3, lineHeight = if (lib.classicPlayer && !LocalLowPlayer.current) 30.sp else 27.sp, overflow = TextOverflow.Ellipsis)
+                    style = (if (lib.classicPlayer) BoldTitle else type.titleLarge).dividing(ep.title, 22), maxLines = if (LocalLowPlayer.current) 1 else 3, lineHeight = if (lib.classicPlayer && !LocalLowPlayer.current) 30.sp else 27.sp, overflow = TextOverflow.Ellipsis)
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f)) {
                         Text(ep.origin, Modifier.clickable(remember { MutableInteractionSource() }, null, enabled = !ep.local, role = Role.Button) {

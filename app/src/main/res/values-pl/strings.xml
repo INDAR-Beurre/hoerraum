@@ -8,6 +8,7 @@
     <string name="tab_search">Szukaj</string>
     <string name="tab_library">Biblioteka</string>
     <string name="shows">Programy</string>
+    <string name="more_shows">Inne programy</string>
     <string name="episodes">Odcinki</string>
     <string name="episode">Odcinek</string>
     <string name="new_episodes">Nowe odcinki</string>
@@ -48,6 +49,7 @@
     <!-- Dates and lengths -->
     <string name="date_today">Dzisiaj</string>
     <string name="date_yesterday">Wczoraj</string>
+    <string name="earlier">Wcześniej</string>
     <string name="minutes_under_one">&lt; 1 min</string>
     <string name="minutes">%1$d min</string>
     <string name="hours_minutes">%1$d h %2$d min</string>
@@ -247,6 +249,8 @@
     <string name="cast_unplayable">To urządzenie nie może odtworzyć odcinka.</string>
 
     <!-- Settings -->
+    <string name="app_language">Język</string>
+    <string name="car_covers">Duże okładki w samochodzie</string>
     <string name="appearance">Wygląd</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Jasny</string>

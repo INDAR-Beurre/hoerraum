@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">sv</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Idag</string>
+    <string name="tab_search">Sök</string>
+    <string name="tab_library">Bibliotek</string>
+    <string name="shows">Program</string>
+    <string name="more_shows">Fler program</string>
+    <string name="episodes">Avsnitt</string>
+    <string name="episode">Avsnitt</string>
+    <string name="new_episodes">Nya avsnitt</string>
+    <string name="newest_episode">Senaste avsnittet</string>
+    <string name="continue_listening">Fortsätt lyssna</string>
+    <string name="queue">Kö</string>
+    <string name="saved">Sparat</string>
+    <string name="downloads">Nedladdat</string>
+    <string name="history">Historik</string>
+    <string name="marks">Tidsmärken</string>
+    <string name="subscriptions">Prenumerationer</string>
+    <string name="own_recordings">Eget ljud</string>
+    <string name="settings">Inställningar</string>
+
+    <!-- Buttons -->
+    <string name="back">Tillbaka</string>
+    <string name="close">Stäng</string>
+    <string name="cancel">Avbryt</string>
+    <string name="cancel_count">Avbryt (%1$d)</string>
+    <string name="remove">Ta bort</string>
+    <string name="delete">Radera</string>
+    <string name="save">Spara</string>
+    <string name="done">Klar</string>
+    <string name="reset">Återställ</string>
+    <string name="undo">Ångra</string>
+    <string name="retry">Försök igen</string>
+    <string name="reload">Ladda om</string>
+    <string name="play">Spela</string>
+    <string name="pause">Pausa</string>
+    <string name="pause_short">Paus</string>
+    <string name="resume">Fortsätt</string>
+    <string name="back_10">10 sekunder bakåt</string>
+    <string name="forward_30">30 sekunder framåt</string>
+    <string name="from_start">Spela från början</string>
+    <string name="next_episode">Nästa avsnitt</string>
+    <string name="play_queue">Spela kön</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Idag</string>
+    <string name="date_yesterday">Igår</string>
+    <string name="earlier">Tidigare</string>
+    <string name="minutes_under_one">&lt; 1 min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d tim %2$d min</string>
+    <string name="time_left">%1$s kvar</string>
+    <string name="in_7_days">på 7 dagar</string>
+    <string name="in_last_7_days">de senaste 7 dagarna</string>
+    <string name="offline_time">%1$s offline</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Inga än</string>
+    <string name="rss_feed">RSS-flöde</string>
+    <string name="audio_file">Ljudfil</string>
+    <string name="discover_shows">Upptäck program</string>
+    <string name="no_subscriptions">Inga prenumerationer än</string>
+    <string name="for_later">Till senare</string>
+    <string name="listen_offline">Lyssna offline</string>
+    <string name="nothing_queued">Inget planerat</string>
+    <string name="nothing_heard">Inget spelat än</string>
+    <string name="import_audio">Importera ljud</string>
+    <string name="no_marks">Inga tidsmärken än</string>
+    <string name="no_marks_text">Flaggan i spelaren minns ett ögonblick.</string>
+    <string name="no_subscriptions_text">Nya avsnitt av dina program visas sedan på ”Idag”.</string>
+    <string name="no_saved">Inget sparat än</string>
+    <string name="no_saved_text">Bokmärket lägger ett avsnitt här.</string>
+    <string name="discover_episodes">Upptäck avsnitt</string>
+    <string name="no_downloads">Inget nedladdat än</string>
+    <string name="no_downloads_text">Nedladdade avsnitt kan spelas offline.</string>
+    <string name="see_new_episodes">Visa nya avsnitt</string>
+    <string name="no_history_text">Här ser du vad du har lyssnat på och när.</string>
+    <string name="no_recordings">Inga inspelningar än</string>
+    <string name="no_recordings_text">Spela dina egna ljudfiler i Hörraum.</string>
+    <string name="choose_audio">Välj ljud</string>
+    <string name="play_from_here">Spela härifrån</string>
+    <string name="remove_mark_at">Ta bort tidsmärket %1$s</string>
+    <string name="remove_mark">Ta bort tidsmärke</string>
+
+    <!-- Search -->
+    <string name="search">Sök</string>
+    <string name="search_hint">Avsnitt eller program</string>
+    <string name="search_clear">Rensa sökningen</string>
+    <string name="search_text">Sök i texten</string>
+    <string name="filter_all">Alla</string>
+    <string name="filter_transcript">Text</string>
+    <string name="filter_short">≤ 15 min</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">Inga matchande avsnitt</string>
+    <string name="no_matches">Inga träffar</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Prenumererar</string>
+    <string name="subscribe">Prenumerera</string>
+    <string name="all_shows">Alla</string>
+    <string name="newest">Senaste</string>
+    <string name="open_show">Öppna program</string>
+    <string name="load_missing_shows">Ladda program som saknas</string>
+    <string name="to_library">Till biblioteket</string>
+    <string name="all_heard">Alla avsnitt spelade</string>
+    <string name="show_heard">Visa spelade</string>
+    <string name="no_episodes">Inga avsnitt tillgängliga</string>
+    <string name="no_episodes_loaded">Inga avsnitt inlästa</string>
+    <string name="rss_unreachable">RSS-flödet kan inte nås</string>
+    <string name="rss_end_title">Ta bort RSS-prenumerationen?</string>
+    <string name="rss_end_text">”%1$s” uppdateras inte längre. Sparade och nedladdade avsnitt finns kvar.</string>
+    <string name="rss_add">Lägg till RSS-flöde</string>
+    <string name="rss_add_text">Offentlig eller personlig RSS-länk, till exempel från Podigee.</string>
+    <string name="rss_address">Flödets adress</string>
+    <string name="rss_need_https">Ange en flödeslänk med HTTPS.</string>
+    <string name="rss_failed">Flödet kan inte nås. Kontrollera adressen och anslutningen.</string>
+    <string name="rss_no_podcast">Ingen RSS-podd med spelbara HTTPS-avsnitt hittades.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Poddöversikt</string>
+    <string name="plus_connected">FAZ+ anslutet</string>
+    <string name="plus_sign_in">Logga in på FAZ+</string>
+    <string name="plus_none_loaded">Inga FAZ+-avsnitt inlästa</string>
+    <string name="plus_not_loaded">FAZ+ inte inläst</string>
+    <string name="plus_none_title">Ingen FAZ+-prenumeration</string>
+    <string name="plus_signed_out">Inte inloggad än</string>
+    <string name="plus_unknown">FAZ+ kunde inte kontrolleras</string>
+    <string name="plus_none_text">Kontot har ingen FAZ+-åtkomst. Gratisavsnitt finns kvar.</string>
+    <string name="plus_signed_out_text">Slutför inloggningen på FAZ.NET.</string>
+    <string name="plus_unknown_text">Din åtkomst kunde inte bekräftas just nu. Försök igen.</string>
+    <string name="plus_other_account">Annat konto</string>
+    <string name="plus_save_title">Spara i FAZ+?</string>
+    <string name="plus_checking">Kontrollerar FAZ+ …</string>
+    <string name="plus_open">Öppna FAZ+</string>
+    <string name="plus_play">Spela FAZ+</string>
+    <string name="plus_pause">Pausa FAZ+</string>
+    <string name="plus_stop">Stoppa FAZ+</string>
+    <string name="plus_close">Stäng FAZ+</string>
+    <string name="plus_minimise">Minimera FAZ+</string>
+    <string name="plus_save">Spara FAZ+-avsnitt</string>
+    <string name="plus_playback">FAZ+-uppspelning</string>
+    <string name="plus_unavailable">Inte tillgängligt för FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET är inte tillgängligt</string>
+    <string name="faz_show_page">Visa på FAZ.NET</string>
+    <string name="faz_no_speed">Den här FAZ-sidan tillåter inte att hastigheten ändras.</string>
+    <string name="faz_no_background">Bakgrundsuppspelning är inte tillgänglig just nu.</string>
+    <string name="faz_no_webview">Android System WebView saknas.</string>
+    <string name="faz_only_links">Endast podd- och artikellänkar från FAZ.NET kan sparas.</string>
+    <string name="faz_need_link">Använd en podd- eller artikellänk från FAZ.NET.</string>
+    <string name="public_section">Offentligt</string>
+    <string name="only_public">Endast offentligt</string>
+    <string name="only_online">Endast online</string>
+    <string name="public_offline">Spela offentliga versionen offline</string>
+
+    <!-- Episodes -->
+    <string name="preview">Förhandslyssning</string>
+    <string name="heard">Spelat</string>
+    <string name="unheard">Ospelat</string>
+    <string name="episode_details">Avsnittsdetaljer</string>
+    <string name="episode_more">Mer om avsnittet</string>
+    <string name="open_in_app">Öppna i Hörraum</string>
+    <string name="save_short">Spara</string>
+    <string name="save_episode">Spara avsnitt</string>
+    <string name="unsave_episode">Ta bort från sparat</string>
+    <string name="now_saved">Sparat</string>
+    <string name="now_unsaved">Borttaget från sparat</string>
+    <string name="is_playing">Spelas nu</string>
+    <string name="now_queued">I kön</string>
+    <string name="now_unqueued">Borttaget från kön</string>
+    <string name="queue_add">Lägg till i kön</string>
+    <string name="queue_remove">Ta bort från kön</string>
+    <string name="queue_empty">Inga fler avsnitt</string>
+    <string name="queue_next">Härnäst</string>
+    <string name="queue_clear">Rensa</string>
+    <string name="move_up">Flytta upp</string>
+    <string name="move_down">Flytta ned</string>
+    <string name="move">Flytta</string>
+    <string name="mark_heard">Markera som spelat</string>
+    <string name="mark_unheard">Markera som ospelat</string>
+    <string name="library_remove">Ta bort från biblioteket</string>
+    <string name="share">Dela</string>
+    <string name="recording">Inspelning</string>
+    <string name="recording_remove_title">Ta bort inspelningen?</string>
+    <string name="recording_remove_text">Transkriptionen raderas. Originalfilen finns kvar.</string>
+    <string name="show_notes">Avsnittsinfo</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Väntar på nedladdning</string>
+    <string name="download_running">Laddar ned</string>
+    <string name="download_checking">Kontrollerar</string>
+    <string name="download_failed">Nedladdningen misslyckades</string>
+    <string name="download">Ladda ned</string>
+    <string name="download_all">Ladda ned alla</string>
+    <string name="download_retry">Försök ladda ned igen</string>
+    <string name="download_cancel">Avbryt nedladdningen</string>
+    <string name="download_cancel_state">Avbryt nedladdningen · %1$s</string>
+    <string name="download_remove">Ta bort nedladdningen</string>
+    <string name="download_saved">Tillgängligt offline, ta bort nedladdningen</string>
+    <string name="download_remove_title">Ta bort nedladdningen?</string>
+    <string name="download_remove_text">Ljudet och sparade undertexter raderas. Din position finns kvar.</string>
+    <string name="download_remove_playing">Uppspelningen pausas. Ljudet och sparade undertexter raderas. Din position finns kvar.</string>
+    <string name="download_public">Ladda ned offentliga versionen</string>
+    <string name="download_public_title">Ladda ned den offentliga versionen?</string>
+    <string name="download_public_text">RSS-avsnittet kan skilja sig från FAZ+-versionen.</string>
+    <string name="offline_of">%1$d av %2$d offline</string>
+    <string name="offline_all">Alla offline</string>
+    <string name="download_today_text">Hörraum laddar ned avsnitten som visas på ”Idag”, vid behov via mobildata. Det kan ta mycket lagringsutrymme.</string>
+    <string name="download_show_text">Hörraum laddar ned RSS-avsnitten i listan, vid behov via mobildata. Det kan ta mycket lagringsutrymme.</string>
+
+    <!-- Player -->
+    <string name="speed">Hastighet</string>
+    <string name="speed_is">Hastighet %1$s</string>
+    <string name="slower">Långsammare</string>
+    <string name="faster">Snabbare</string>
+    <string name="sleep_timer">Insomningstimer</string>
+    <string name="timer_end_short">Slut</string>
+    <string name="timer_plus_5">+ 5 min</string>
+    <string name="timer_end">Avsnittets slut</string>
+    <string name="timer_off">Stäng av</string>
+    <string name="mark_save">Spara tidsmärke</string>
+    <string name="mark_saved">Tidsmärke sparat</string>
+    <string name="position">Uppspelningsposition</string>
+    <string name="player_minimise">Minimera spelaren</string>
+    <string name="player_unavailable">Spelaren är inte tillgänglig. Starta om appen.</string>
+    <string name="player_starting">Spelaren startar fortfarande. Försök igen om en stund.</string>
+    <string name="play_failed">Uppspelningen misslyckades. Kontrollera anslutningen och försök igen.</string>
+    <string name="file_missing">Filen är inte tillgänglig. Importera den igen.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Spela på</string>
+    <string name="playing_on">Spelas på %1$s</string>
+    <string name="on_speaker">På %1$s</string>
+    <string name="play_on_speaker">Spela på en högtalare</string>
+    <string name="this_phone">Den här telefonen</string>
+    <string name="connecting">Ansluter …</string>
+    <string name="connecting_state">Ansluter</string>
+    <string name="cast_needs_play">Chromecast kräver Google Play-tjänster.</string>
+    <string name="cast_searching">Söker i wifi-nätverket …</string>
+    <string name="cast_none">Ingen enhet hittades i wifi-nätverket</string>
+    <string name="bluetooth_headphones">Bluetooth och hörlurar</string>
+    <string name="cast_note">Använder Google Cast. Google får användningsdata.</string>
+    <string name="volume">Volym</string>
+    <string name="cast_failed">Kunde inte ansluta till %1$s.</string>
+    <string name="own_phone_only">Eget ljud spelas bara på telefonen.</string>
+    <string name="cast_unplayable">Enheten kan inte spela avsnittet.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Språk</string>
+    <string name="car_covers">Stora omslag i bilen</string>
+    <string name="appearance">Utseende</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Ljust</string>
+    <string name="theme_dark">Mörkt</string>
+    <string name="glass">Glas</string>
+    <string name="glass_plain">Enkelt</string>
+    <string name="player">Spelare</string>
+    <string name="player_classic">Klassisk</string>
+    <string name="playback">Uppspelning</string>
+    <string name="skip_silence">Hoppa över tystnad</string>
+    <string name="auto_continue">Spela nästa automatiskt</string>
+    <string name="news_notify">Meddela om nya avsnitt</string>
+    <string name="hide_heard">Dölj spelade på Idag</string>
+    <string name="auto_heard">Markera äldre som spelade</string>
+    <string name="today_downloads">Nedladdningsknapp på Idag</string>
+    <string name="swipes">Svepgester</string>
+    <string name="swipe_right">Åt höger</string>
+    <string name="swipe_left">Åt vänster</string>
+    <string name="swipe_heard">Spelat</string>
+    <string name="swipe_unheard">Ospelat</string>
+    <string name="swipe_save">Spara</string>
+    <string name="swipe_none">Ingen åtgärd</string>
+    <string name="off">Av</string>
+    <string name="refreshing">Uppdaterar …</string>
+    <string name="refresh">Uppdatera avsnitt</string>
+    <string name="version_licences">Version och licenser</string>
+    <string name="licences">Licenser</string>
+    <string name="vibration">Vibration</string>
+    <string name="vibration_soft">Mjuk</string>
+    <string name="vibration_medium">Medel</string>
+    <string name="vibration_strong">Stark</string>
+    <string name="colours">Färger</string>
+    <string name="colours_cover">Omslag</string>
+    <string name="colours_phone">Telefon</string>
+    <string name="colours_own">Egen</string>
+    <string name="violet">Violett</string>
+    <string name="blue">Blått</string>
+    <string name="teal">Turkos</string>
+    <string name="green">Grönt</string>
+    <string name="yellow">Gult</string>
+    <string name="coral">Korall</string>
+    <string name="pink">Rosa</string>
+    <string name="hue">Nyans</string>
+    <string name="glass_adapt">Anpassa efter telefonen</string>
+    <string name="glass_tint">Täckning</string>
+    <string name="glass_bend">Brytning</string>
+    <string name="glass_blur">Oskärpa</string>
+    <string name="glass_fringe">Färgkant</string>
+    <string name="glass_sway">Reglagens gung</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Transkription</string>
+    <string name="transcript_ai">AI-transkription</string>
+    <string name="transcript_missing">Transkription saknas</string>
+    <string name="check_connection">Kontrollera anslutningen och försök igen.</string>
+    <string name="to_position">Till aktuell position</string>
+    <string name="voice">Röst %1$s</string>
+    <string name="speech_on_device">Tyska · Vosk på den här enheten</string>
+    <string name="speech_preparing">Förbereder språkmodellen …</string>
+    <string name="speech_loading">Laddar ned tyska</string>
+    <string name="speech_starting">Startar taligenkänning …</string>
+    <string name="speech_running">Skapar transkription</string>
+    <string name="speech_load_failed">Språkmodellen kunde inte laddas ned. Kontrollera internetanslutningen och ledigt utrymme.</string>
+    <string name="speech_start_failed">Språkmodellen kan inte startas på den här enheten.</string>
+    <string name="speech_read_failed">Inspelningen kan inte läsas. Välj en lokal ljudfil.</string>
+    <string name="speech_none">Inget tyskt tal kändes igen.</string>
+    <string name="speech_save_failed">Transkriptionen kunde inte sparas. Kontrollera ledigt utrymme.</string>
+    <string name="speech_unsupported">Taligenkänning stöds inte på den här enheten.</string>
+    <string name="speech_leave_open">Du kan stänga den här vyn. Håll appen öppen tills det är klart.</string>
+    <string name="speech_busy">En annan inspelning transkriberas just nu.</string>
+    <string name="speech_model_note">Den tyska språkmodellen laddas ned en gång från Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Inspelningen stannar på den här enheten. Använd bara ljud som du får transkribera. Igenkänningen kan göra fel.</string>
+    <string name="speech_create">Skapa transkription</string>
+    <string name="speech_load_create">Ladda ned modellen och transkribera</string>
+    <string name="transcript_delete">Radera transkriptionen</string>
+    <string name="transcript_delete_title">Radera transkriptionen?</string>
+    <string name="transcript_delete_text">Ljudfilen finns kvar.</string>
+    <string name="delete_failed">Kunde inte raderas</string>
+    <string name="transcript_saved">Transkription sparad</string>
+    <string name="save_failed">Kunde inte sparas</string>
+    <string name="transcript_export">Spara som WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Biblioteket kunde inte sparas.</string>
+    <string name="refresh_partly">Vissa program kunde inte uppdateras.</string>
+    <string name="download_not_removed">Nedladdningen kunde inte tas bort helt. Försök igen.</string>
+    <string name="cover_not_removed">Omslaget kunde inte tas bort från cachen.</string>
+    <string name="choose_audio_file">Välj en ljudfil.</string>
+    <string name="file_unreadable">Filen kan inte läsas. Välj en lokal ljudfil.</string>
+    <string name="transcript_not_removed">Transkriptionen kunde inte tas bort.</string>
+    <string name="link_failed">Länken kunde inte öppnas.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d avsnitt</item>
+        <item quantity="other">%d avsnitt</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d program</item>
+        <item quantity="other">%d program</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d ögonblick</item>
+        <item quantity="other">%d ögonblick</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d inspelning</item>
+        <item quantity="other">%d inspelningar</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">%d avsnitt laddas ned</item>
+        <item quantity="other">%d avsnitt laddas ned</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Ladda ned %d avsnitt?</item>
+        <item quantity="other">Ladda ned %d avsnitt?</item>
+    </plurals>
+</resources>

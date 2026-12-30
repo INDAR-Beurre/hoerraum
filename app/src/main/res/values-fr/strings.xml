@@ -8,6 +8,7 @@
     <string name="tab_search">Recherche</string>
     <string name="tab_library">Biblio</string>
     <string name="shows">Émissions</string>
+    <string name="more_shows">Autres émissions</string>
     <string name="episodes">Épisodes</string>
     <string name="episode">Épisode</string>
     <string name="new_episodes">Nouveaux épisodes</string>
@@ -48,6 +49,7 @@
     <!-- Dates and lengths -->
     <string name="date_today">Aujourd’hui</string>
     <string name="date_yesterday">Hier</string>
+    <string name="earlier">Plus tôt</string>
     <string name="minutes_under_one">&lt; 1 min</string>
     <string name="minutes">%1$d min</string>
     <string name="hours_minutes">%1$d h %2$02d</string>
@@ -247,6 +249,8 @@
     <string name="cast_unplayable">Cet appareil ne peut pas lire l’épisode.</string>
 
     <!-- Settings -->
+    <string name="app_language">Langue</string>
+    <string name="car_covers">Grandes pochettes en voiture</string>
     <string name="appearance">Apparence</string>
     <string name="theme_system">Système</string>
     <string name="theme_light">Clair</string>

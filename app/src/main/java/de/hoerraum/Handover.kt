@@ -24,6 +24,8 @@ private const val COVER = "cover"
 /** An episode for the player. Where it comes from travels in the request, and [Origins] takes it out again. */
 internal fun playItem(context: Context, ep: Episode, at: Uri, cover: String): MediaItem {
     val meta = MediaMetadata.Builder().setTitle(ep.title).setArtist(ep.origin)
+        // Or the file fills in its own, which is the name of the show once more.
+        .setAlbumTitle("")
         .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
     // Not the address on the web: a car cannot open it, and a private feed's should not get around.
     Covers.uri(context, cover)?.let(meta::setArtworkUri)

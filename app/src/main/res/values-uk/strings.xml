@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">uk</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Сьогодні</string>
+    <string name="tab_search">Пошук</string>
+    <string name="tab_library">Медіатека</string>
+    <string name="shows">Передачі</string>
+    <string name="more_shows">Інші передачі</string>
+    <string name="episodes">Випуски</string>
+    <string name="episode">Випуск</string>
+    <string name="new_episodes">Нові випуски</string>
+    <string name="newest_episode">Останній випуск</string>
+    <string name="continue_listening">Слухати далі</string>
+    <string name="queue">Черга</string>
+    <string name="saved">Збережене</string>
+    <string name="downloads">Завантажене</string>
+    <string name="history">Історія</string>
+    <string name="marks">Позначки</string>
+    <string name="subscriptions">Підписки</string>
+    <string name="own_recordings">Власні аудіо</string>
+    <string name="settings">Налаштування</string>
+
+    <!-- Buttons -->
+    <string name="back">Назад</string>
+    <string name="close">Закрити</string>
+    <string name="cancel">Скасувати</string>
+    <string name="cancel_count">Скасувати (%1$d)</string>
+    <string name="remove">Прибрати</string>
+    <string name="delete">Видалити</string>
+    <string name="save">Зберегти</string>
+    <string name="done">Готово</string>
+    <string name="reset">Скинути</string>
+    <string name="undo">Повернути</string>
+    <string name="retry">Спробувати ще раз</string>
+    <string name="reload">Завантажити знову</string>
+    <string name="play">Слухати</string>
+    <string name="pause">Призупинити</string>
+    <string name="pause_short">Пауза</string>
+    <string name="resume">Продовжити</string>
+    <string name="back_10">10 секунд назад</string>
+    <string name="forward_30">30 секунд вперед</string>
+    <string name="from_start">Слухати з початку</string>
+    <string name="next_episode">Наступний випуск</string>
+    <string name="play_queue">Слухати чергу</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Сьогодні</string>
+    <string name="date_yesterday">Учора</string>
+    <string name="earlier">Раніше</string>
+    <string name="minutes_under_one">&lt; 1 хв</string>
+    <string name="minutes">%1$d хв</string>
+    <string name="hours_minutes">%1$d год %2$d хв</string>
+    <string name="time_left">Ще %1$s</string>
+    <string name="in_7_days">за 7 днів</string>
+    <string name="in_last_7_days">за останні 7 днів</string>
+    <string name="offline_time">%1$s офлайн</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Поки немає</string>
+    <string name="rss_feed">RSS-канал</string>
+    <string name="audio_file">Аудіофайл</string>
+    <string name="discover_shows">Знайти передачі</string>
+    <string name="no_subscriptions">Підписок поки немає</string>
+    <string name="for_later">На потім</string>
+    <string name="listen_offline">Слухати офлайн</string>
+    <string name="nothing_queued">Нічого не заплановано</string>
+    <string name="nothing_heard">Ще нічого не прослухано</string>
+    <string name="import_audio">Імпортувати аудіо</string>
+    <string name="no_marks">Позначок поки немає</string>
+    <string name="no_marks_text">Прапорець у плеєрі запам’ятовує момент.</string>
+    <string name="no_subscriptions_text">Нові випуски твоїх передач з’являтимуться у «Сьогодні».</string>
+    <string name="no_saved">Поки нічого не збережено</string>
+    <string name="no_saved_text">Закладка додає випуск сюди.</string>
+    <string name="discover_episodes">Знайти випуски</string>
+    <string name="no_downloads">Завантажень поки немає</string>
+    <string name="no_downloads_text">Завантажені випуски можна слухати й офлайн.</string>
+    <string name="see_new_episodes">Переглянути нові випуски</string>
+    <string name="no_history_text">Тут видно, що й коли ти слухаєш.</string>
+    <string name="no_recordings">Записів поки немає</string>
+    <string name="no_recordings_text">Слухай власні аудіофайли в Hörraum.</string>
+    <string name="choose_audio">Вибрати аудіо</string>
+    <string name="play_from_here">Слухати звідси</string>
+    <string name="remove_mark_at">Прибрати позначку %1$s</string>
+    <string name="remove_mark">Прибрати позначку</string>
+
+    <!-- Search -->
+    <string name="search">Пошук</string>
+    <string name="search_hint">Випуски або передачі</string>
+    <string name="search_clear">Очистити пошук</string>
+    <string name="search_text">Шукати в тексті</string>
+    <string name="filter_all">Усі</string>
+    <string name="filter_transcript">Текст</string>
+    <string name="filter_short">≤ 15 хв</string>
+    <string name="filter_offline">Офлайн</string>
+    <string name="no_matching_episodes">Немає відповідних випусків</string>
+    <string name="no_matches">Нічого не знайдено</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Підписка є</string>
+    <string name="subscribe">Підписатися</string>
+    <string name="all_shows">Усі</string>
+    <string name="newest">Найновіші</string>
+    <string name="open_show">Відкрити передачу</string>
+    <string name="load_missing_shows">Завантажити решту передач</string>
+    <string name="to_library">До медіатеки</string>
+    <string name="all_heard">Усі випуски прослухано</string>
+    <string name="show_heard">Показати прослухані</string>
+    <string name="no_episodes">Немає доступних випусків</string>
+    <string name="no_episodes_loaded">Випуски не завантажено</string>
+    <string name="rss_unreachable">RSS-канал недоступний</string>
+    <string name="rss_end_title">Прибрати підписку RSS?</string>
+    <string name="rss_end_text">«%1$s» більше не оновлюватиметься. Збережені й завантажені випуски залишаться.</string>
+    <string name="rss_add">Додати RSS-канал</string>
+    <string name="rss_add_text">Публічне або особисте RSS-посилання, наприклад від Podigee.</string>
+    <string name="rss_address">Адреса каналу</string>
+    <string name="rss_need_https">Введи посилання на канал із HTTPS.</string>
+    <string name="rss_failed">Канал недоступний. Перевір адресу та з’єднання.</string>
+    <string name="rss_no_podcast">RSS-подкаст із доступними HTTPS-випусками не знайдено.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Огляд подкастів</string>
+    <string name="plus_connected">FAZ+ підключено</string>
+    <string name="plus_sign_in">Увійти у FAZ+</string>
+    <string name="plus_none_loaded">Випуски FAZ+ не завантажено</string>
+    <string name="plus_not_loaded">FAZ+ не завантажено</string>
+    <string name="plus_none_title">Немає підписки FAZ+</string>
+    <string name="plus_signed_out">Вхід ще не виконано</string>
+    <string name="plus_unknown">Не вдалося перевірити FAZ+</string>
+    <string name="plus_none_text">Цей обліковий запис не має доступу до FAZ+. Безкоштовні випуски залишаються доступними.</string>
+    <string name="plus_signed_out_text">Заверши вхід на FAZ.NET.</string>
+    <string name="plus_unknown_text">Зараз не вдалося підтвердити твій доступ. Спробуй ще раз.</string>
+    <string name="plus_other_account">Інший обліковий запис</string>
+    <string name="plus_save_title">Зберегти у FAZ+?</string>
+    <string name="plus_checking">Перевірка FAZ+…</string>
+    <string name="plus_open">Відкрити FAZ+</string>
+    <string name="plus_play">Слухати FAZ+</string>
+    <string name="plus_pause">Призупинити FAZ+</string>
+    <string name="plus_stop">Зупинити FAZ+</string>
+    <string name="plus_close">Закрити FAZ+</string>
+    <string name="plus_minimise">Згорнути FAZ+</string>
+    <string name="plus_save">Зберегти випуск FAZ+</string>
+    <string name="plus_playback">Відтворення FAZ+</string>
+    <string name="plus_unavailable">Недоступно для FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET недоступний</string>
+    <string name="faz_show_page">Показати на FAZ.NET</string>
+    <string name="faz_no_speed">Ця сторінка FAZ не дозволяє змінювати швидкість.</string>
+    <string name="faz_no_background">Фонове відтворення зараз недоступне.</string>
+    <string name="faz_no_webview">Немає Android System WebView.</string>
+    <string name="faz_only_links">Зберегти можна лише посилання на подкасти й статті FAZ.NET.</string>
+    <string name="faz_need_link">Використай посилання на подкаст або статтю FAZ.NET.</string>
+    <string name="public_section">Відкриті</string>
+    <string name="only_public">Лише відкриті</string>
+    <string name="only_online">Лише онлайн</string>
+    <string name="public_offline">Слухати відкриту версію офлайн</string>
+
+    <!-- Episodes -->
+    <string name="preview">Уривок</string>
+    <string name="heard">Прослухано</string>
+    <string name="unheard">Не прослухано</string>
+    <string name="episode_details">Про випуск</string>
+    <string name="episode_more">Більше про випуск</string>
+    <string name="open_in_app">Відкрити в Hörraum</string>
+    <string name="save_short">Зберегти</string>
+    <string name="save_episode">Зберегти випуск</string>
+    <string name="unsave_episode">Прибрати зі збереженого</string>
+    <string name="now_saved">Збережено</string>
+    <string name="now_unsaved">Прибрано зі збереженого</string>
+    <string name="is_playing">Зараз грає</string>
+    <string name="now_queued">У черзі</string>
+    <string name="now_unqueued">Прибрано з черги</string>
+    <string name="queue_add">Додати до черги</string>
+    <string name="queue_remove">Прибрати з черги</string>
+    <string name="queue_empty">Більше випусків немає</string>
+    <string name="queue_next">Далі</string>
+    <string name="queue_clear">Очистити</string>
+    <string name="move_up">Вище</string>
+    <string name="move_down">Нижче</string>
+    <string name="move">Перемістити</string>
+    <string name="mark_heard">Позначити як прослухане</string>
+    <string name="mark_unheard">Позначити як не прослухане</string>
+    <string name="library_remove">Прибрати з медіатеки</string>
+    <string name="share">Поділитися</string>
+    <string name="recording">Запис</string>
+    <string name="recording_remove_title">Прибрати запис?</string>
+    <string name="recording_remove_text">Розшифровку буде видалено. Оригінальний файл залишиться.</string>
+    <string name="show_notes">Нотатки</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Чекає на завантаження</string>
+    <string name="download_running">Завантажується</string>
+    <string name="download_checking">Перевірка</string>
+    <string name="download_failed">Не вдалося завантажити</string>
+    <string name="download">Завантажити</string>
+    <string name="download_all">Завантажити всі</string>
+    <string name="download_retry">Завантажити ще раз</string>
+    <string name="download_cancel">Скасувати завантаження</string>
+    <string name="download_cancel_state">Скасувати завантаження · %1$s</string>
+    <string name="download_remove">Прибрати завантажене</string>
+    <string name="download_saved">Доступно офлайн, прибрати завантажене</string>
+    <string name="download_remove_title">Прибрати завантажене?</string>
+    <string name="download_remove_text">Аудіо та збережені субтитри буде видалено. Твоя позиція збережеться.</string>
+    <string name="download_remove_playing">Відтворення зупиниться. Аудіо та збережені субтитри буде видалено. Твоя позиція збережеться.</string>
+    <string name="download_public">Завантажити відкриту версію</string>
+    <string name="download_public_title">Завантажити відкриту версію?</string>
+    <string name="download_public_text">Випуск із RSS може відрізнятися від версії FAZ+.</string>
+    <string name="offline_of">%1$d з %2$d офлайн</string>
+    <string name="offline_all">Усі офлайн</string>
+    <string name="download_today_text">Hörraum завантажить випуски з «Сьогодні», за потреби через мобільний інтернет. Це може зайняти багато пам’яті.</string>
+    <string name="download_show_text">Hörraum завантажить випуски RSS із цього списку, за потреби через мобільний інтернет. Це може зайняти багато пам’яті.</string>
+
+    <!-- Player -->
+    <string name="speed">Швидкість</string>
+    <string name="speed_is">Швидкість %1$s</string>
+    <string name="slower">Повільніше</string>
+    <string name="faster">Швидше</string>
+    <string name="sleep_timer">Таймер сну</string>
+    <string name="timer_end_short">Кінець</string>
+    <string name="timer_plus_5">+ 5 хв</string>
+    <string name="timer_end">Кінець випуску</string>
+    <string name="timer_off">Вимкнути</string>
+    <string name="mark_save">Зберегти позначку</string>
+    <string name="mark_saved">Позначку збережено</string>
+    <string name="position">Позиція відтворення</string>
+    <string name="player_minimise">Згорнути плеєр</string>
+    <string name="player_unavailable">Плеєр недоступний. Перезапусти застосунок.</string>
+    <string name="player_starting">Плеєр ще запускається. Спробуй за мить.</string>
+    <string name="play_failed">Не вдалося відтворити. Перевір з’єднання та спробуй ще раз.</string>
+    <string name="file_missing">Файл недоступний. Імпортуй його ще раз.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Відтворення на</string>
+    <string name="playing_on">Грає на %1$s</string>
+    <string name="on_speaker">На %1$s</string>
+    <string name="play_on_speaker">Відтворити на колонці</string>
+    <string name="this_phone">Цей телефон</string>
+    <string name="connecting">Під’єднання…</string>
+    <string name="connecting_state">Під’єднання</string>
+    <string name="cast_needs_play">Для Chromecast потрібні сервіси Google Play.</string>
+    <string name="cast_searching">Пошук у мережі Wi-Fi…</string>
+    <string name="cast_none">У цій мережі Wi-Fi пристроїв не знайдено</string>
+    <string name="bluetooth_headphones">Bluetooth і навушники</string>
+    <string name="cast_note">Використовує Google Cast. Google отримує дані про використання.</string>
+    <string name="volume">Гучність</string>
+    <string name="cast_failed">Не вдалося під’єднатися до %1$s.</string>
+    <string name="own_phone_only">Власні аудіо грають лише на телефоні.</string>
+    <string name="cast_unplayable">Цей пристрій не може відтворити випуск.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Мова</string>
+    <string name="car_covers">Великі обкладинки в авто</string>
+    <string name="appearance">Вигляд</string>
+    <string name="theme_system">Система</string>
+    <string name="theme_light">Світлий</string>
+    <string name="theme_dark">Темний</string>
+    <string name="glass">Скло</string>
+    <string name="glass_plain">Просте</string>
+    <string name="player">Плеєр</string>
+    <string name="player_classic">Класичний</string>
+    <string name="playback">Відтворення</string>
+    <string name="skip_silence">Пропускати тишу</string>
+    <string name="auto_continue">Автоматично наступний випуск</string>
+    <string name="news_notify">Сповіщати про нові випуски</string>
+    <string name="hide_heard">Ховати прослухані в «Сьогодні»</string>
+    <string name="auto_heard">Позначати старіші прослуханими</string>
+    <string name="today_downloads">Кнопка завантаження в «Сьогодні»</string>
+    <string name="swipes">Жести</string>
+    <string name="swipe_right">Праворуч</string>
+    <string name="swipe_left">Ліворуч</string>
+    <string name="swipe_heard">Прослухано</string>
+    <string name="swipe_unheard">Нове</string>
+    <string name="swipe_save">Зберегти</string>
+    <string name="swipe_none">Без дії</string>
+    <string name="off">Вимкнено</string>
+    <string name="refreshing">Оновлення…</string>
+    <string name="refresh">Оновити випуски</string>
+    <string name="version_licences">Версія та ліцензії</string>
+    <string name="licences">Ліцензії</string>
+    <string name="vibration">Вібрація</string>
+    <string name="vibration_soft">Слабка</string>
+    <string name="vibration_medium">Середня</string>
+    <string name="vibration_strong">Сильна</string>
+    <string name="colours">Кольори</string>
+    <string name="colours_cover">Обкладинка</string>
+    <string name="colours_phone">Телефон</string>
+    <string name="colours_own">Свій</string>
+    <string name="violet">Фіолетовий</string>
+    <string name="blue">Синій</string>
+    <string name="teal">Бірюзовий</string>
+    <string name="green">Зелений</string>
+    <string name="yellow">Жовтий</string>
+    <string name="coral">Кораловий</string>
+    <string name="pink">Рожевий</string>
+    <string name="hue">Відтінок</string>
+    <string name="glass_adapt">Пристосувати до телефона</string>
+    <string name="glass_tint">Щільність</string>
+    <string name="glass_bend">Заломлення</string>
+    <string name="glass_blur">Розмиття</string>
+    <string name="glass_fringe">Кольорова облямівка</string>
+    <string name="glass_sway">Коливання повзунків</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Розшифровка</string>
+    <string name="transcript_ai">Розшифровка ШІ</string>
+    <string name="transcript_missing">Розшифровка недоступна</string>
+    <string name="check_connection">Перевір з’єднання та спробуй ще раз.</string>
+    <string name="to_position">До поточного місця</string>
+    <string name="voice">Голос %1$s</string>
+    <string name="speech_on_device">Німецька · Vosk на цьому пристрої</string>
+    <string name="speech_preparing">Підготовка мовної моделі…</string>
+    <string name="speech_loading">Завантажується німецька</string>
+    <string name="speech_starting">Запуск розпізнавання мовлення…</string>
+    <string name="speech_running">Створюється розшифровка</string>
+    <string name="speech_load_failed">Не вдалося завантажити мовну модель. Перевір інтернет і вільну пам’ять.</string>
+    <string name="speech_start_failed">Мовна модель не запускається на цьому пристрої.</string>
+    <string name="speech_read_failed">Цей запис не читається. Вибери локальний аудіофайл.</string>
+    <string name="speech_none">Німецького мовлення не розпізнано.</string>
+    <string name="speech_save_failed">Не вдалося зберегти розшифровку. Перевір вільну пам’ять.</string>
+    <string name="speech_unsupported">Цей пристрій не підтримує розпізнавання мовлення.</string>
+    <string name="speech_leave_open">Це вікно можна закрити. Не закривай застосунок до завершення.</string>
+    <string name="speech_busy">Зараз розшифровується інший запис.</string>
+    <string name="speech_model_note">Німецька мовна модель завантажується один раз від Alpha Cephei (47 МБ).</string>
+    <string name="speech_privacy">Запис залишається на цьому пристрої. Використовуй лише аудіо, яке маєш право розшифровувати. Розпізнавання може помилятися.</string>
+    <string name="speech_create">Створити розшифровку</string>
+    <string name="speech_load_create">Завантажити модель і розшифрувати</string>
+    <string name="transcript_delete">Видалити розшифровку</string>
+    <string name="transcript_delete_title">Видалити розшифровку?</string>
+    <string name="transcript_delete_text">Аудіофайл залишиться.</string>
+    <string name="delete_failed">Не вдалося видалити</string>
+    <string name="transcript_saved">Розшифровку збережено</string>
+    <string name="save_failed">Не вдалося зберегти</string>
+    <string name="transcript_export">Зберегти як WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Не вдалося зберегти медіатеку.</string>
+    <string name="refresh_partly">Деякі передачі не вдалося оновити.</string>
+    <string name="download_not_removed">Не вдалося повністю прибрати завантажене. Спробуй ще раз.</string>
+    <string name="cover_not_removed">Не вдалося видалити обкладинку з кешу.</string>
+    <string name="choose_audio_file">Вибери аудіофайл.</string>
+    <string name="file_unreadable">Файл не читається. Вибери локальний аудіофайл.</string>
+    <string name="transcript_not_removed">Не вдалося прибрати розшифровку.</string>
+    <string name="link_failed">Не вдалося відкрити посилання.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d випуск</item>
+        <item quantity="few">%d випуски</item>
+        <item quantity="many">%d випусків</item>
+        <item quantity="other">%d випуску</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d передача</item>
+        <item quantity="few">%d передачі</item>
+        <item quantity="many">%d передач</item>
+        <item quantity="other">%d передачі</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d момент</item>
+        <item quantity="few">%d моменти</item>
+        <item quantity="many">%d моментів</item>
+        <item quantity="other">%d моменту</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d запис</item>
+        <item quantity="few">%d записи</item>
+        <item quantity="many">%d записів</item>
+        <item quantity="other">%d запису</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">Завантажується %d випуск</item>
+        <item quantity="few">Завантажуються %d випуски</item>
+        <item quantity="many">Завантажується %d випусків</item>
+        <item quantity="other">Завантажується %d випуску</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Завантажити %d випуск?</item>
+        <item quantity="few">Завантажити %d випуски?</item>
+        <item quantity="many">Завантажити %d випусків?</item>
+        <item quantity="other">Завантажити %d випуску?</item>
+    </plurals>
+</resources>

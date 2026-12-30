@@ -30,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.graphicsLayer
 import de.hoerraum.glass.*
 import de.hoerraum.ui.*
+import de.hoerraum.theme.Jakarta
 
 // Both the featured episode and the scrollable list come from this same selection.
 internal fun todayEpisodes(episodes: List<Episode>, following: List<String>): List<Episode> =
@@ -63,7 +64,7 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
                         .padding(end = 112.dp), verticalAlignment = Alignment.CenterVertically) {
                         Wave(ink.primary, Modifier.size(28.dp))
-                        Text("Hörraum", Modifier.padding(start = 8.dp), style = type.headlineLarge,
+                        Text("Hörraum", Modifier.padding(start = 8.dp), style = type.headlineLarge.copy(fontFamily = Jakarta),
                             letterSpacing = (-1.6).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     if (!LocalFloatingChrome.current) LiquidToolbar(actions, Modifier.align(Alignment.CenterEnd))
@@ -131,7 +132,7 @@ private fun ContinueRow(lib: Library, nav: Pages, ep: Episode?) {
                 Column(Modifier.weight(1f)) {
                     Text(if (started) tr(R.string.continue_listening) else tr(R.string.newest_episode), color = ink.onPrimaryContainer.copy(alpha = .78f),
                         style = type.labelMedium)
-                    Text(ep.title, Modifier.padding(top = 3.dp), style = type.titleMedium, maxLines = 4,
+                    Text(ep.title, Modifier.padding(top = 3.dp), style = type.titleMedium.dividing(ep.title), maxLines = 4,
                         overflow = TextOverflow.Ellipsis, color = ink.onPrimaryContainer)
                 }
             }
@@ -166,9 +167,7 @@ private fun ShowHead(lib: Library, nav: Pages, show: Show, newest: Episode?, lea
     val follows = show.name in lib.following
     Column(Modifier.fillMaxWidth().gutter().padding(bottom = 14.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.shadow(18.dp, RoundedCornerShape(16.dp), clip = false)) { Artwork(show.art, show.name, 188, 16) }
-        // Long German names are divided where a dictionary would.
-        Text(show.name, Modifier.padding(top = 18.dp), style = type.headlineMedium.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
-            localeList = androidx.compose.ui.text.intl.LocaleList("de")), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(show.name, Modifier.padding(top = 18.dp), style = type.headlineMedium.dividing(show.name, 0), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         FlowRow(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
             if (newest != null) {
                 val playing = newest.id == lib.currentId && lib.playing

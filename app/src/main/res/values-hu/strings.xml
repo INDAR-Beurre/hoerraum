@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">hu</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Ma</string>
+    <string name="tab_search">Keresés</string>
+    <string name="tab_library">Könyvtár</string>
+    <string name="shows">Műsorok</string>
+    <string name="more_shows">További műsorok</string>
+    <string name="episodes">Epizódok</string>
+    <string name="episode">Epizód</string>
+    <string name="new_episodes">Új epizódok</string>
+    <string name="newest_episode">Legújabb epizód</string>
+    <string name="continue_listening">Hallgatás folytatása</string>
+    <string name="queue">Sor</string>
+    <string name="saved">Mentett</string>
+    <string name="downloads">Letöltések</string>
+    <string name="history">Előzmények</string>
+    <string name="marks">Időjelzők</string>
+    <string name="subscriptions">Feliratkozások</string>
+    <string name="own_recordings">Saját hangok</string>
+    <string name="settings">Beállítások</string>
+
+    <!-- Buttons -->
+    <string name="back">Vissza</string>
+    <string name="close">Bezárás</string>
+    <string name="cancel">Mégse</string>
+    <string name="cancel_count">Mégse (%1$d)</string>
+    <string name="remove">Eltávolítás</string>
+    <string name="delete">Törlés</string>
+    <string name="save">Mentés</string>
+    <string name="done">Kész</string>
+    <string name="reset">Visszaállítás</string>
+    <string name="undo">Visszavonás</string>
+    <string name="retry">Újra</string>
+    <string name="reload">Újratöltés</string>
+    <string name="play">Lejátszás</string>
+    <string name="pause">Szünet</string>
+    <string name="pause_short">Szünet</string>
+    <string name="resume">Folytatás</string>
+    <string name="back_10">10 másodperc vissza</string>
+    <string name="forward_30">30 másodperc előre</string>
+    <string name="from_start">Lejátszás az elejétől</string>
+    <string name="next_episode">Következő epizód</string>
+    <string name="play_queue">Sor lejátszása</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Ma</string>
+    <string name="date_yesterday">Tegnap</string>
+    <string name="earlier">Korábbi</string>
+    <string name="minutes_under_one">&lt; 1 perc</string>
+    <string name="minutes">%1$d perc</string>
+    <string name="hours_minutes">%1$d ó %2$d perc</string>
+    <string name="time_left">%1$s van hátra</string>
+    <string name="in_7_days">7 nap alatt</string>
+    <string name="in_last_7_days">az elmúlt 7 napban</string>
+    <string name="offline_time">%1$s offline</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Még nincs</string>
+    <string name="rss_feed">RSS-csatorna</string>
+    <string name="audio_file">Hangfájl</string>
+    <string name="discover_shows">Műsorok felfedezése</string>
+    <string name="no_subscriptions">Még nincs feliratkozás</string>
+    <string name="for_later">Későbbre</string>
+    <string name="listen_offline">Hallgatás offline</string>
+    <string name="nothing_queued">Nincs betervezve</string>
+    <string name="nothing_heard">Még nincs lejátszva</string>
+    <string name="import_audio">Hang importálása</string>
+    <string name="no_marks">Még nincs időjelző</string>
+    <string name="no_marks_text">A lejátszó zászlója megjegyez egy pillanatot.</string>
+    <string name="no_subscriptions_text">Műsoraid új epizódjai ezután a „Ma” oldalon jelennek meg.</string>
+    <string name="no_saved">Még nincs mentve semmi</string>
+    <string name="no_saved_text">A könyvjelző ide teszi az epizódot.</string>
+    <string name="discover_episodes">Epizódok felfedezése</string>
+    <string name="no_downloads">Még nincs letöltés</string>
+    <string name="no_downloads_text">A letöltött epizódok offline is lejátszhatók.</string>
+    <string name="see_new_episodes">Új epizódok megtekintése</string>
+    <string name="no_history_text">Itt látod, mit és mikor hallgattál.</string>
+    <string name="no_recordings">Még nincs felvétel</string>
+    <string name="no_recordings_text">Játszd le saját hangfájljaidat a Hörraumban.</string>
+    <string name="choose_audio">Hang kiválasztása</string>
+    <string name="play_from_here">Lejátszás innen</string>
+    <string name="remove_mark_at">Időjelző törlése: %1$s</string>
+    <string name="remove_mark">Időjelző törlése</string>
+
+    <!-- Search -->
+    <string name="search">Keresés</string>
+    <string name="search_hint">Epizódok vagy műsorok</string>
+    <string name="search_clear">Keresés törlése</string>
+    <string name="search_text">Keresés a szövegben</string>
+    <string name="filter_all">Mind</string>
+    <string name="filter_transcript">Átirat</string>
+    <string name="filter_short">≤ 15 perc</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">Nincs megfelelő epizód</string>
+    <string name="no_matches">Nincs találat</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Feliratkozva</string>
+    <string name="subscribe">Feliratkozás</string>
+    <string name="all_shows">Mind</string>
+    <string name="newest">Legújabb</string>
+    <string name="open_show">Műsor megnyitása</string>
+    <string name="load_missing_shows">Hiányzó műsorok betöltése</string>
+    <string name="to_library">Ugrás a könyvtárba</string>
+    <string name="all_heard">Minden epizód lejátszva</string>
+    <string name="show_heard">Lejátszottak mutatása</string>
+    <string name="no_episodes">Nincs elérhető epizód</string>
+    <string name="no_episodes_loaded">Nincs betöltött epizód</string>
+    <string name="rss_unreachable">Az RSS-csatorna nem érhető el</string>
+    <string name="rss_end_title">Törlöd az RSS-feliratkozást?</string>
+    <string name="rss_end_text">A(z) „%1$s” többé nem frissül. A mentett és letöltött epizódok megmaradnak.</string>
+    <string name="rss_add">RSS-csatorna hozzáadása</string>
+    <string name="rss_add_text">Nyilvános vagy személyes RSS-link, például a Podigee-től.</string>
+    <string name="rss_address">A csatorna címe</string>
+    <string name="rss_need_https">HTTPS-címet adj meg.</string>
+    <string name="rss_failed">A csatorna nem érhető el. Ellenőrizd a címet és a kapcsolatot.</string>
+    <string name="rss_no_podcast">Nem található RSS-podcast lejátszható HTTPS-epizódokkal.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Podcastok áttekintése</string>
+    <string name="plus_connected">FAZ+ csatlakoztatva</string>
+    <string name="plus_sign_in">Bejelentkezés: FAZ+</string>
+    <string name="plus_none_loaded">Nincs betöltött FAZ+ epizód</string>
+    <string name="plus_not_loaded">A FAZ+ nem töltődött be</string>
+    <string name="plus_none_title">Nincs FAZ+ előfizetés</string>
+    <string name="plus_signed_out">Még nem jelentkeztél be</string>
+    <string name="plus_unknown">A FAZ+ nem ellenőrizhető</string>
+    <string name="plus_none_text">Ennek a fióknak nincs FAZ+ hozzáférése. Az ingyenes epizódok elérhetők maradnak.</string>
+    <string name="plus_signed_out_text">Fejezd be a bejelentkezést a FAZ.NET oldalon.</string>
+    <string name="plus_unknown_text">A hozzáférésedet most nem sikerült megerősíteni. Próbáld újra.</string>
+    <string name="plus_other_account">Másik fiók</string>
+    <string name="plus_save_title">Mented a FAZ+-ba?</string>
+    <string name="plus_checking">FAZ+ ellenőrzése…</string>
+    <string name="plus_open">FAZ+ megnyitása</string>
+    <string name="plus_play">FAZ+ lejátszása</string>
+    <string name="plus_pause">FAZ+ szüneteltetése</string>
+    <string name="plus_stop">FAZ+ leállítása</string>
+    <string name="plus_close">FAZ+ bezárása</string>
+    <string name="plus_minimise">FAZ+ kis méretre</string>
+    <string name="plus_save">FAZ+ epizód mentése</string>
+    <string name="plus_playback">FAZ+ lejátszás</string>
+    <string name="plus_unavailable">FAZ+ esetén nem elérhető</string>
+    <string name="faz_unavailable">A FAZ.NET nem érhető el</string>
+    <string name="faz_show_page">Megnyitás a FAZ.NET-en</string>
+    <string name="faz_no_speed">Ezen a FAZ-oldalon nem módosítható a sebesség.</string>
+    <string name="faz_no_background">A háttérben való lejátszás most nem érhető el.</string>
+    <string name="faz_no_webview">Hiányzik az Android System WebView.</string>
+    <string name="faz_only_links">Csak a FAZ.NET podcast- és cikklinkjei menthetők.</string>
+    <string name="faz_need_link">FAZ.NET podcast- vagy cikklinket használj.</string>
+    <string name="public_section">Nyilvános</string>
+    <string name="only_public">Csak nyilvános</string>
+    <string name="only_online">Csak online</string>
+    <string name="public_offline">Nyilvános verzió lejátszása offline</string>
+
+    <!-- Episodes -->
+    <string name="preview">Előzetes</string>
+    <string name="heard">Lejátszva</string>
+    <string name="unheard">Nem lejátszott</string>
+    <string name="episode_details">Epizód részletei</string>
+    <string name="episode_more">Bővebben az epizódról</string>
+    <string name="open_in_app">Megnyitás a Hörraumban</string>
+    <string name="save_short">Mentés</string>
+    <string name="save_episode">Epizód mentése</string>
+    <string name="unsave_episode">Eltávolítás a mentettek közül</string>
+    <string name="now_saved">Mentve</string>
+    <string name="now_unsaved">Eltávolítva a mentettek közül</string>
+    <string name="is_playing">Most szól</string>
+    <string name="now_queued">A sorban</string>
+    <string name="now_unqueued">Eltávolítva a sorból</string>
+    <string name="queue_add">Hozzáadás a sorhoz</string>
+    <string name="queue_remove">Eltávolítás a sorból</string>
+    <string name="queue_empty">Nincs több epizód</string>
+    <string name="queue_next">Következik</string>
+    <string name="queue_clear">Kiürítés</string>
+    <string name="move_up">Mozgatás fel</string>
+    <string name="move_down">Mozgatás le</string>
+    <string name="move">Mozgatás</string>
+    <string name="mark_heard">Megjelölés lejátszottként</string>
+    <string name="mark_unheard">Megjelölés nem lejátszottként</string>
+    <string name="library_remove">Eltávolítás a könyvtárból</string>
+    <string name="share">Megosztás</string>
+    <string name="recording">Felvétel</string>
+    <string name="recording_remove_title">Eltávolítod a felvételt?</string>
+    <string name="recording_remove_text">Az átirat törlődik. Az eredeti fájl megmarad.</string>
+    <string name="show_notes">Műsorjegyzetek</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Letöltésre vár</string>
+    <string name="download_running">Letöltés</string>
+    <string name="download_checking">Ellenőrzés</string>
+    <string name="download_failed">A letöltés nem sikerült</string>
+    <string name="download">Letöltés</string>
+    <string name="download_all">Összes letöltése</string>
+    <string name="download_retry">Letöltés újra</string>
+    <string name="download_cancel">Letöltés megszakítása</string>
+    <string name="download_cancel_state">Letöltés megszakítása · %1$s</string>
+    <string name="download_remove">Letöltés eltávolítása</string>
+    <string name="download_saved">Offline elérhető, letöltés eltávolítása</string>
+    <string name="download_remove_title">Eltávolítod a letöltést?</string>
+    <string name="download_remove_text">A hang és a mentett feliratok törlődnek. A pozíciód megmarad.</string>
+    <string name="download_remove_playing">A lejátszás szünetel. A hang és a mentett feliratok törlődnek. A pozíciód megmarad.</string>
+    <string name="download_public">Nyilvános verzió letöltése</string>
+    <string name="download_public_title">Letöltöd a nyilvános verziót?</string>
+    <string name="download_public_text">Az RSS-epizód eltérhet a FAZ+ verziótól.</string>
+    <string name="offline_of">%1$d/%2$d offline</string>
+    <string name="offline_all">Mind offline</string>
+    <string name="download_today_text">A Hörraum letölti a „Ma” oldalon látható epizódokat, szükség esetén mobiladattal. Ez sok tárhelyet foglalhat.</string>
+    <string name="download_show_text">A Hörraum letölti az itt felsorolt RSS-epizódokat, szükség esetén mobiladattal. Ez sok tárhelyet foglalhat.</string>
+
+    <!-- Player -->
+    <string name="speed">Sebesség</string>
+    <string name="speed_is">Sebesség: %1$s</string>
+    <string name="slower">Lassabban</string>
+    <string name="faster">Gyorsabban</string>
+    <string name="sleep_timer">Elalvási időzítő</string>
+    <string name="timer_end_short">Vége</string>
+    <string name="timer_plus_5">+ 5 perc</string>
+    <string name="timer_end">Epizód vége</string>
+    <string name="timer_off">Kikapcsolás</string>
+    <string name="mark_save">Időjelző mentése</string>
+    <string name="mark_saved">Időjelző mentve</string>
+    <string name="position">Lejátszási pozíció</string>
+    <string name="player_minimise">Lejátszó kis méretre</string>
+    <string name="player_unavailable">A lejátszó nem érhető el. Indítsd újra az appot.</string>
+    <string name="player_starting">A lejátszó még indul. Próbáld újra egy pillanat múlva.</string>
+    <string name="play_failed">A lejátszás nem sikerült. Ellenőrizd a kapcsolatot, és próbáld újra.</string>
+    <string name="file_missing">A fájl nem érhető el. Importáld újra.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Lejátszás itt</string>
+    <string name="playing_on">Lejátszás: %1$s</string>
+    <string name="on_speaker">Itt: %1$s</string>
+    <string name="play_on_speaker">Lejátszás hangszórón</string>
+    <string name="this_phone">Ez a telefon</string>
+    <string name="connecting">Csatlakozás…</string>
+    <string name="connecting_state">Csatlakozás</string>
+    <string name="cast_needs_play">A Chromecasthez Google Play-szolgáltatások kellenek.</string>
+    <string name="cast_searching">Keresés a Wi-Fi-hálózaton…</string>
+    <string name="cast_none">Nincs eszköz ezen a Wi-Fi-hálózaton</string>
+    <string name="bluetooth_headphones">Bluetooth és fejhallgató</string>
+    <string name="cast_note">A Google Castot használja. A Google használati adatokat kap.</string>
+    <string name="volume">Hangerő</string>
+    <string name="cast_failed">Nem sikerült csatlakozni ehhez: %1$s.</string>
+    <string name="own_phone_only">A saját hangok csak a telefonon szólnak.</string>
+    <string name="cast_unplayable">Ez az eszköz nem tudja lejátszani az epizódot.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Nyelv</string>
+    <string name="car_covers">Nagy borítók az autóban</string>
+    <string name="appearance">Megjelenés</string>
+    <string name="theme_system">Rendszer</string>
+    <string name="theme_light">Világos</string>
+    <string name="theme_dark">Sötét</string>
+    <string name="glass">Üveg</string>
+    <string name="glass_plain">Egyszerű</string>
+    <string name="player">Lejátszó</string>
+    <string name="player_classic">Klasszikus</string>
+    <string name="playback">Lejátszás</string>
+    <string name="skip_silence">Csend átugrása</string>
+    <string name="auto_continue">Következő automatikus lejátszása</string>
+    <string name="news_notify">Értesítés új epizódokról</string>
+    <string name="hide_heard">Lejátszottak elrejtése a Ma oldalon</string>
+    <string name="auto_heard">Régebbiek megjelölése lejátszottként</string>
+    <string name="today_downloads">Letöltés gomb a Ma oldalon</string>
+    <string name="swipes">Húzó mozdulatok</string>
+    <string name="swipe_right">Jobbra</string>
+    <string name="swipe_left">Balra</string>
+    <string name="swipe_heard">Lejátszva</string>
+    <string name="swipe_unheard">Új</string>
+    <string name="swipe_save">Mentés</string>
+    <string name="swipe_none">Nincs művelet</string>
+    <string name="off">Ki</string>
+    <string name="refreshing">Frissítés…</string>
+    <string name="refresh">Epizódok frissítése</string>
+    <string name="version_licences">Verzió és licencek</string>
+    <string name="licences">Licencek</string>
+    <string name="vibration">Rezgés</string>
+    <string name="vibration_soft">Gyenge</string>
+    <string name="vibration_medium">Közepes</string>
+    <string name="vibration_strong">Erős</string>
+    <string name="colours">Színek</string>
+    <string name="colours_cover">Borító</string>
+    <string name="colours_phone">Telefon</string>
+    <string name="colours_own">Egyéni</string>
+    <string name="violet">Lila</string>
+    <string name="blue">Kék</string>
+    <string name="teal">Türkiz</string>
+    <string name="green">Zöld</string>
+    <string name="yellow">Sárga</string>
+    <string name="coral">Korall</string>
+    <string name="pink">Rózsaszín</string>
+    <string name="hue">Árnyalat</string>
+    <string name="glass_adapt">Igazítás a telefonhoz</string>
+    <string name="glass_tint">Fedettség</string>
+    <string name="glass_bend">Fénytörés</string>
+    <string name="glass_blur">Elmosás</string>
+    <string name="glass_fringe">Színes szegély</string>
+    <string name="glass_sway">Csúszka rugózása</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Átirat</string>
+    <string name="transcript_ai">MI-átirat</string>
+    <string name="transcript_missing">Az átirat nem érhető el</string>
+    <string name="check_connection">Ellenőrizd a kapcsolatot, és próbáld újra.</string>
+    <string name="to_position">Ugrás az aktuális pozícióra</string>
+    <string name="voice">%1$s. hang</string>
+    <string name="speech_on_device">Német · Vosk ezen az eszközön</string>
+    <string name="speech_preparing">Nyelvi modell előkészítése…</string>
+    <string name="speech_loading">Német letöltése</string>
+    <string name="speech_starting">Beszédfelismerés indítása…</string>
+    <string name="speech_running">Átirat készítése</string>
+    <string name="speech_load_failed">A nyelvi modell letöltése nem sikerült. Ellenőrizd az internetkapcsolatot és a szabad tárhelyet.</string>
+    <string name="speech_start_failed">A nyelvi modell nem indítható ezen az eszközön.</string>
+    <string name="speech_read_failed">A felvétel nem olvasható. Válassz helyi hangfájlt.</string>
+    <string name="speech_none">Nem ismerhető fel német beszéd.</string>
+    <string name="speech_save_failed">Az átirat mentése nem sikerült. Ellenőrizd a szabad tárhelyet.</string>
+    <string name="speech_unsupported">A beszédfelismerés nem támogatott ezen az eszközön.</string>
+    <string name="speech_leave_open">Ezt a nézetet bezárhatod. Hagyd nyitva az appot, amíg elkészül.</string>
+    <string name="speech_busy">Éppen egy másik felvétel átirata készül.</string>
+    <string name="speech_model_note">A német nyelvi modell egyszer töltődik le az Alpha Cephei oldaláról (47 MB).</string>
+    <string name="speech_privacy">A felvétel ezen az eszközön marad. Csak olyan hangot használj, amelyről átiratot készíthetsz. A felismerés hibázhat.</string>
+    <string name="speech_create">Átirat készítése</string>
+    <string name="speech_load_create">Modell letöltése és átírás</string>
+    <string name="transcript_delete">Átirat törlése</string>
+    <string name="transcript_delete_title">Törlöd az átiratot?</string>
+    <string name="transcript_delete_text">A hangfájl megmarad.</string>
+    <string name="delete_failed">A törlés nem sikerült</string>
+    <string name="transcript_saved">Átirat mentve</string>
+    <string name="save_failed">A mentés nem sikerült</string>
+    <string name="transcript_export">Mentés WebVTT-ként</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">A könyvtár mentése nem sikerült.</string>
+    <string name="refresh_partly">Néhány műsort nem sikerült frissíteni.</string>
+    <string name="download_not_removed">A letöltést nem sikerült teljesen eltávolítani. Próbáld újra.</string>
+    <string name="cover_not_removed">A borítót nem sikerült törölni a gyorsítótárból.</string>
+    <string name="choose_audio_file">Válassz egy hangfájlt.</string>
+    <string name="file_unreadable">A fájl nem olvasható. Válassz helyi hangfájlt.</string>
+    <string name="transcript_not_removed">Az átiratot nem sikerült eltávolítani.</string>
+    <string name="link_failed">A linket nem sikerült megnyitni.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d epizód</item>
+        <item quantity="other">%d epizód</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d műsor</item>
+        <item quantity="other">%d műsor</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d pillanat</item>
+        <item quantity="other">%d pillanat</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d felvétel</item>
+        <item quantity="other">%d felvétel</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">%d epizód letöltése</item>
+        <item quantity="other">%d epizód letöltése</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Letöltesz %d epizódot?</item>
+        <item quantity="other">Letöltesz %d epizódot?</item>
+    </plurals>
+</resources>

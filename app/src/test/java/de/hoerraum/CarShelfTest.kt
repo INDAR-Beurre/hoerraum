@@ -18,11 +18,25 @@ class CarShelfTest {
         assertEquals(listOf("w2", "w3", "w1"), shelf.rows(Places.TODAY)!!.map { it.id })
     }
 
-    @Test fun todayHidesHeardOnlyWhenAsked() {
-        assertEquals(5, CarShelf(list, shows, heard = { it == "w3" }).rows(Places.TODAY)!!.size)
+    @Test fun whatWasBegunStandsTogether() {
+        val at = mapOf("w1" to 90_000L, "f1" to 200_000L, "f2" to 300_000L, "w3" to 2_000L)
+        val shelf = CarShelf(list, shows, lists = mapOf("history" to listOf("w1", "f2", "f1", "w3")), heard = { it == "f2" }, progress = { at[it] ?: 0L })
+        assertEquals(listOf("w1", "f1"), shelf.begun.map { it.id })
+        assertEquals(listOf("w1", "f1", "w3", "w2"), shelf.rows(Places.TODAY)!!.map { it.id })
+        assertEquals(emptyList<Episode>(), CarShelf(list, shows).begun)
+    }
+
+    @Test fun todayLeavesOutWhatWasHeard() {
+        assertEquals(listOf("f2", "w2", "f1", "w1"), CarShelf(list, shows, heard = { it == "w3" }).rows(Places.TODAY)!!.map { it.id })
         val hiding = CarShelf(list, shows, hideHeard = true, heard = { it == "w3" })
         assertFalse(hiding.rows(Places.TODAY)!!.any { it.id == "w3" })
         assertEquals("f2", hiding.lead?.id)
+    }
+
+    @Test fun theSameEpisodeInTwoShowsComesOnce() {
+        val twice = listOf(episode("a", date = 30).copy(title = "Gleich"), episode("b", "Frühdenker", 25).copy(title = "Gleich "),
+            episode("c", "Frühdenker", 25 - 2 * 86_400_000L).copy(title = "Gleich"))
+        assertEquals(listOf("a", "c"), CarShelf(twice, shows).rows(Places.TODAY)!!.map { it.id })
     }
 
     @Test fun everythingHeardHasNoLead() {
@@ -42,8 +56,8 @@ class CarShelfTest {
         assertEquals(listOf("f2"), shelf.rows(Places.QUEUE)!!.map { it.id })
         assertEquals(listOf("w2"), shelf.rows(Places.DOWNLOADS)!!.map { it.id })
         assertEquals(listOf("own"), shelf.rows(Places.OWN)!!.map { it.id })
-        assertTrue(Places.OWN in shelf.shelves())
-        assertFalse(Places.OWN in CarShelf(list - own, shows).shelves())
+        assertEquals(listOf(Places.DOWNLOADS, Places.QUEUE, Places.SAVED, Places.OWN), shelf.shelves())
+        assertEquals(emptyList<String>(), CarShelf(list - own, shows).shelves())
         assertNull(shelf.rows("unbekannt"))
     }
 
@@ -60,6 +74,11 @@ class CarShelfTest {
         val shelf = CarShelf(list, shows, heard = { it == "f2" })
         assertEquals(listOf("w2", "f1", "w1"), shelf.onwards(list[0]).map { it.id })
         assertTrue(CarShelf(listOf(own), shows).empty); assertFalse(shelf.empty)
+    }
+
+    @Test fun theNumberInFrontGivesWay() {
+        assertEquals("Der juristische Jahresrückblick", short("#422: Der juristische Jahresrückblick"))
+        for (kept in listOf("#MeToo und die Folgen", "2026: Ein Rückblick", "Folge #12", "#7")) assertEquals(kept, short(kept))
     }
 
     @Test fun anEmptyLibraryAnswersToo() {

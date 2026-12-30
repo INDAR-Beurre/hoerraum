@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">id</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Hari ini</string>
+    <string name="tab_search">Cari</string>
+    <string name="tab_library">Koleksi</string>
+    <string name="shows">Acara</string>
+    <string name="more_shows">Acara lainnya</string>
+    <string name="episodes">Episode</string>
+    <string name="episode">Episode</string>
+    <string name="new_episodes">Episode baru</string>
+    <string name="newest_episode">Episode terbaru</string>
+    <string name="continue_listening">Lanjut dengarkan</string>
+    <string name="queue">Antrean</string>
+    <string name="saved">Tersimpan</string>
+    <string name="downloads">Unduhan</string>
+    <string name="history">Riwayat</string>
+    <string name="marks">Penanda waktu</string>
+    <string name="subscriptions">Langganan</string>
+    <string name="own_recordings">Audio sendiri</string>
+    <string name="settings">Setelan</string>
+
+    <!-- Buttons -->
+    <string name="back">Kembali</string>
+    <string name="close">Tutup</string>
+    <string name="cancel">Batal</string>
+    <string name="cancel_count">Batal (%1$d)</string>
+    <string name="remove">Hapus</string>
+    <string name="delete">Hapus</string>
+    <string name="save">Simpan</string>
+    <string name="done">Selesai</string>
+    <string name="reset">Atur ulang</string>
+    <string name="undo">Urungkan</string>
+    <string name="retry">Coba lagi</string>
+    <string name="reload">Muat ulang</string>
+    <string name="play">Putar</string>
+    <string name="pause">Jeda</string>
+    <string name="pause_short">Jeda</string>
+    <string name="resume">Lanjutkan</string>
+    <string name="back_10">Mundur 10 detik</string>
+    <string name="forward_30">Maju 30 detik</string>
+    <string name="from_start">Putar dari awal</string>
+    <string name="next_episode">Episode berikutnya</string>
+    <string name="play_queue">Putar antrean</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Hari ini</string>
+    <string name="date_yesterday">Kemarin</string>
+    <string name="earlier">Sebelumnya</string>
+    <string name="minutes_under_one">&lt; 1 mnt</string>
+    <string name="minutes">%1$d mnt</string>
+    <string name="hours_minutes">%1$d jam %2$d mnt</string>
+    <string name="time_left">Sisa %1$s</string>
+    <string name="in_7_days">dalam 7 hari</string>
+    <string name="in_last_7_days">dalam 7 hari terakhir</string>
+    <string name="offline_time">%1$s offline</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Belum ada</string>
+    <string name="rss_feed">Feed RSS</string>
+    <string name="audio_file">Berkas audio</string>
+    <string name="discover_shows">Temukan acara</string>
+    <string name="no_subscriptions">Belum ada langganan</string>
+    <string name="for_later">Untuk nanti</string>
+    <string name="listen_offline">Dengarkan offline</string>
+    <string name="nothing_queued">Belum ada rencana</string>
+    <string name="nothing_heard">Belum ada yang diputar</string>
+    <string name="import_audio">Impor audio</string>
+    <string name="no_marks">Belum ada penanda waktu</string>
+    <string name="no_marks_text">Bendera di pemutar mengingat suatu momen.</string>
+    <string name="no_subscriptions_text">Episode baru dari acaramu akan muncul di “Hari ini”.</string>
+    <string name="no_saved">Belum ada yang disimpan</string>
+    <string name="no_saved_text">Markah menaruh episode di sini.</string>
+    <string name="discover_episodes">Temukan episode</string>
+    <string name="no_downloads">Belum ada unduhan</string>
+    <string name="no_downloads_text">Episode yang diunduh juga bisa diputar offline.</string>
+    <string name="see_new_episodes">Lihat episode baru</string>
+    <string name="no_history_text">Di sini terlihat apa yang kamu dengar dan kapan.</string>
+    <string name="no_recordings">Belum ada rekaman</string>
+    <string name="no_recordings_text">Putar berkas audiomu di Hörraum.</string>
+    <string name="choose_audio">Pilih audio</string>
+    <string name="play_from_here">Putar dari sini</string>
+    <string name="remove_mark_at">Hapus penanda %1$s</string>
+    <string name="remove_mark">Hapus penanda waktu</string>
+
+    <!-- Search -->
+    <string name="search">Cari</string>
+    <string name="search_hint">Episode atau acara</string>
+    <string name="search_clear">Bersihkan pencarian</string>
+    <string name="search_text">Cari di teks</string>
+    <string name="filter_all">Semua</string>
+    <string name="filter_transcript">Teks</string>
+    <string name="filter_short">≤ 15 mnt</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">Tidak ada episode yang cocok</string>
+    <string name="no_matches">Tidak ada hasil</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Berlangganan</string>
+    <string name="subscribe">Langganan</string>
+    <string name="all_shows">Semua</string>
+    <string name="newest">Terbaru</string>
+    <string name="open_show">Buka acara</string>
+    <string name="load_missing_shows">Muat acara yang belum ada</string>
+    <string name="to_library">Ke koleksi</string>
+    <string name="all_heard">Semua episode sudah diputar</string>
+    <string name="show_heard">Tampilkan yang sudah diputar</string>
+    <string name="no_episodes">Tidak ada episode</string>
+    <string name="no_episodes_loaded">Belum ada episode yang dimuat</string>
+    <string name="rss_unreachable">Feed RSS tidak terjangkau</string>
+    <string name="rss_end_title">Hapus langganan RSS?</string>
+    <string name="rss_end_text">“%1$s” tidak akan diperbarui lagi. Episode yang disimpan dan diunduh tetap ada.</string>
+    <string name="rss_add">Tambah feed RSS</string>
+    <string name="rss_add_text">Tautan RSS publik atau pribadi, misalnya dari Podigee.</string>
+    <string name="rss_address">Alamat feed</string>
+    <string name="rss_need_https">Masukkan tautan feed HTTPS.</string>
+    <string name="rss_failed">Feed tidak terjangkau. Periksa alamat dan koneksi.</string>
+    <string name="rss_no_podcast">Tidak ditemukan podcast RSS dengan episode HTTPS yang bisa diputar.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Ikhtisar podcast</string>
+    <string name="plus_connected">FAZ+ terhubung</string>
+    <string name="plus_sign_in">Masuk ke FAZ+</string>
+    <string name="plus_none_loaded">Belum ada episode FAZ+ yang dimuat</string>
+    <string name="plus_not_loaded">FAZ+ belum dimuat</string>
+    <string name="plus_none_title">Tidak ada langganan FAZ+</string>
+    <string name="plus_signed_out">Belum masuk</string>
+    <string name="plus_unknown">FAZ+ tidak dapat diperiksa</string>
+    <string name="plus_none_text">Akun ini tidak punya akses FAZ+. Episode gratis tetap tersedia.</string>
+    <string name="plus_signed_out_text">Selesaikan proses masuk di FAZ.NET.</string>
+    <string name="plus_unknown_text">Aksesmu belum bisa dikonfirmasi saat ini. Coba lagi.</string>
+    <string name="plus_other_account">Akun lain</string>
+    <string name="plus_save_title">Simpan ke FAZ+?</string>
+    <string name="plus_checking">Memeriksa FAZ+…</string>
+    <string name="plus_open">Buka FAZ+</string>
+    <string name="plus_play">Putar FAZ+</string>
+    <string name="plus_pause">Jeda FAZ+</string>
+    <string name="plus_stop">Hentikan FAZ+</string>
+    <string name="plus_close">Tutup FAZ+</string>
+    <string name="plus_minimise">Kecilkan FAZ+</string>
+    <string name="plus_save">Simpan episode FAZ+</string>
+    <string name="plus_playback">Pemutaran FAZ+</string>
+    <string name="plus_unavailable">Tidak tersedia untuk FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET tidak tersedia</string>
+    <string name="faz_show_page">Lihat di FAZ.NET</string>
+    <string name="faz_no_speed">Halaman FAZ ini tidak mengizinkan perubahan kecepatan.</string>
+    <string name="faz_no_background">Pemutaran di latar belakang sedang tidak tersedia.</string>
+    <string name="faz_no_webview">Android System WebView tidak ada.</string>
+    <string name="faz_only_links">Hanya tautan podcast dan artikel dari FAZ.NET yang bisa disimpan.</string>
+    <string name="faz_need_link">Gunakan tautan podcast atau artikel dari FAZ.NET.</string>
+    <string name="public_section">Publik</string>
+    <string name="only_public">Hanya publik</string>
+    <string name="only_online">Hanya online</string>
+    <string name="public_offline">Putar versi publik offline</string>
+
+    <!-- Episodes -->
+    <string name="preview">Cuplikan</string>
+    <string name="heard">Sudah diputar</string>
+    <string name="unheard">Belum diputar</string>
+    <string name="episode_details">Detail episode</string>
+    <string name="episode_more">Lebih lanjut tentang episode</string>
+    <string name="open_in_app">Buka di Hörraum</string>
+    <string name="save_short">Simpan</string>
+    <string name="save_episode">Simpan episode</string>
+    <string name="unsave_episode">Hapus dari tersimpan</string>
+    <string name="now_saved">Tersimpan</string>
+    <string name="now_unsaved">Dihapus dari tersimpan</string>
+    <string name="is_playing">Sedang diputar</string>
+    <string name="now_queued">Dalam antrean</string>
+    <string name="now_unqueued">Dihapus dari antrean</string>
+    <string name="queue_add">Tambahkan ke antrean</string>
+    <string name="queue_remove">Hapus dari antrean</string>
+    <string name="queue_empty">Tidak ada episode lagi</string>
+    <string name="queue_next">Berikutnya</string>
+    <string name="queue_clear">Kosongkan</string>
+    <string name="move_up">Naikkan</string>
+    <string name="move_down">Turunkan</string>
+    <string name="move">Pindahkan</string>
+    <string name="mark_heard">Tandai sudah diputar</string>
+    <string name="mark_unheard">Tandai belum diputar</string>
+    <string name="library_remove">Hapus dari koleksi</string>
+    <string name="share">Bagikan</string>
+    <string name="recording">Rekaman</string>
+    <string name="recording_remove_title">Hapus rekaman?</string>
+    <string name="recording_remove_text">Transkrip akan dihapus. Berkas asli tetap ada.</string>
+    <string name="show_notes">Catatan acara</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Menunggu unduhan</string>
+    <string name="download_running">Mengunduh</string>
+    <string name="download_checking">Memeriksa</string>
+    <string name="download_failed">Unduhan gagal</string>
+    <string name="download">Unduh</string>
+    <string name="download_all">Unduh semua</string>
+    <string name="download_retry">Coba unduh lagi</string>
+    <string name="download_cancel">Batalkan unduhan</string>
+    <string name="download_cancel_state">Batalkan unduhan · %1$s</string>
+    <string name="download_remove">Hapus unduhan</string>
+    <string name="download_saved">Tersedia offline, hapus unduhan</string>
+    <string name="download_remove_title">Hapus unduhan?</string>
+    <string name="download_remove_text">Audio dan teks tersimpan akan dihapus. Posisimu tetap disimpan.</string>
+    <string name="download_remove_playing">Pemutaran akan dijeda. Audio dan teks tersimpan akan dihapus. Posisimu tetap disimpan.</string>
+    <string name="download_public">Unduh versi publik</string>
+    <string name="download_public_title">Unduh versi publik?</string>
+    <string name="download_public_text">Episode RSS bisa berbeda dari versi FAZ+.</string>
+    <string name="offline_of">%1$d dari %2$d offline</string>
+    <string name="offline_all">Semua offline</string>
+    <string name="download_today_text">Hörraum mengunduh episode di “Hari ini”, memakai data seluler bila perlu. Ini bisa memakan banyak ruang.</string>
+    <string name="download_show_text">Hörraum mengunduh episode RSS di daftar ini, memakai data seluler bila perlu. Ini bisa memakan banyak ruang.</string>
+
+    <!-- Player -->
+    <string name="speed">Kecepatan</string>
+    <string name="speed_is">Kecepatan %1$s</string>
+    <string name="slower">Lebih lambat</string>
+    <string name="faster">Lebih cepat</string>
+    <string name="sleep_timer">Timer tidur</string>
+    <string name="timer_end_short">Akhir</string>
+    <string name="timer_plus_5">+ 5 mnt</string>
+    <string name="timer_end">Akhir episode</string>
+    <string name="timer_off">Matikan</string>
+    <string name="mark_save">Simpan penanda waktu</string>
+    <string name="mark_saved">Penanda waktu tersimpan</string>
+    <string name="position">Posisi pemutaran</string>
+    <string name="player_minimise">Kecilkan pemutar</string>
+    <string name="player_unavailable">Pemutar tidak tersedia. Mulai ulang aplikasi.</string>
+    <string name="player_starting">Pemutar masih dimulai. Coba lagi sebentar lagi.</string>
+    <string name="play_failed">Pemutaran gagal. Periksa koneksi lalu coba lagi.</string>
+    <string name="file_missing">Berkas tidak tersedia. Impor lagi.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Putar di</string>
+    <string name="playing_on">Diputar di %1$s</string>
+    <string name="on_speaker">Di %1$s</string>
+    <string name="play_on_speaker">Putar di speaker</string>
+    <string name="this_phone">Ponsel ini</string>
+    <string name="connecting">Menghubungkan…</string>
+    <string name="connecting_state">Menghubungkan</string>
+    <string name="cast_needs_play">Chromecast memerlukan layanan Google Play.</string>
+    <string name="cast_searching">Mencari di Wi-Fi…</string>
+    <string name="cast_none">Tidak ada perangkat di Wi-Fi ini</string>
+    <string name="bluetooth_headphones">Bluetooth dan headphone</string>
+    <string name="cast_note">Memakai Google Cast. Google menerima data penggunaan.</string>
+    <string name="volume">Volume</string>
+    <string name="cast_failed">Tidak dapat terhubung ke %1$s.</string>
+    <string name="own_phone_only">Audio sendiri hanya diputar di ponsel.</string>
+    <string name="cast_unplayable">Perangkat ini tidak bisa memutar episode.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Bahasa</string>
+    <string name="car_covers">Sampul besar di mobil</string>
+    <string name="appearance">Tampilan</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Terang</string>
+    <string name="theme_dark">Gelap</string>
+    <string name="glass">Kaca</string>
+    <string name="glass_plain">Polos</string>
+    <string name="player">Pemutar</string>
+    <string name="player_classic">Klasik</string>
+    <string name="playback">Pemutaran</string>
+    <string name="skip_silence">Lewati jeda sunyi</string>
+    <string name="auto_continue">Putar berikutnya otomatis</string>
+    <string name="news_notify">Beri tahu episode baru</string>
+    <string name="hide_heard">Sembunyikan yang sudah diputar di Hari ini</string>
+    <string name="auto_heard">Tandai yang lama sudah diputar</string>
+    <string name="today_downloads">Tombol unduh di Hari ini</string>
+    <string name="swipes">Gestur geser</string>
+    <string name="swipe_right">Ke kanan</string>
+    <string name="swipe_left">Ke kiri</string>
+    <string name="swipe_heard">Diputar</string>
+    <string name="swipe_unheard">Baru</string>
+    <string name="swipe_save">Simpan</string>
+    <string name="swipe_none">Tanpa aksi</string>
+    <string name="off">Mati</string>
+    <string name="refreshing">Memperbarui…</string>
+    <string name="refresh">Perbarui episode</string>
+    <string name="version_licences">Versi dan lisensi</string>
+    <string name="licences">Lisensi</string>
+    <string name="vibration">Getaran</string>
+    <string name="vibration_soft">Lembut</string>
+    <string name="vibration_medium">Sedang</string>
+    <string name="vibration_strong">Kuat</string>
+    <string name="colours">Warna</string>
+    <string name="colours_cover">Sampul</string>
+    <string name="colours_phone">Ponsel</string>
+    <string name="colours_own">Sendiri</string>
+    <string name="violet">Ungu</string>
+    <string name="blue">Biru</string>
+    <string name="teal">Toska</string>
+    <string name="green">Hijau</string>
+    <string name="yellow">Kuning</string>
+    <string name="coral">Koral</string>
+    <string name="pink">Merah muda</string>
+    <string name="hue">Rona</string>
+    <string name="glass_adapt">Sesuaikan dengan ponsel ini</string>
+    <string name="glass_tint">Kepekatan</string>
+    <string name="glass_bend">Pembiasan</string>
+    <string name="glass_blur">Buram</string>
+    <string name="glass_fringe">Tepi warna</string>
+    <string name="glass_sway">Goyangan penggeser</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Transkrip</string>
+    <string name="transcript_ai">Transkrip AI</string>
+    <string name="transcript_missing">Transkrip tidak tersedia</string>
+    <string name="check_connection">Periksa koneksi lalu coba lagi.</string>
+    <string name="to_position">Ke posisi saat ini</string>
+    <string name="voice">Suara %1$s</string>
+    <string name="speech_on_device">Jerman · Vosk di perangkat ini</string>
+    <string name="speech_preparing">Menyiapkan model bahasa…</string>
+    <string name="speech_loading">Mengunduh bahasa Jerman</string>
+    <string name="speech_starting">Memulai pengenalan suara…</string>
+    <string name="speech_running">Membuat transkrip</string>
+    <string name="speech_load_failed">Model bahasa tidak dapat diunduh. Periksa internet dan ruang kosong.</string>
+    <string name="speech_start_failed">Model bahasa tidak bisa dijalankan di perangkat ini.</string>
+    <string name="speech_read_failed">Rekaman ini tidak bisa dibaca. Pilih berkas audio lokal.</string>
+    <string name="speech_none">Tidak ada ucapan bahasa Jerman yang dikenali.</string>
+    <string name="speech_save_failed">Transkrip tidak dapat disimpan. Periksa ruang kosong.</string>
+    <string name="speech_unsupported">Pengenalan suara tidak didukung di perangkat ini.</string>
+    <string name="speech_leave_open">Kamu boleh menutup tampilan ini. Biarkan aplikasi terbuka sampai selesai.</string>
+    <string name="speech_busy">Rekaman lain sedang ditranskripsi.</string>
+    <string name="speech_model_note">Model bahasa Jerman diunduh sekali dari Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Rekamanmu tetap di perangkat ini. Gunakan hanya audio yang boleh ditranskripsi. Pengenalan bisa keliru.</string>
+    <string name="speech_create">Buat transkrip</string>
+    <string name="speech_load_create">Unduh model dan transkripsikan</string>
+    <string name="transcript_delete">Hapus transkrip</string>
+    <string name="transcript_delete_title">Hapus transkrip?</string>
+    <string name="transcript_delete_text">Berkas audio tetap ada.</string>
+    <string name="delete_failed">Tidak dapat dihapus</string>
+    <string name="transcript_saved">Transkrip tersimpan</string>
+    <string name="save_failed">Tidak dapat disimpan</string>
+    <string name="transcript_export">Simpan sebagai WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Koleksi tidak dapat disimpan.</string>
+    <string name="refresh_partly">Beberapa acara tidak dapat diperbarui.</string>
+    <string name="download_not_removed">Unduhan tidak terhapus sepenuhnya. Coba lagi.</string>
+    <string name="cover_not_removed">Sampul tidak dapat dihapus dari cache.</string>
+    <string name="choose_audio_file">Pilih berkas audio.</string>
+    <string name="file_unreadable">Berkas tidak bisa dibaca. Pilih berkas audio lokal.</string>
+    <string name="transcript_not_removed">Transkrip tidak dapat dihapus.</string>
+    <string name="link_failed">Tautan tidak dapat dibuka.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="other">%d episode</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="other">%d acara</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="other">%d momen</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="other">%d rekaman</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="other">Mengunduh %d episode</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="other">Unduh %d episode?</item>
+    </plurals>
+</resources>

@@ -156,7 +156,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             Action(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                 if (saved) tr(R.string.unsave_episode) else tr(R.string.save_episode), ink.primary) { lib.save(ep) }
         }
-        Text(ep.title, Modifier.gutter().padding(vertical = 16.dp), style = type.titleLarge)
+        Text(ep.title, Modifier.gutter().padding(vertical = 16.dp), style = type.titleLarge.dividing(ep.title, 22))
         if (ep.audio.isNotBlank()) {
             SoftButton(onClick = { if (playing) lib.pause() else nav.listen(lib, ep) },
                 modifier = Modifier.fillMaxWidth().gutter().heightIn(min = 50.dp)) {

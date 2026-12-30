@@ -66,8 +66,23 @@ internal class CarShelf(
             ?: unheard.values.firstOrNull()
     }
 
+    /** Begun and not finished, the latest first. */
+    val begunAll: List<Episode> by lazy {
+        (listOfNotNull(lead) + byId("history")).filter { !heard(it.id) && progress(it.id) > STARTED_MS }.distinctBy { it.id }
+    }
+    val begun: List<Episode> by lazy { begunAll.take(3) }
+
+    /**
+     * What is new and not heard yet. Two shows may carry the same episode on the same day, once is enough.
+     * Whoever has heard it all gets the newest again instead of an empty page.
+     */
+    private val fresh by lazy {
+        val rest = open.filterNot(begun::contains)
+        rest.filterNot { heard(it.id) }.ifEmpty { rest }.distinctBy { it.title.trim() to it.date / DAY_MS }.take(NEWEST)
+    }
+
     fun rows(place: String): List<Episode>? = when {
-        place == Places.TODAY -> listOfNotNull(lead) + open.filterNot { it.id == lead?.id }.take(MOST)
+        place == Places.TODAY -> begun + fresh
         place == Places.QUEUE -> byId("upnext")
         place == Places.SAVED -> byId("saved")
         place == Places.HISTORY -> byId("history")
@@ -83,7 +98,10 @@ internal class CarShelf(
         shows.filter { it.name in named }.sortedBy { it.name !in following }
     }
 
-    fun shelves() = listOfNotNull(Places.QUEUE, Places.SAVED, Places.HISTORY, Places.OWN.takeIf { episodes.any { it.local } })
+    fun follows(show: Show) = show.name in following
+
+    /** An empty shelf would only be a wrong turn. */
+    fun shelves() = listOf(Places.DOWNLOADS, Places.QUEUE, Places.SAVED, Places.HISTORY, Places.OWN).filter { !rows(it).isNullOrEmpty() }
 
     fun search(words: String): Pair<List<Show>, List<Episode>> {
         val term = words.trim()
@@ -106,6 +124,8 @@ internal class CarShelf(
     companion object {
         /** A car is no place to scroll. */
         const val MOST = 60
+        const val NEWEST = 30
+        private const val DAY_MS = 86_400_000L
 
         // Read again only when it was written, a tap in the car should not wait for it.
         private var stamp = -1
@@ -135,33 +155,39 @@ internal class CarShelf(
     }
 }
 
+/** "#422: The year in court" leaves more room for the year in court. */
+internal fun short(title: String) = title.replace(count, "").ifBlank { title }
+private val count = Regex("""^\s*#\s?\d+\s*[:.–—-]\s*""")
+
+internal fun dayLabel(date: Long) =
+    published(date).takeIf { it == tr(R.string.date_today) || it == tr(R.string.date_yesterday) } ?: tr(R.string.earlier)
+
 /** The shelf as pages for the car. */
 @OptIn(UnstableApi::class)
 internal class CarPages(private val context: Context, private val shelf: CarShelf) {
     fun children(place: String): List<MediaItem>? = when (place) {
-        Places.ROOT -> listOf(Places.TODAY, Places.SHOWS, Places.LIBRARY, Places.DOWNLOADS).map(::folder)
-        Places.LIBRARY -> shelf.shelves().map(::folder)
-        Places.SHOWS -> shelf.playable.map(::show)
-        Places.TODAY -> shelf.rows(place).orEmpty().map { ep ->
-            row(ep, when {
-                ep.id != shelf.lead?.id -> tr(R.string.new_episodes)
-                shelf.progress(ep.id) > 0 -> tr(R.string.continue_listening)
-                else -> tr(R.string.newest_episode)
-            })
+        Places.ROOT -> listOf(Places.TODAY, Places.SHOWS, Places.LIBRARY).map { folder(it) }
+        Places.LIBRARY -> shelf.shelves().map { folder(it, trCount(R.plurals.episodes_count, shelf.rows(it).orEmpty().size)) }
+        Places.SHOWS -> shelf.playable.let { all ->
+            // Headings only where there are two kinds to tell apart.
+            val split = all.any(shelf::follows) && !all.all(shelf::follows)
+            all.map { show(it, if (!split) null else tr(if (shelf.follows(it)) R.string.subscriptions else R.string.more_shows)) }
         }
-        // The name of the show already stands above its own page.
-        else -> shelf.rows(place)?.map { row(it, named = !place.startsWith(Places.SHOW)) }
+        Places.TODAY -> shelf.rows(place).orEmpty().map { ep ->
+            row(ep, if (ep in shelf.begun) tr(R.string.continue_listening) else dayLabel(ep.date))
+        }
+        else -> place.startsWith(Places.SHOW).let { own -> shelf.rows(place)?.map { row(it, among = own) } }
     }
 
     fun item(id: String): MediaItem? = when {
         id == Places.ROOT || id in names -> folder(id)
-        id.startsWith(Places.SHOW) -> shelf.shows.firstOrNull { it.name == id.removePrefix(Places.SHOW) }?.let(::show)
+        id.startsWith(Places.SHOW) -> shelf.shows.firstOrNull { it.name == id.removePrefix(Places.SHOW) }?.let { show(it) }
         else -> shelf.find(id)?.let { row(it) }
     }
 
-    fun found(words: String): List<MediaItem> = shelf.search(words).let { (shows, episodes) -> shows.map(::show) + episodes.map { row(it) } }
+    fun found(words: String): List<MediaItem> = shelf.search(words).let { (shows, episodes) -> shows.map { show(it, tr(R.string.shows)) } + episodes.map { row(it, tr(R.string.episodes)) } }
 
-    private fun folder(place: String): MediaItem {
+    private fun folder(place: String, below: String? = null): MediaItem {
         val (name, icon) = names[place]?.let { tr(it.first) to it.second } ?: ("Hörraum" to 0)
         val style = Bundle()
         if (place == Places.ROOT) {
@@ -171,35 +197,40 @@ internal class CarPages(private val context: Context, private val shelf: CarShel
         if (place == Places.SHOWS) style.putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_GRID_ITEM)
         // Plain symbols, drawn small and in the colours of the car.
         if (place == Places.LIBRARY) style.putInt(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_BROWSABLE, MediaConstants.EXTRAS_VALUE_CONTENT_STYLE_CATEGORY_LIST_ITEM)
-        val meta = MediaMetadata.Builder().setTitle(name).setIsBrowsable(true).setIsPlayable(false)
+        val meta = MediaMetadata.Builder().setTitle(name).setSubtitle(below).setIsBrowsable(true).setIsPlayable(false)
             .setMediaType(MediaMetadata.MEDIA_TYPE_FOLDER_PODCASTS).setExtras(style)
         if (icon != 0) meta.setArtworkUri(Uri.Builder().scheme("android.resource").authority(context.packageName)
             .appendPath(context.resources.getResourceTypeName(icon)).appendPath(context.resources.getResourceEntryName(icon)).build())
         return MediaItem.Builder().setMediaId(place).setMediaMetadata(meta.build()).build()
     }
 
-    private fun show(show: Show) = MediaItem.Builder().setMediaId(Places.SHOW + show.name).setMediaMetadata(
+    private fun show(show: Show, group: String? = null) = MediaItem.Builder().setMediaId(Places.SHOW + show.name).setMediaMetadata(
         MediaMetadata.Builder().setTitle(show.name).setIsBrowsable(true).setIsPlayable(false)
-            .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST).setArtworkUri(Covers.uri(context, show.art)).build()).build()
+            .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST).setArtworkUri(Covers.uri(context, show.art))
+            .setExtras(Bundle().apply { group?.let { putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, it) } }).build()).build()
 
-    private fun row(ep: Episode, group: String? = null, named: Boolean = true): MediaItem {
+    /** Two short lines, read at a glance. On the page of its show an episode needs neither its name nor its cover again. */
+    private fun row(ep: Episode, group: String? = null, among: Boolean = false): MediaItem {
         val at = shelf.progress(ep.id)
+        val heard = shelf.heard(ep.id)
+        val left = ep.duration - at
+        val length = if (at > 0 && !heard && left > 0 && ep.duration > 0) tr(R.string.time_left, lengthLabel(left)) else lengthLabel(ep.duration)
         val extras = Bundle()
         if (group != null) extras.putString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE, group)
-        extras.putInt(MediaConstants.EXTRAS_KEY_COMPLETION_STATUS, when {
-            shelf.heard(ep.id) -> MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_FULLY_PLAYED
-            at > 0 -> MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_PARTIALLY_PLAYED
-            else -> MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_NOT_PLAYED
-        })
-        if (at > 0 && ep.duration > 0) extras.putDouble(MediaConstants.EXTRAS_KEY_COMPLETION_PERCENTAGE, (at.toDouble() / ep.duration).coerceIn(0.0, 1.0))
+        // Nothing for the new ones: most are, and a dot on every line says nothing.
+        if (heard) extras.putInt(MediaConstants.EXTRAS_KEY_COMPLETION_STATUS, MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_FULLY_PLAYED)
+        else if (at > 0) extras.putInt(MediaConstants.EXTRAS_KEY_COMPLETION_STATUS, MediaConstants.EXTRAS_VALUE_COMPLETION_STATUS_PARTIALLY_PLAYED)
+        if (at > 0 && !heard && ep.duration > 0) extras.putDouble(MediaConstants.EXTRAS_KEY_COMPLETION_PERCENTAGE, (at.toDouble() / ep.duration).coerceIn(0.0, 1.0))
         if (ep.id in shelf.files) extras.putLong(MediaConstants.EXTRAS_KEY_DOWNLOAD_STATUS, MediaConstants.EXTRAS_VALUE_STATUS_DOWNLOADED)
-        return MediaItem.Builder().setMediaId(ep.id).setMediaMetadata(MediaMetadata.Builder().setTitle(ep.title).setDisplayTitle(ep.title)
-            .setArtist(ep.origin).setSubtitle(fields(if (named) ep.origin else "", if (ep.date > 0) published(ep.date) else "", lengthLabel(ep.duration)))
+        return MediaItem.Builder().setMediaId(ep.id).setMediaMetadata(MediaMetadata.Builder().setTitle(short(ep.title))
+            // Without it older cars leave our second line out and put the name of the show there.
+            .setDisplayTitle(short(ep.title))
+            .setArtist(ep.origin).setSubtitle(fields(if (among) published(ep.date) else ep.origin, length))
             .setIsBrowsable(false).setIsPlayable(true).setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
-            .setArtworkUri(Covers.uri(context, shelf.cover(ep))).setExtras(extras).build()).build()
+            .setArtworkUri(if (among) null else Covers.uri(context, shelf.cover(ep))).setExtras(extras).build()).build()
     }
 
-    private companion object {
+    companion object {
         val names = mapOf(
             Places.TODAY to (R.string.tab_today to R.drawable.ic_car_today), Places.SHOWS to (R.string.shows to R.drawable.ic_car_shows),
             Places.LIBRARY to (R.string.tab_library to R.drawable.ic_car_library), Places.DOWNLOADS to (R.string.downloads to R.drawable.ic_car_downloads),

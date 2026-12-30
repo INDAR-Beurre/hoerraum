@@ -8,6 +8,7 @@
     <string name="tab_search">Zoeken</string>
     <string name="tab_library">Bibliotheek</string>
     <string name="shows">Programma’s</string>
+    <string name="more_shows">Meer programma’s</string>
     <string name="episodes">Afleveringen</string>
     <string name="episode">Aflevering</string>
     <string name="new_episodes">Nieuwe afleveringen</string>
@@ -48,6 +49,7 @@
     <!-- Dates and lengths -->
     <string name="date_today">Vandaag</string>
     <string name="date_yesterday">Gisteren</string>
+    <string name="earlier">Eerder</string>
     <string name="minutes_under_one">&lt; 1 min.</string>
     <string name="minutes">%1$d min.</string>
     <string name="hours_minutes">%1$d u %2$d min.</string>
@@ -247,6 +249,8 @@
     <string name="cast_unplayable">Dit apparaat kan de aflevering niet afspelen.</string>
 
     <!-- Settings -->
+    <string name="app_language">Taal</string>
+    <string name="car_covers">Grote covers in de auto</string>
     <string name="appearance">Weergave</string>
     <string name="theme_system">Systeem</string>
     <string name="theme_light">Licht</string>

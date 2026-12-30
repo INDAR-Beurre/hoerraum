@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">el</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Σήμερα</string>
+    <string name="tab_search">Αναζήτηση</string>
+    <string name="tab_library">Βιβλιοθήκη</string>
+    <string name="shows">Εκπομπές</string>
+    <string name="more_shows">Άλλες εκπομπές</string>
+    <string name="episodes">Επεισόδια</string>
+    <string name="episode">Επεισόδιο</string>
+    <string name="new_episodes">Νέα επεισόδια</string>
+    <string name="newest_episode">Τελευταίο επεισόδιο</string>
+    <string name="continue_listening">Συνέχεια ακρόασης</string>
+    <string name="queue">Ουρά</string>
+    <string name="saved">Αποθηκευμένα</string>
+    <string name="downloads">Λήψεις</string>
+    <string name="history">Ιστορικό</string>
+    <string name="marks">Σημεία</string>
+    <string name="subscriptions">Συνδρομές</string>
+    <string name="own_recordings">Δικά μου</string>
+    <string name="settings">Ρυθμίσεις</string>
+
+    <!-- Buttons -->
+    <string name="back">Πίσω</string>
+    <string name="close">Κλείσιμο</string>
+    <string name="cancel">Ακύρωση</string>
+    <string name="cancel_count">Ακύρωση (%1$d)</string>
+    <string name="remove">Αφαίρεση</string>
+    <string name="delete">Διαγραφή</string>
+    <string name="save">Αποθήκευση</string>
+    <string name="done">Τέλος</string>
+    <string name="reset">Επαναφορά</string>
+    <string name="undo">Αναίρεση</string>
+    <string name="retry">Δοκίμασε ξανά</string>
+    <string name="reload">Φόρτωση ξανά</string>
+    <string name="play">Αναπαραγωγή</string>
+    <string name="pause">Παύση</string>
+    <string name="pause_short">Παύση</string>
+    <string name="resume">Συνέχεια</string>
+    <string name="back_10">10 δευτερόλεπτα πίσω</string>
+    <string name="forward_30">30 δευτερόλεπτα μπροστά</string>
+    <string name="from_start">Αναπαραγωγή από την αρχή</string>
+    <string name="next_episode">Επόμενο επεισόδιο</string>
+    <string name="play_queue">Αναπαραγωγή ουράς</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Σήμερα</string>
+    <string name="date_yesterday">Χθες</string>
+    <string name="earlier">Παλαιότερα</string>
+    <string name="minutes_under_one">&lt; 1 λ.</string>
+    <string name="minutes">%1$d λ.</string>
+    <string name="hours_minutes">%1$d ώ. %2$d λ.</string>
+    <string name="time_left">Απομένουν %1$s</string>
+    <string name="in_7_days">σε 7 ημέρες</string>
+    <string name="in_last_7_days">τις τελευταίες 7 ημέρες</string>
+    <string name="offline_time">%1$s εκτός σύνδεσης</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Κανένα ακόμη</string>
+    <string name="rss_feed">Ροή RSS</string>
+    <string name="audio_file">Αρχείο ήχου</string>
+    <string name="discover_shows">Ανακάλυψε εκπομπές</string>
+    <string name="no_subscriptions">Καμία συνδρομή ακόμη</string>
+    <string name="for_later">Για αργότερα</string>
+    <string name="listen_offline">Ακρόαση εκτός σύνδεσης</string>
+    <string name="nothing_queued">Τίποτα στην ουρά</string>
+    <string name="nothing_heard">Τίποτα ακόμη</string>
+    <string name="import_audio">Εισαγωγή ήχου</string>
+    <string name="no_marks">Κανένα σημείο ακόμη</string>
+    <string name="no_marks_text">Το σημαιάκι στο πρόγραμμα αναπαραγωγής θυμάται μια στιγμή.</string>
+    <string name="no_subscriptions_text">Τα νέα επεισόδια των εκπομπών σου θα εμφανίζονται στο «Σήμερα».</string>
+    <string name="no_saved">Τίποτα αποθηκευμένο ακόμη</string>
+    <string name="no_saved_text">Ο σελιδοδείκτης βάζει ένα επεισόδιο εδώ.</string>
+    <string name="discover_episodes">Ανακάλυψε επεισόδια</string>
+    <string name="no_downloads">Καμία λήψη ακόμη</string>
+    <string name="no_downloads_text">Τα επεισόδια που έχεις κατεβάσει παίζουν και εκτός σύνδεσης.</string>
+    <string name="see_new_episodes">Δες τα νέα επεισόδια</string>
+    <string name="no_history_text">Εδώ βλέπεις τι άκουσες και πότε.</string>
+    <string name="no_recordings">Καμία ηχογράφηση ακόμη</string>
+    <string name="no_recordings_text">Παίξε τα δικά σου αρχεία ήχου στο Hörraum.</string>
+    <string name="choose_audio">Επιλογή ήχου</string>
+    <string name="play_from_here">Αναπαραγωγή από εδώ</string>
+    <string name="remove_mark_at">Αφαίρεση σημείου %1$s</string>
+    <string name="remove_mark">Αφαίρεση σημείου</string>
+
+    <!-- Search -->
+    <string name="search">Αναζήτηση</string>
+    <string name="search_hint">Επεισόδια ή εκπομπές</string>
+    <string name="search_clear">Καθαρισμός αναζήτησης</string>
+    <string name="search_text">Αναζήτηση στο κείμενο</string>
+    <string name="filter_all">Όλα</string>
+    <string name="filter_transcript">Κείμενο</string>
+    <string name="filter_short">≤ 15 λ.</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">Κανένα επεισόδιο δεν ταιριάζει</string>
+    <string name="no_matches">Κανένα αποτέλεσμα</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Με συνδρομή</string>
+    <string name="subscribe">Εγγραφή</string>
+    <string name="all_shows">Όλες</string>
+    <string name="newest">Τελευταία</string>
+    <string name="open_show">Άνοιγμα εκπομπής</string>
+    <string name="load_missing_shows">Φόρτωση εκπομπών που λείπουν</string>
+    <string name="to_library">Στη βιβλιοθήκη</string>
+    <string name="all_heard">Άκουσες όλα τα επεισόδια</string>
+    <string name="show_heard">Εμφάνιση όσων άκουσες</string>
+    <string name="no_episodes">Δεν υπάρχουν επεισόδια</string>
+    <string name="no_episodes_loaded">Δεν φορτώθηκαν επεισόδια</string>
+    <string name="rss_unreachable">Η ροή RSS δεν είναι προσβάσιμη</string>
+    <string name="rss_end_title">Αφαίρεση συνδρομής RSS;</string>
+    <string name="rss_end_text">Το «%1$s» δεν θα ενημερώνεται πλέον. Τα αποθηκευμένα και ληφθέντα επεισόδια μένουν.</string>
+    <string name="rss_add">Προσθήκη ροής RSS</string>
+    <string name="rss_add_text">Δημόσιος ή προσωπικός σύνδεσμος RSS, για παράδειγμα από το Podigee.</string>
+    <string name="rss_address">Διεύθυνση ροής</string>
+    <string name="rss_need_https">Δώσε έναν σύνδεσμο ροής HTTPS.</string>
+    <string name="rss_failed">Η ροή δεν είναι προσβάσιμη. Έλεγξε τη διεύθυνση και τη σύνδεση.</string>
+    <string name="rss_no_podcast">Δεν βρέθηκε podcast RSS με επεισόδια HTTPS που παίζουν.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Επισκόπηση podcast</string>
+    <string name="plus_connected">Το FAZ+ συνδέθηκε</string>
+    <string name="plus_sign_in">Σύνδεση στο FAZ+</string>
+    <string name="plus_none_loaded">Δεν φορτώθηκαν επεισόδια FAZ+</string>
+    <string name="plus_not_loaded">Το FAZ+ δεν φορτώθηκε</string>
+    <string name="plus_none_title">Δεν υπάρχει συνδρομή FAZ+</string>
+    <string name="plus_signed_out">Δεν έχεις συνδεθεί ακόμη</string>
+    <string name="plus_unknown">Δεν ήταν δυνατός ο έλεγχος του FAZ+</string>
+    <string name="plus_none_text">Αυτός ο λογαριασμός δεν έχει πρόσβαση στο FAZ+. Τα δωρεάν επεισόδια παραμένουν διαθέσιμα.</string>
+    <string name="plus_signed_out_text">Ολοκλήρωσε τη σύνδεση στο FAZ.NET.</string>
+    <string name="plus_unknown_text">Η πρόσβασή σου δεν επιβεβαιώθηκε αυτή τη στιγμή. Δοκίμασε ξανά.</string>
+    <string name="plus_other_account">Άλλος λογαριασμός</string>
+    <string name="plus_save_title">Αποθήκευση στο FAZ+;</string>
+    <string name="plus_checking">Έλεγχος FAZ+…</string>
+    <string name="plus_open">Άνοιγμα FAZ+</string>
+    <string name="plus_play">Αναπαραγωγή FAZ+</string>
+    <string name="plus_pause">Παύση FAZ+</string>
+    <string name="plus_stop">Διακοπή FAZ+</string>
+    <string name="plus_close">Κλείσιμο FAZ+</string>
+    <string name="plus_minimise">Ελαχιστοποίηση FAZ+</string>
+    <string name="plus_save">Αποθήκευση επεισοδίου FAZ+</string>
+    <string name="plus_playback">Αναπαραγωγή FAZ+</string>
+    <string name="plus_unavailable">Δεν διατίθεται για FAZ+</string>
+    <string name="faz_unavailable">Το FAZ.NET δεν είναι διαθέσιμο</string>
+    <string name="faz_show_page">Προβολή στο FAZ.NET</string>
+    <string name="faz_no_speed">Αυτή η σελίδα FAZ δεν επιτρέπει αλλαγή ταχύτητας.</string>
+    <string name="faz_no_background">Η αναπαραγωγή στο παρασκήνιο δεν είναι διαθέσιμη τώρα.</string>
+    <string name="faz_no_webview">Λείπει το Android System WebView.</string>
+    <string name="faz_only_links">Μπορούν να αποθηκευτούν μόνο σύνδεσμοι podcast και άρθρων του FAZ.NET.</string>
+    <string name="faz_need_link">Χρησιμοποίησε σύνδεσμο podcast ή άρθρου του FAZ.NET.</string>
+    <string name="public_section">Δημόσια</string>
+    <string name="only_public">Μόνο δημόσιο</string>
+    <string name="only_online">Μόνο online</string>
+    <string name="public_offline">Δημόσια έκδοση εκτός σύνδεσης</string>
+
+    <!-- Episodes -->
+    <string name="preview">Δείγμα</string>
+    <string name="heard">Ακούστηκε</string>
+    <string name="unheard">Δεν ακούστηκε</string>
+    <string name="episode_details">Στοιχεία επεισοδίου</string>
+    <string name="episode_more">Περισσότερα για το επεισόδιο</string>
+    <string name="open_in_app">Άνοιγμα στο Hörraum</string>
+    <string name="save_short">Αποθήκευση</string>
+    <string name="save_episode">Αποθήκευση επεισοδίου</string>
+    <string name="unsave_episode">Αφαίρεση από τα αποθηκευμένα</string>
+    <string name="now_saved">Αποθηκεύτηκε</string>
+    <string name="now_unsaved">Αφαιρέθηκε από τα αποθηκευμένα</string>
+    <string name="is_playing">Παίζει τώρα</string>
+    <string name="now_queued">Στην ουρά</string>
+    <string name="now_unqueued">Αφαιρέθηκε από την ουρά</string>
+    <string name="queue_add">Προσθήκη στην ουρά</string>
+    <string name="queue_remove">Αφαίρεση από την ουρά</string>
+    <string name="queue_empty">Δεν υπάρχουν άλλα επεισόδια</string>
+    <string name="queue_next">Επόμενα</string>
+    <string name="queue_clear">Καθαρισμός</string>
+    <string name="move_up">Μετακίνηση πάνω</string>
+    <string name="move_down">Μετακίνηση κάτω</string>
+    <string name="move">Μετακίνηση</string>
+    <string name="mark_heard">Σήμανση ως ακουσμένο</string>
+    <string name="mark_unheard">Σήμανση ως μη ακουσμένο</string>
+    <string name="library_remove">Αφαίρεση από τη βιβλιοθήκη</string>
+    <string name="share">Κοινοποίηση</string>
+    <string name="recording">Ηχογράφηση</string>
+    <string name="recording_remove_title">Αφαίρεση ηχογράφησης;</string>
+    <string name="recording_remove_text">Η απομαγνητοφώνηση θα διαγραφεί. Το αρχικό αρχείο μένει.</string>
+    <string name="show_notes">Σημειώσεις</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Σε αναμονή λήψης</string>
+    <string name="download_running">Γίνεται λήψη</string>
+    <string name="download_checking">Γίνεται έλεγχος</string>
+    <string name="download_failed">Η λήψη απέτυχε</string>
+    <string name="download">Λήψη</string>
+    <string name="download_all">Λήψη όλων</string>
+    <string name="download_retry">Νέα προσπάθεια λήψης</string>
+    <string name="download_cancel">Ακύρωση λήψης</string>
+    <string name="download_cancel_state">Ακύρωση λήψης · %1$s</string>
+    <string name="download_remove">Αφαίρεση λήψης</string>
+    <string name="download_saved">Διαθέσιμο εκτός σύνδεσης, αφαίρεση λήψης</string>
+    <string name="download_remove_title">Αφαίρεση λήψης;</string>
+    <string name="download_remove_text">Ο ήχος και οι αποθηκευμένοι υπότιτλοι θα διαγραφούν. Η θέση σου διατηρείται.</string>
+    <string name="download_remove_playing">Η αναπαραγωγή θα σταματήσει. Ο ήχος και οι αποθηκευμένοι υπότιτλοι θα διαγραφούν. Η θέση σου διατηρείται.</string>
+    <string name="download_public">Λήψη δημόσιας έκδοσης</string>
+    <string name="download_public_title">Λήψη της δημόσιας έκδοσης;</string>
+    <string name="download_public_text">Το επεισόδιο RSS μπορεί να διαφέρει από την έκδοση FAZ+.</string>
+    <string name="offline_of">%1$d από %2$d εκτός σύνδεσης</string>
+    <string name="offline_all">Όλα εκτός σύνδεσης</string>
+    <string name="download_today_text">Το Hörraum κατεβάζει τα επεισόδια του «Σήμερα», αν χρειαστεί με δεδομένα κινητής. Μπορεί να πιάσουν πολύ χώρο.</string>
+    <string name="download_show_text">Το Hörraum κατεβάζει τα επεισόδια RSS της λίστας, αν χρειαστεί με δεδομένα κινητής. Μπορεί να πιάσουν πολύ χώρο.</string>
+
+    <!-- Player -->
+    <string name="speed">Ταχύτητα</string>
+    <string name="speed_is">Ταχύτητα %1$s</string>
+    <string name="slower">Πιο αργά</string>
+    <string name="faster">Πιο γρήγορα</string>
+    <string name="sleep_timer">Χρονοδιακόπτης ύπνου</string>
+    <string name="timer_end_short">Τέλος</string>
+    <string name="timer_plus_5">+ 5 λ.</string>
+    <string name="timer_end">Τέλος επεισοδίου</string>
+    <string name="timer_off">Απενεργοποίηση</string>
+    <string name="mark_save">Αποθήκευση σημείου</string>
+    <string name="mark_saved">Το σημείο αποθηκεύτηκε</string>
+    <string name="position">Θέση αναπαραγωγής</string>
+    <string name="player_minimise">Ελαχιστοποίηση αναπαραγωγής</string>
+    <string name="player_unavailable">Η αναπαραγωγή δεν είναι διαθέσιμη. Κάνε επανεκκίνηση της εφαρμογής.</string>
+    <string name="player_starting">Η αναπαραγωγή ξεκινά ακόμη. Δοκίμασε ξανά σε λίγο.</string>
+    <string name="play_failed">Η αναπαραγωγή απέτυχε. Έλεγξε τη σύνδεση και δοκίμασε ξανά.</string>
+    <string name="file_missing">Το αρχείο δεν είναι διαθέσιμο. Κάνε ξανά εισαγωγή.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Αναπαραγωγή σε</string>
+    <string name="playing_on">Παίζει σε %1$s</string>
+    <string name="on_speaker">Σε %1$s</string>
+    <string name="play_on_speaker">Αναπαραγωγή σε ηχείο</string>
+    <string name="this_phone">Αυτό το τηλέφωνο</string>
+    <string name="connecting">Σύνδεση…</string>
+    <string name="connecting_state">Σύνδεση</string>
+    <string name="cast_needs_play">Το Chromecast χρειάζεται τις υπηρεσίες Google Play.</string>
+    <string name="cast_searching">Αναζήτηση στο Wi-Fi…</string>
+    <string name="cast_none">Δεν βρέθηκε συσκευή σε αυτό το Wi-Fi</string>
+    <string name="bluetooth_headphones">Bluetooth και ακουστικά</string>
+    <string name="cast_note">Χρησιμοποιεί το Google Cast. Η Google λαμβάνει δεδομένα χρήσης.</string>
+    <string name="volume">Ένταση</string>
+    <string name="cast_failed">Δεν ήταν δυνατή η σύνδεση με %1$s.</string>
+    <string name="own_phone_only">Ο δικός σου ήχος παίζει μόνο στο τηλέφωνο.</string>
+    <string name="cast_unplayable">Αυτή η συσκευή δεν μπορεί να παίξει το επεισόδιο.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Γλώσσα</string>
+    <string name="car_covers">Μεγάλα εξώφυλλα στο αυτοκίνητο</string>
+    <string name="appearance">Εμφάνιση</string>
+    <string name="theme_system">Σύστημα</string>
+    <string name="theme_light">Φωτεινό</string>
+    <string name="theme_dark">Σκούρο</string>
+    <string name="glass">Γυαλί</string>
+    <string name="glass_plain">Απλό</string>
+    <string name="player">Αναπαραγωγή</string>
+    <string name="player_classic">Κλασική</string>
+    <string name="playback">Αναπαραγωγή</string>
+    <string name="skip_silence">Παράλειψη σιωπής</string>
+    <string name="auto_continue">Αυτόματα το επόμενο</string>
+    <string name="news_notify">Ειδοποίηση για νέα επεισόδια</string>
+    <string name="hide_heard">Απόκρυψη ακουσμένων στο Σήμερα</string>
+    <string name="auto_heard">Σήμανση παλαιότερων ως ακουσμένα</string>
+    <string name="today_downloads">Κουμπί λήψης στο Σήμερα</string>
+    <string name="swipes">Κινήσεις σάρωσης</string>
+    <string name="swipe_right">Προς τα δεξιά</string>
+    <string name="swipe_left">Προς τα αριστερά</string>
+    <string name="swipe_heard">Ακούστηκε</string>
+    <string name="swipe_unheard">Νέο</string>
+    <string name="swipe_save">Αποθήκευση</string>
+    <string name="swipe_none">Καμία ενέργεια</string>
+    <string name="off">Όχι</string>
+    <string name="refreshing">Ενημέρωση…</string>
+    <string name="refresh">Ενημέρωση επεισοδίων</string>
+    <string name="version_licences">Έκδοση και άδειες</string>
+    <string name="licences">Άδειες</string>
+    <string name="vibration">Δόνηση</string>
+    <string name="vibration_soft">Απαλή</string>
+    <string name="vibration_medium">Μέτρια</string>
+    <string name="vibration_strong">Έντονη</string>
+    <string name="colours">Χρώματα</string>
+    <string name="colours_cover">Εξώφυλλο</string>
+    <string name="colours_phone">Τηλέφωνο</string>
+    <string name="colours_own">Δικό μου</string>
+    <string name="violet">Βιολετί</string>
+    <string name="blue">Μπλε</string>
+    <string name="teal">Τιρκουάζ</string>
+    <string name="green">Πράσινο</string>
+    <string name="yellow">Κίτρινο</string>
+    <string name="coral">Κοραλλί</string>
+    <string name="pink">Ροζ</string>
+    <string name="hue">Απόχρωση</string>
+    <string name="glass_adapt">Προσαρμογή στο τηλέφωνο</string>
+    <string name="glass_tint">Αδιαφάνεια</string>
+    <string name="glass_bend">Διάθλαση</string>
+    <string name="glass_blur">Θόλωμα</string>
+    <string name="glass_fringe">Χρωματικό περίγραμμα</string>
+    <string name="glass_sway">Ταλάντευση ρυθμιστικών</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Απομαγνητοφώνηση</string>
+    <string name="transcript_ai">Απομαγνητοφώνηση με AI</string>
+    <string name="transcript_missing">Δεν υπάρχει απομαγνητοφώνηση</string>
+    <string name="check_connection">Έλεγξε τη σύνδεση και δοκίμασε ξανά.</string>
+    <string name="to_position">Στο τρέχον σημείο</string>
+    <string name="voice">Φωνή %1$s</string>
+    <string name="speech_on_device">Γερμανικά · Vosk σε αυτή τη συσκευή</string>
+    <string name="speech_preparing">Προετοιμασία γλωσσικού μοντέλου…</string>
+    <string name="speech_loading">Λήψη γερμανικών</string>
+    <string name="speech_starting">Εκκίνηση αναγνώρισης ομιλίας…</string>
+    <string name="speech_running">Δημιουργία απομαγνητοφώνησης</string>
+    <string name="speech_load_failed">Δεν ήταν δυνατή η λήψη του γλωσσικού μοντέλου. Έλεγξε τη σύνδεση και τον ελεύθερο χώρο.</string>
+    <string name="speech_start_failed">Το γλωσσικό μοντέλο δεν μπορεί να ξεκινήσει σε αυτή τη συσκευή.</string>
+    <string name="speech_read_failed">Αυτή η ηχογράφηση δεν διαβάζεται. Επίλεξε ένα τοπικό αρχείο ήχου.</string>
+    <string name="speech_none">Δεν αναγνωρίστηκε γερμανική ομιλία.</string>
+    <string name="speech_save_failed">Η απομαγνητοφώνηση δεν αποθηκεύτηκε. Έλεγξε τον ελεύθερο χώρο.</string>
+    <string name="speech_unsupported">Η αναγνώριση ομιλίας δεν υποστηρίζεται σε αυτή τη συσκευή.</string>
+    <string name="speech_leave_open">Μπορείς να κλείσεις αυτή την προβολή. Κράτα την εφαρμογή ανοιχτή μέχρι να ολοκληρωθεί.</string>
+    <string name="speech_busy">Αυτή τη στιγμή απομαγνητοφωνείται άλλη ηχογράφηση.</string>
+    <string name="speech_model_note">Το γερμανικό γλωσσικό μοντέλο κατεβαίνει μία φορά από την Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Η ηχογράφηση μένει σε αυτή τη συσκευή. Χρησιμοποίησε μόνο ήχο που επιτρέπεται να απομαγνητοφωνήσεις. Η αναγνώριση μπορεί να κάνει λάθη.</string>
+    <string name="speech_create">Δημιουργία απομαγνητοφώνησης</string>
+    <string name="speech_load_create">Λήψη μοντέλου και απομαγνητοφώνηση</string>
+    <string name="transcript_delete">Διαγραφή απομαγνητοφώνησης</string>
+    <string name="transcript_delete_title">Διαγραφή απομαγνητοφώνησης;</string>
+    <string name="transcript_delete_text">Το αρχείο ήχου μένει.</string>
+    <string name="delete_failed">Δεν ήταν δυνατή η διαγραφή</string>
+    <string name="transcript_saved">Η απομαγνητοφώνηση αποθηκεύτηκε</string>
+    <string name="save_failed">Δεν ήταν δυνατή η αποθήκευση</string>
+    <string name="transcript_export">Αποθήκευση ως WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Η βιβλιοθήκη δεν αποθηκεύτηκε.</string>
+    <string name="refresh_partly">Ορισμένες εκπομπές δεν ενημερώθηκαν.</string>
+    <string name="download_not_removed">Η λήψη δεν αφαιρέθηκε πλήρως. Δοκίμασε ξανά.</string>
+    <string name="cover_not_removed">Το εξώφυλλο δεν αφαιρέθηκε από την προσωρινή μνήμη.</string>
+    <string name="choose_audio_file">Επίλεξε ένα αρχείο ήχου.</string>
+    <string name="file_unreadable">Το αρχείο δεν διαβάζεται. Επίλεξε ένα τοπικό αρχείο ήχου.</string>
+    <string name="transcript_not_removed">Η απομαγνητοφώνηση δεν αφαιρέθηκε.</string>
+    <string name="link_failed">Ο σύνδεσμος δεν άνοιξε.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d επεισόδιο</item>
+        <item quantity="other">%d επεισόδια</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d εκπομπή</item>
+        <item quantity="other">%d εκπομπές</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d στιγμή</item>
+        <item quantity="other">%d στιγμές</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d ηχογράφηση</item>
+        <item quantity="other">%d ηχογραφήσεις</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">Λήψη %d επεισοδίου</item>
+        <item quantity="other">Λήψη %d επεισοδίων</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Λήψη %d επεισοδίου;</item>
+        <item quantity="other">Λήψη %d επεισοδίων;</item>
+    </plurals>
+</resources>

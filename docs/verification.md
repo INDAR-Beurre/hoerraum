@@ -272,3 +272,17 @@ FAZ+ was tested with a paid account: after signing in, the app returned by itsel
 An update from 2.5.1 kept the current episode, its position and bookmarks. A release build that came before the languages took 5,600 random touches without a crash or ANR, the published one another 2,200. Changing the language during playback kept the episode running and the open sheet in place. No physical device was used.
 
 APK size: 44,632,029 bytes. APK SHA-256 `358175487cf8108db2ba83583c36829bb699cdae383d1574aae1b59bbb9eb889`.
+
+## Hörraum 3.0
+
+Version code 24 gives Android Auto its own pages with large covers, adds twenty languages, a language row in the settings and a switch for the plain car list, and divides very long German words in titles properly.
+
+It passed 139 JVM tests, 10 JavaScript access scenarios and four playback script scenarios. Of 28 instrumentation tests on an Android 13 phone emulator, 23 passed and five were skipped because they need a speech model, a chosen episode or a person watching. The 15 car tests also passed on an Android 16 car emulator. Lint reported zero errors, 104 warnings and six hints.
+
+The car pages were looked at in English, German and Japanese at 1280×800, 1920×720, 2560×720, 800×480, 1280×590, 1080×1920 and 768×1024. Tabs, a show page, search, the queue, the player, the way back and a lost connection were tried by hand, also with a release build. This was a simulated car. Android Auto from a phone to a real car display was not tested.
+
+Today, the library and the settings were looked at in each of the twenty new languages. The translations were not reviewed by native speakers. Arabic and Persian are left out because the layout is not mirrored yet.
+
+An update from 2.6 kept the current episode, its position and a bookmark. The published APK took 3,500 random touches without a crash or ANR of the app. Changing the language during playback kept the episode running. The instrumentation tests and the car check ran before the last change, which only affects how long words in titles are divided. No physical device was used.
+
+APK size: 45,178,724 bytes. APK SHA-256 `e3e7fde9e7f9d64e8fbedfe97dbcdeb7dd8b65981be619d642b88920b325b391`.

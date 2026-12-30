@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">sr</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Данас</string>
+    <string name="tab_search">Тражи</string>
+    <string name="tab_library">Збирка</string>
+    <string name="shows">Емисије</string>
+    <string name="more_shows">Остале емисије</string>
+    <string name="episodes">Епизоде</string>
+    <string name="episode">Епизода</string>
+    <string name="new_episodes">Нове епизоде</string>
+    <string name="newest_episode">Најновија епизода</string>
+    <string name="continue_listening">Настави слушање</string>
+    <string name="queue">Ред</string>
+    <string name="saved">Сачувано</string>
+    <string name="downloads">Преузето</string>
+    <string name="history">Историја</string>
+    <string name="marks">Ознаке</string>
+    <string name="subscriptions">Претплате</string>
+    <string name="own_recordings">Сопствени звук</string>
+    <string name="settings">Подешавања</string>
+
+    <!-- Buttons -->
+    <string name="back">Назад</string>
+    <string name="close">Затвори</string>
+    <string name="cancel">Откажи</string>
+    <string name="cancel_count">Откажи (%1$d)</string>
+    <string name="remove">Уклони</string>
+    <string name="delete">Избриши</string>
+    <string name="save">Сачувај</string>
+    <string name="done">Готово</string>
+    <string name="reset">Врати</string>
+    <string name="undo">Опозови</string>
+    <string name="retry">Покушај поново</string>
+    <string name="reload">Учитај поново</string>
+    <string name="play">Пусти</string>
+    <string name="pause">Паузирај</string>
+    <string name="pause_short">Пауза</string>
+    <string name="resume">Настави</string>
+    <string name="back_10">10 секунди уназад</string>
+    <string name="forward_30">30 секунди унапред</string>
+    <string name="from_start">Пусти од почетка</string>
+    <string name="next_episode">Следећа епизода</string>
+    <string name="play_queue">Пусти ред</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Данас</string>
+    <string name="date_yesterday">Јуче</string>
+    <string name="earlier">Раније</string>
+    <string name="minutes_under_one">&lt; 1 мин</string>
+    <string name="minutes">%1$d мин</string>
+    <string name="hours_minutes">%1$d ч %2$d мин</string>
+    <string name="time_left">још %1$s</string>
+    <string name="in_7_days">за 7 дана</string>
+    <string name="in_last_7_days">у последњих 7 дана</string>
+    <string name="offline_time">%1$s офлајн</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Још нема</string>
+    <string name="rss_feed">RSS канал</string>
+    <string name="audio_file">Звучна датотека</string>
+    <string name="discover_shows">Откриј емисије</string>
+    <string name="no_subscriptions">Још нема претплата</string>
+    <string name="for_later">За касније</string>
+    <string name="listen_offline">Слушај офлајн</string>
+    <string name="nothing_queued">Ништа планирано</string>
+    <string name="nothing_heard">Још ништа пуштено</string>
+    <string name="import_audio">Увези звук</string>
+    <string name="no_marks">Још нема ознака</string>
+    <string name="no_marks_text">Заставица у плејеру памти тренутак.</string>
+    <string name="no_subscriptions_text">Нове епизоде твојих емисија појавиће се у „Данас“.</string>
+    <string name="no_saved">Још ништа сачувано</string>
+    <string name="no_saved_text">Обележивач ставља епизоду овде.</string>
+    <string name="discover_episodes">Откриј епизоде</string>
+    <string name="no_downloads">Још ништа преузето</string>
+    <string name="no_downloads_text">Преузете епизоде раде и офлајн.</string>
+    <string name="see_new_episodes">Види нове епизоде</string>
+    <string name="no_history_text">Овде видиш шта и када слушаш.</string>
+    <string name="no_recordings">Још нема снимака</string>
+    <string name="no_recordings_text">Пуштај сопствене звучне датотеке у Hörraum-у.</string>
+    <string name="choose_audio">Изабери звук</string>
+    <string name="play_from_here">Пусти одавде</string>
+    <string name="remove_mark_at">Уклони ознаку %1$s</string>
+    <string name="remove_mark">Уклони ознаку</string>
+
+    <!-- Search -->
+    <string name="search">Тражи</string>
+    <string name="search_hint">Епизоде или емисије</string>
+    <string name="search_clear">Обриши претрагу</string>
+    <string name="search_text">Тражи у тексту</string>
+    <string name="filter_all">Све</string>
+    <string name="filter_transcript">Текст</string>
+    <string name="filter_short">≤ 15 мин</string>
+    <string name="filter_offline">Офлајн</string>
+    <string name="no_matching_episodes">Нема одговарајућих епизода</string>
+    <string name="no_matches">Нема резултата</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Претплаћено</string>
+    <string name="subscribe">Претплати се</string>
+    <string name="all_shows">Све</string>
+    <string name="newest">Најновије</string>
+    <string name="open_show">Отвори емисију</string>
+    <string name="load_missing_shows">Учитај емисије које недостају</string>
+    <string name="to_library">У збирку</string>
+    <string name="all_heard">Све епизоде одслушане</string>
+    <string name="show_heard">Прикажи одслушане</string>
+    <string name="no_episodes">Нема доступних епизода</string>
+    <string name="no_episodes_loaded">Епизоде нису учитане</string>
+    <string name="rss_unreachable">RSS канал није доступан</string>
+    <string name="rss_end_title">Уклонити RSS претплату?</string>
+    <string name="rss_end_text">„%1$s“ се више неће освежавати. Сачуване и преузете епизоде остају.</string>
+    <string name="rss_add">Додај RSS канал</string>
+    <string name="rss_add_text">Јавни или лични RSS линк, на пример са Podigee.</string>
+    <string name="rss_address">Адреса канала</string>
+    <string name="rss_need_https">Унеси HTTPS линк канала.</string>
+    <string name="rss_failed">Канал није доступан. Провери адресу и везу.</string>
+    <string name="rss_no_podcast">Није пронађен RSS подкаст са HTTPS епизодама за пуштање.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Преглед подкаста</string>
+    <string name="plus_connected">FAZ+ повезан</string>
+    <string name="plus_sign_in">Пријава на FAZ+</string>
+    <string name="plus_none_loaded">FAZ+ епизоде нису учитане</string>
+    <string name="plus_not_loaded">FAZ+ није учитан</string>
+    <string name="plus_none_title">Нема FAZ+ претплате</string>
+    <string name="plus_signed_out">Још нема пријаве</string>
+    <string name="plus_unknown">FAZ+ није могуће проверити</string>
+    <string name="plus_none_text">Овај налог нема приступ FAZ+. Бесплатне епизоде остају доступне.</string>
+    <string name="plus_signed_out_text">Заврши пријаву на FAZ.NET.</string>
+    <string name="plus_unknown_text">Твој приступ тренутно није могуће потврдити. Покушај поново.</string>
+    <string name="plus_other_account">Други налог</string>
+    <string name="plus_save_title">Сачувати у FAZ+?</string>
+    <string name="plus_checking">Провера FAZ+…</string>
+    <string name="plus_open">Отвори FAZ+</string>
+    <string name="plus_play">Пусти FAZ+</string>
+    <string name="plus_pause">Паузирај FAZ+</string>
+    <string name="plus_stop">Заустави FAZ+</string>
+    <string name="plus_close">Затвори FAZ+</string>
+    <string name="plus_minimise">Смањи FAZ+</string>
+    <string name="plus_save">Сачувај FAZ+ епизоду</string>
+    <string name="plus_playback">FAZ+ репродукција</string>
+    <string name="plus_unavailable">Није доступно за FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET није доступан</string>
+    <string name="faz_show_page">Прикажи на FAZ.NET</string>
+    <string name="faz_no_speed">Ова FAZ страница не дозвољава промену брзине.</string>
+    <string name="faz_no_background">Репродукција у позадини тренутно није доступна.</string>
+    <string name="faz_no_webview">Недостаје Android System WebView.</string>
+    <string name="faz_only_links">Могу се сачувати само линкови ка подкастима и чланцима са FAZ.NET.</string>
+    <string name="faz_need_link">Користи линк ка подкасту или чланку са FAZ.NET.</string>
+    <string name="public_section">Јавно</string>
+    <string name="only_public">Само јавно</string>
+    <string name="only_online">Само онлајн</string>
+    <string name="public_offline">Пусти јавну верзију офлајн</string>
+
+    <!-- Episodes -->
+    <string name="preview">Исечак</string>
+    <string name="heard">Одслушано</string>
+    <string name="unheard">Неодслушано</string>
+    <string name="episode_details">Детаљи епизоде</string>
+    <string name="episode_more">Више о епизоди</string>
+    <string name="open_in_app">Отвори у Hörraum-у</string>
+    <string name="save_short">Сачувај</string>
+    <string name="save_episode">Сачувај епизоду</string>
+    <string name="unsave_episode">Уклони из сачуваног</string>
+    <string name="now_saved">Сачувано</string>
+    <string name="now_unsaved">Уклоњено из сачуваног</string>
+    <string name="is_playing">Сада свира</string>
+    <string name="now_queued">У реду</string>
+    <string name="now_unqueued">Уклоњено из реда</string>
+    <string name="queue_add">Додај у ред</string>
+    <string name="queue_remove">Уклони из реда</string>
+    <string name="queue_empty">Нема више епизода</string>
+    <string name="queue_next">Следи</string>
+    <string name="queue_clear">Испразни</string>
+    <string name="move_up">Помери горе</string>
+    <string name="move_down">Помери доле</string>
+    <string name="move">Помери</string>
+    <string name="mark_heard">Означи као одслушано</string>
+    <string name="mark_unheard">Означи као неодслушано</string>
+    <string name="library_remove">Уклони из збирке</string>
+    <string name="share">Подели</string>
+    <string name="recording">Снимак</string>
+    <string name="recording_remove_title">Уклонити снимак?</string>
+    <string name="recording_remove_text">Транскрипт ће бити избрисан. Изворна датотека остаје.</string>
+    <string name="show_notes">Белешке</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Чека преузимање</string>
+    <string name="download_running">Преузима се</string>
+    <string name="download_checking">Провера</string>
+    <string name="download_failed">Преузимање није успело</string>
+    <string name="download">Преузми</string>
+    <string name="download_all">Преузми све</string>
+    <string name="download_retry">Преузми поново</string>
+    <string name="download_cancel">Прекини преузимање</string>
+    <string name="download_cancel_state">Прекини преузимање · %1$s</string>
+    <string name="download_remove">Уклони преузето</string>
+    <string name="download_saved">Доступно офлајн, уклони преузето</string>
+    <string name="download_remove_title">Уклонити преузето?</string>
+    <string name="download_remove_text">Звук и сачувани титлови биће избрисани. Твоја позиција остаје.</string>
+    <string name="download_remove_playing">Репродукција ће се паузирати. Звук и сачувани титлови биће избрисани. Твоја позиција остаје.</string>
+    <string name="download_public">Преузми јавну верзију</string>
+    <string name="download_public_title">Преузети јавну верзију?</string>
+    <string name="download_public_text">RSS епизода може да се разликује од FAZ+ верзије.</string>
+    <string name="offline_of">%1$d од %2$d офлајн</string>
+    <string name="offline_all">Све офлајн</string>
+    <string name="download_today_text">Hörraum преузима епизоде из „Данас“, по потреби преко мобилних података. То може заузети много простора.</string>
+    <string name="download_show_text">Hörraum преузима овде наведене RSS епизоде, по потреби преко мобилних података. То може заузети много простора.</string>
+
+    <!-- Player -->
+    <string name="speed">Брзина</string>
+    <string name="speed_is">Брзина %1$s</string>
+    <string name="slower">Спорије</string>
+    <string name="faster">Брже</string>
+    <string name="sleep_timer">Тајмер за спавање</string>
+    <string name="timer_end_short">Крај</string>
+    <string name="timer_plus_5">+ 5 мин</string>
+    <string name="timer_end">Крај епизоде</string>
+    <string name="timer_off">Искључи</string>
+    <string name="mark_save">Сачувај ознаку</string>
+    <string name="mark_saved">Ознака сачувана</string>
+    <string name="position">Позиција репродукције</string>
+    <string name="player_minimise">Смањи плејер</string>
+    <string name="player_unavailable">Плејер није доступан. Поново покрени апликацију.</string>
+    <string name="player_starting">Плејер се још покреће. Покушај поново за тренутак.</string>
+    <string name="play_failed">Пуштање није успело. Провери везу и покушај поново.</string>
+    <string name="file_missing">Датотека није доступна. Увези је поново.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Пусти на</string>
+    <string name="playing_on">Свира на: %1$s</string>
+    <string name="on_speaker">На: %1$s</string>
+    <string name="play_on_speaker">Пусти на звучнику</string>
+    <string name="this_phone">Овај телефон</string>
+    <string name="connecting">Повезивање…</string>
+    <string name="connecting_state">Повезивање</string>
+    <string name="cast_needs_play">Chromecast захтева Google Play услуге.</string>
+    <string name="cast_searching">Тражење на Wi-Fi мрежи…</string>
+    <string name="cast_none">Нема уређаја на овој Wi-Fi мрежи</string>
+    <string name="bluetooth_headphones">Bluetooth и слушалице</string>
+    <string name="cast_note">Користи Google Cast. Google добија податке о коришћењу.</string>
+    <string name="volume">Јачина звука</string>
+    <string name="cast_failed">Повезивање са уређајем %1$s није успело.</string>
+    <string name="own_phone_only">Сопствени звук свира само на телефону.</string>
+    <string name="cast_unplayable">Овај уређај не може да пусти епизоду.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Језик</string>
+    <string name="car_covers">Велики омоти у ауту</string>
+    <string name="appearance">Изглед</string>
+    <string name="theme_system">Систем</string>
+    <string name="theme_light">Светло</string>
+    <string name="theme_dark">Тамно</string>
+    <string name="glass">Стакло</string>
+    <string name="glass_plain">Једноставно</string>
+    <string name="player">Плејер</string>
+    <string name="player_classic">Класични</string>
+    <string name="playback">Репродукција</string>
+    <string name="skip_silence">Прескочи тишину</string>
+    <string name="auto_continue">Сам пусти следећу</string>
+    <string name="news_notify">Обавести о новим епизодама</string>
+    <string name="hide_heard">Сакриј одслушане у Данас</string>
+    <string name="auto_heard">Означи старије као одслушане</string>
+    <string name="today_downloads">Дугме за преузимање у Данас</string>
+    <string name="swipes">Превлачење прстом</string>
+    <string name="swipe_right">Удесно</string>
+    <string name="swipe_left">Улево</string>
+    <string name="swipe_heard">Одслушано</string>
+    <string name="swipe_unheard">Ново</string>
+    <string name="swipe_save">Сачувај</string>
+    <string name="swipe_none">Без радње</string>
+    <string name="off">Искључено</string>
+    <string name="refreshing">Освежавање…</string>
+    <string name="refresh">Освежи епизоде</string>
+    <string name="version_licences">Верзија и лиценце</string>
+    <string name="licences">Лиценце</string>
+    <string name="vibration">Вибрација</string>
+    <string name="vibration_soft">Блага</string>
+    <string name="vibration_medium">Средња</string>
+    <string name="vibration_strong">Јака</string>
+    <string name="colours">Боје</string>
+    <string name="colours_cover">Омот</string>
+    <string name="colours_phone">Телефон</string>
+    <string name="colours_own">Своја</string>
+    <string name="violet">Љубичаста</string>
+    <string name="blue">Плава</string>
+    <string name="teal">Тиркизна</string>
+    <string name="green">Зелена</string>
+    <string name="yellow">Жута</string>
+    <string name="coral">Корална</string>
+    <string name="pink">Ружичаста</string>
+    <string name="hue">Нијанса</string>
+    <string name="glass_adapt">Прилагоди телефону</string>
+    <string name="glass_tint">Непрозирност</string>
+    <string name="glass_bend">Прелом светла</string>
+    <string name="glass_blur">Замућење</string>
+    <string name="glass_fringe">Обојени руб</string>
+    <string name="glass_sway">Њихање клизача</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Транскрипт</string>
+    <string name="transcript_ai">Транскрипт помоћу ВИ</string>
+    <string name="transcript_missing">Транскрипт није доступан</string>
+    <string name="check_connection">Провери везу и покушај поново.</string>
+    <string name="to_position">На тренутну позицију</string>
+    <string name="voice">Глас %1$s</string>
+    <string name="speech_on_device">Немачки · Vosk на овом уређају</string>
+    <string name="speech_preparing">Припрема језичког модела…</string>
+    <string name="speech_loading">Преузима се немачки</string>
+    <string name="speech_starting">Покретање препознавања говора…</string>
+    <string name="speech_running">Израђује се транскрипт</string>
+    <string name="speech_load_failed">Језички модел није могуће преузети. Провери интернет и слободан простор.</string>
+    <string name="speech_start_failed">Језички модел не може да се покрене на овом уређају.</string>
+    <string name="speech_read_failed">Овај снимак није могуће прочитати. Изабери локалну звучну датотеку.</string>
+    <string name="speech_none">Немачки говор није препознат.</string>
+    <string name="speech_save_failed">Транскрипт није могуће сачувати. Провери слободан простор.</string>
+    <string name="speech_unsupported">Препознавање говора није подржано на овом уређају.</string>
+    <string name="speech_leave_open">Овај приказ можеш да затвориш. Држи апликацију отвореном док се не заврши.</string>
+    <string name="speech_busy">Управо се транскрибује други снимак.</string>
+    <string name="speech_model_note">Немачки језички модел се преузима једном са Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Снимак остаје на овом уређају. Користи само звук који смеш да транскрибујеш. Препознавање може да греши.</string>
+    <string name="speech_create">Направи транскрипт</string>
+    <string name="speech_load_create">Преузми модел и транскрибуј</string>
+    <string name="transcript_delete">Избриши транскрипт</string>
+    <string name="transcript_delete_title">Избрисати транскрипт?</string>
+    <string name="transcript_delete_text">Звучна датотека остаје.</string>
+    <string name="delete_failed">Брисање није успело</string>
+    <string name="transcript_saved">Транскрипт сачуван</string>
+    <string name="save_failed">Чување није успело</string>
+    <string name="transcript_export">Сачувај као WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Збирку није могуће сачувати.</string>
+    <string name="refresh_partly">Неке емисије није могуће освежити.</string>
+    <string name="download_not_removed">Преузето није могуће потпуно уклонити. Покушај поново.</string>
+    <string name="cover_not_removed">Омот није могуће уклонити из кеша.</string>
+    <string name="choose_audio_file">Изабери звучну датотеку.</string>
+    <string name="file_unreadable">Датотеку није могуће прочитати. Изабери локалну звучну датотеку.</string>
+    <string name="transcript_not_removed">Транскрипт није могуће уклонити.</string>
+    <string name="link_failed">Линк није могуће отворити.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d епизода</item>
+        <item quantity="few">%d епизоде</item>
+        <item quantity="other">%d епизода</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d емисија</item>
+        <item quantity="few">%d емисије</item>
+        <item quantity="other">%d емисија</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d тренутак</item>
+        <item quantity="few">%d тренутка</item>
+        <item quantity="other">%d тренутака</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d снимак</item>
+        <item quantity="few">%d снимка</item>
+        <item quantity="other">%d снимака</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">Преузима се %d епизода</item>
+        <item quantity="few">Преузимају се %d епизоде</item>
+        <item quantity="other">Преузима се %d епизода</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Преузети %d епизоду?</item>
+        <item quantity="few">Преузети %d епизоде?</item>
+        <item quantity="other">Преузети %d епизода?</item>
+    </plurals>
+</resources>

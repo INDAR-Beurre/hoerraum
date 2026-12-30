@@ -17,6 +17,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.intl.LocaleList
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -187,6 +190,10 @@ fun TitleRow(text: String, nav: Pages, back: (() -> Unit)? = null) {
         if (!floating) Action(Icons.Rounded.Tune, tr(R.string.settings)) { nav.panel = Panel.Settings }
     }
 }
+
+/** German titles with a word of at least [from] letters are divided where a dictionary would, not wherever the line ends. */
+internal fun TextStyle.dividing(text: String, from: Int = 15) =
+    if (text.split(' ', '-').any { it.length >= from }) copy(hyphens = Hyphens.Auto, localeList = LocaleList("de")) else this
 
 @Composable
 fun Note(icon: ImageVector, title: String, detail: String = "", action: String? = null, click: () -> Unit = {}) {

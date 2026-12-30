@@ -8,6 +8,7 @@
     <string name="tab_search">Hledat</string>
     <string name="tab_library">Knihovna</string>
     <string name="shows">Pořady</string>
+    <string name="more_shows">Další pořady</string>
     <string name="episodes">Epizody</string>
     <string name="episode">Epizoda</string>
     <string name="new_episodes">Nové epizody</string>
@@ -48,6 +49,7 @@
     <!-- Dates and lengths -->
     <string name="date_today">Dnes</string>
     <string name="date_yesterday">Včera</string>
+    <string name="earlier">Dříve</string>
     <string name="minutes_under_one">&lt; 1 min</string>
     <string name="minutes">%1$d min</string>
     <string name="hours_minutes">%1$d h %2$d min</string>
@@ -247,6 +249,8 @@
     <string name="cast_unplayable">Toto zařízení epizodu nepřehraje.</string>
 
     <!-- Settings -->
+    <string name="app_language">Jazyk</string>
+    <string name="car_covers">Velké obaly v autě</string>
     <string name="appearance">Vzhled</string>
     <string name="theme_system">Systém</string>
     <string name="theme_light">Světlý</string>

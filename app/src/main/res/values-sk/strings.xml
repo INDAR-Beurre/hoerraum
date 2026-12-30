@@ -1,0 +1,383 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">sk</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Dnes</string>
+    <string name="tab_search">Hľadať</string>
+    <string name="tab_library">Knižnica</string>
+    <string name="shows">Relácie</string>
+    <string name="more_shows">Ďalšie relácie</string>
+    <string name="episodes">Epizódy</string>
+    <string name="episode">Epizóda</string>
+    <string name="new_episodes">Nové epizódy</string>
+    <string name="newest_episode">Najnovšia epizóda</string>
+    <string name="continue_listening">Pokračovať v počúvaní</string>
+    <string name="queue">Poradie</string>
+    <string name="saved">Uložené</string>
+    <string name="downloads">Stiahnuté</string>
+    <string name="history">História</string>
+    <string name="marks">Značky</string>
+    <string name="subscriptions">Odbery</string>
+    <string name="own_recordings">Vlastné audio</string>
+    <string name="settings">Nastavenia</string>
+
+    <!-- Buttons -->
+    <string name="back">Späť</string>
+    <string name="close">Zavrieť</string>
+    <string name="cancel">Zrušiť</string>
+    <string name="cancel_count">Zrušiť (%1$d)</string>
+    <string name="remove">Odstrániť</string>
+    <string name="delete">Vymazať</string>
+    <string name="save">Uložiť</string>
+    <string name="done">Hotovo</string>
+    <string name="reset">Obnoviť</string>
+    <string name="undo">Späť</string>
+    <string name="retry">Skúsiť znova</string>
+    <string name="reload">Načítať znova</string>
+    <string name="play">Prehrať</string>
+    <string name="pause">Pozastaviť</string>
+    <string name="pause_short">Pauza</string>
+    <string name="resume">Pokračovať</string>
+    <string name="back_10">10 sekúnd späť</string>
+    <string name="forward_30">30 sekúnd dopredu</string>
+    <string name="from_start">Prehrať od začiatku</string>
+    <string name="next_episode">Ďalšia epizóda</string>
+    <string name="play_queue">Prehrať poradie</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Dnes</string>
+    <string name="date_yesterday">Včera</string>
+    <string name="earlier">Staršie</string>
+    <string name="minutes_under_one">&lt; 1 min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="time_left">zostáva %1$s</string>
+    <string name="in_7_days">za 7 dní</string>
+    <string name="in_last_7_days">za posledných 7 dní</string>
+    <string name="offline_time">%1$s offline</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Zatiaľ nič</string>
+    <string name="rss_feed">RSS kanál</string>
+    <string name="audio_file">Zvukový súbor</string>
+    <string name="discover_shows">Objavovať relácie</string>
+    <string name="no_subscriptions">Zatiaľ žiadne odbery</string>
+    <string name="for_later">Na neskôr</string>
+    <string name="listen_offline">Počúvať offline</string>
+    <string name="nothing_queued">Nič naplánované</string>
+    <string name="nothing_heard">Zatiaľ nič prehrané</string>
+    <string name="import_audio">Importovať audio</string>
+    <string name="no_marks">Zatiaľ žiadne značky</string>
+    <string name="no_marks_text">Vlajočka v prehrávači si zapamätá okamih.</string>
+    <string name="no_subscriptions_text">Nové epizódy tvojich relácií sa potom zobrazia v časti „Dnes“.</string>
+    <string name="no_saved">Zatiaľ nič uložené</string>
+    <string name="no_saved_text">Záložka uloží epizódu sem.</string>
+    <string name="discover_episodes">Objavovať epizódy</string>
+    <string name="no_downloads">Zatiaľ nič stiahnuté</string>
+    <string name="no_downloads_text">Stiahnuté epizódy hrajú aj offline.</string>
+    <string name="see_new_episodes">Zobraziť nové epizódy</string>
+    <string name="no_history_text">Tu uvidíš, čo a kedy hralo.</string>
+    <string name="no_recordings">Zatiaľ žiadne nahrávky</string>
+    <string name="no_recordings_text">Prehrávaj v Hörraume vlastné zvukové súbory.</string>
+    <string name="choose_audio">Vybrať audio</string>
+    <string name="play_from_here">Prehrať odtiaľto</string>
+    <string name="remove_mark_at">Odstrániť značku %1$s</string>
+    <string name="remove_mark">Odstrániť značku</string>
+
+    <!-- Search -->
+    <string name="search">Hľadať</string>
+    <string name="search_hint">Epizódy alebo relácie</string>
+    <string name="search_clear">Vymazať hľadanie</string>
+    <string name="search_text">Hľadať v texte</string>
+    <string name="filter_all">Všetko</string>
+    <string name="filter_transcript">Prepis</string>
+    <string name="filter_short">≤ 15 min</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">Žiadne vyhovujúce epizódy</string>
+    <string name="no_matches">Žiadne výsledky</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Odoberané</string>
+    <string name="subscribe">Odoberať</string>
+    <string name="all_shows">Všetky</string>
+    <string name="newest">Najnovšie</string>
+    <string name="open_show">Otvoriť reláciu</string>
+    <string name="load_missing_shows">Načítať chýbajúce relácie</string>
+    <string name="to_library">Do knižnice</string>
+    <string name="all_heard">Všetky epizódy vypočuté</string>
+    <string name="show_heard">Zobraziť vypočuté</string>
+    <string name="no_episodes">Žiadne dostupné epizódy</string>
+    <string name="no_episodes_loaded">Žiadne načítané epizódy</string>
+    <string name="rss_unreachable">RSS kanál je nedostupný</string>
+    <string name="rss_end_title">Odstrániť odber RSS?</string>
+    <string name="rss_end_text">„%1$s“ sa už nebude aktualizovať. Uložené a stiahnuté epizódy zostanú.</string>
+    <string name="rss_add">Pridať RSS kanál</string>
+    <string name="rss_add_text">Verejný alebo osobný odkaz RSS, napríklad z Podigee.</string>
+    <string name="rss_address">Adresa kanála</string>
+    <string name="rss_need_https">Zadaj odkaz na kanál s HTTPS.</string>
+    <string name="rss_failed">Kanál je nedostupný. Skontroluj adresu a pripojenie.</string>
+    <string name="rss_no_podcast">Nenašiel sa RSS podcast s prehrateľnými HTTPS epizódami.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Prehľad podcastov</string>
+    <string name="plus_connected">FAZ+ pripojené</string>
+    <string name="plus_sign_in">Prihlásiť sa do FAZ+</string>
+    <string name="plus_none_loaded">Žiadne načítané epizódy FAZ+</string>
+    <string name="plus_not_loaded">FAZ+ sa nenačítalo</string>
+    <string name="plus_none_title">Žiadne predplatné FAZ+</string>
+    <string name="plus_signed_out">Zatiaľ bez prihlásenia</string>
+    <string name="plus_unknown">FAZ+ sa nepodarilo overiť</string>
+    <string name="plus_none_text">Tento účet nemá prístup k FAZ+. Bezplatné epizódy zostávajú dostupné.</string>
+    <string name="plus_signed_out_text">Dokonči prihlásenie na FAZ.NET.</string>
+    <string name="plus_unknown_text">Tvoj prístup sa teraz nepodarilo potvrdiť. Skús to znova.</string>
+    <string name="plus_other_account">Iný účet</string>
+    <string name="plus_save_title">Uložiť do FAZ+?</string>
+    <string name="plus_checking">Overuje sa FAZ+…</string>
+    <string name="plus_open">Otvoriť FAZ+</string>
+    <string name="plus_play">Prehrať FAZ+</string>
+    <string name="plus_pause">Pozastaviť FAZ+</string>
+    <string name="plus_stop">Zastaviť FAZ+</string>
+    <string name="plus_close">Zavrieť FAZ+</string>
+    <string name="plus_minimise">Minimalizovať FAZ+</string>
+    <string name="plus_save">Uložiť epizódu FAZ+</string>
+    <string name="plus_playback">Prehrávanie FAZ+</string>
+    <string name="plus_unavailable">Nedostupné pre FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET je nedostupné</string>
+    <string name="faz_show_page">Zobraziť na FAZ.NET</string>
+    <string name="faz_no_speed">Táto stránka FAZ nepovoľuje zmenu rýchlosti.</string>
+    <string name="faz_no_background">Prehrávanie na pozadí teraz nie je dostupné.</string>
+    <string name="faz_no_webview">Chýba Android System WebView.</string>
+    <string name="faz_only_links">Uložiť sa dajú len odkazy na podcasty a články z FAZ.NET.</string>
+    <string name="faz_need_link">Použi odkaz na podcast alebo článok z FAZ.NET.</string>
+    <string name="public_section">Verejné</string>
+    <string name="only_public">Len verejné</string>
+    <string name="only_online">Len online</string>
+    <string name="public_offline">Prehrať verejnú verziu offline</string>
+
+    <!-- Episodes -->
+    <string name="preview">Ukážka</string>
+    <string name="heard">Vypočuté</string>
+    <string name="unheard">Nevypočuté</string>
+    <string name="episode_details">Podrobnosti epizódy</string>
+    <string name="episode_more">Viac o epizóde</string>
+    <string name="open_in_app">Otvoriť v Hörraume</string>
+    <string name="save_short">Uložiť</string>
+    <string name="save_episode">Uložiť epizódu</string>
+    <string name="unsave_episode">Odstrániť z uložených</string>
+    <string name="now_saved">Uložené</string>
+    <string name="now_unsaved">Odstránené z uložených</string>
+    <string name="is_playing">Práve hrá</string>
+    <string name="now_queued">V poradí</string>
+    <string name="now_unqueued">Odstránené z poradia</string>
+    <string name="queue_add">Pridať do poradia</string>
+    <string name="queue_remove">Odstrániť z poradia</string>
+    <string name="queue_empty">Žiadne ďalšie epizódy</string>
+    <string name="queue_next">Nasleduje</string>
+    <string name="queue_clear">Vyprázdniť</string>
+    <string name="move_up">Posunúť vyššie</string>
+    <string name="move_down">Posunúť nižšie</string>
+    <string name="move">Presunúť</string>
+    <string name="mark_heard">Označiť ako vypočuté</string>
+    <string name="mark_unheard">Označiť ako nevypočuté</string>
+    <string name="library_remove">Odstrániť z knižnice</string>
+    <string name="share">Zdieľať</string>
+    <string name="recording">Nahrávka</string>
+    <string name="recording_remove_title">Odstrániť nahrávku?</string>
+    <string name="recording_remove_text">Prepis sa vymaže. Pôvodný súbor zostane.</string>
+    <string name="show_notes">Poznámky</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Čaká na stiahnutie</string>
+    <string name="download_running">Sťahuje sa</string>
+    <string name="download_checking">Overuje sa</string>
+    <string name="download_failed">Sťahovanie zlyhalo</string>
+    <string name="download">Stiahnuť</string>
+    <string name="download_all">Stiahnuť všetko</string>
+    <string name="download_retry">Skúsiť stiahnuť znova</string>
+    <string name="download_cancel">Zrušiť sťahovanie</string>
+    <string name="download_cancel_state">Zrušiť sťahovanie · %1$s</string>
+    <string name="download_remove">Odstrániť stiahnuté</string>
+    <string name="download_saved">Dostupné offline, odstrániť stiahnuté</string>
+    <string name="download_remove_title">Odstrániť stiahnuté?</string>
+    <string name="download_remove_text">Zvuk a uložené titulky sa vymažú. Tvoja pozícia zostane.</string>
+    <string name="download_remove_playing">Prehrávanie sa pozastaví. Zvuk a uložené titulky sa vymažú. Tvoja pozícia zostane.</string>
+    <string name="download_public">Stiahnuť verejnú verziu</string>
+    <string name="download_public_title">Stiahnuť verejnú verziu?</string>
+    <string name="download_public_text">Epizóda z RSS sa môže líšiť od verzie FAZ+.</string>
+    <string name="offline_of">%1$d z %2$d offline</string>
+    <string name="offline_all">Všetko offline</string>
+    <string name="download_today_text">Hörraum stiahne epizódy z časti „Dnes“, v prípade potreby cez mobilné dáta. Môžu zabrať veľa miesta.</string>
+    <string name="download_show_text">Hörraum stiahne tu uvedené epizódy z RSS, v prípade potreby cez mobilné dáta. Môžu zabrať veľa miesta.</string>
+
+    <!-- Player -->
+    <string name="speed">Rýchlosť</string>
+    <string name="speed_is">Rýchlosť %1$s</string>
+    <string name="slower">Pomalšie</string>
+    <string name="faster">Rýchlejšie</string>
+    <string name="sleep_timer">Časovač spánku</string>
+    <string name="timer_end_short">Koniec</string>
+    <string name="timer_plus_5">+ 5 min</string>
+    <string name="timer_end">Koniec epizódy</string>
+    <string name="timer_off">Vypnúť</string>
+    <string name="mark_save">Uložiť značku</string>
+    <string name="mark_saved">Značka uložená</string>
+    <string name="position">Pozícia prehrávania</string>
+    <string name="player_minimise">Minimalizovať prehrávač</string>
+    <string name="player_unavailable">Prehrávač nie je dostupný. Reštartuj aplikáciu.</string>
+    <string name="player_starting">Prehrávač sa ešte spúšťa. Skús to o chvíľu znova.</string>
+    <string name="play_failed">Prehrávanie zlyhalo. Skontroluj pripojenie a skús to znova.</string>
+    <string name="file_missing">Súbor nie je dostupný. Importuj ho znova.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Prehrať na</string>
+    <string name="playing_on">Hrá na: %1$s</string>
+    <string name="on_speaker">Na: %1$s</string>
+    <string name="play_on_speaker">Prehrať na reproduktore</string>
+    <string name="this_phone">Tento telefón</string>
+    <string name="connecting">Pripája sa…</string>
+    <string name="connecting_state">Pripája sa</string>
+    <string name="cast_needs_play">Chromecast potrebuje služby Google Play.</string>
+    <string name="cast_searching">Hľadá sa vo Wi-Fi…</string>
+    <string name="cast_none">V tejto Wi-Fi sa nenašlo žiadne zariadenie</string>
+    <string name="bluetooth_headphones">Bluetooth a slúchadlá</string>
+    <string name="cast_note">Používa Google Cast. Google dostáva údaje o používaní.</string>
+    <string name="volume">Hlasitosť</string>
+    <string name="cast_failed">Nepodarilo sa pripojiť k zariadeniu %1$s.</string>
+    <string name="own_phone_only">Vlastné audio hrá len v telefóne.</string>
+    <string name="cast_unplayable">Toto zariadenie nedokáže prehrať epizódu.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Jazyk</string>
+    <string name="car_covers">Veľké obaly v aute</string>
+    <string name="appearance">Vzhľad</string>
+    <string name="theme_system">Systém</string>
+    <string name="theme_light">Svetlý</string>
+    <string name="theme_dark">Tmavý</string>
+    <string name="glass">Sklo</string>
+    <string name="glass_plain">Jednoduché</string>
+    <string name="player">Prehrávač</string>
+    <string name="player_classic">Klasický</string>
+    <string name="playback">Prehrávanie</string>
+    <string name="skip_silence">Preskakovať ticho</string>
+    <string name="auto_continue">Prehrať ďalšiu automaticky</string>
+    <string name="news_notify">Upozorniť na nové epizódy</string>
+    <string name="hide_heard">Skryť vypočuté v časti Dnes</string>
+    <string name="auto_heard">Označiť staršie ako vypočuté</string>
+    <string name="today_downloads">Tlačidlo sťahovania v časti Dnes</string>
+    <string name="swipes">Potiahnutia prstom</string>
+    <string name="swipe_right">Doprava</string>
+    <string name="swipe_left">Doľava</string>
+    <string name="swipe_heard">Vypočuté</string>
+    <string name="swipe_unheard">Nové</string>
+    <string name="swipe_save">Uložiť</string>
+    <string name="swipe_none">Žiadna akcia</string>
+    <string name="off">Vypnuté</string>
+    <string name="refreshing">Aktualizuje sa…</string>
+    <string name="refresh">Aktualizovať epizódy</string>
+    <string name="version_licences">Verzia a licencie</string>
+    <string name="licences">Licencie</string>
+    <string name="vibration">Vibrácie</string>
+    <string name="vibration_soft">Jemné</string>
+    <string name="vibration_medium">Stredné</string>
+    <string name="vibration_strong">Silné</string>
+    <string name="colours">Farby</string>
+    <string name="colours_cover">Obal</string>
+    <string name="colours_phone">Telefón</string>
+    <string name="colours_own">Vlastné</string>
+    <string name="violet">Fialová</string>
+    <string name="blue">Modrá</string>
+    <string name="teal">Tyrkysová</string>
+    <string name="green">Zelená</string>
+    <string name="yellow">Žltá</string>
+    <string name="coral">Koralová</string>
+    <string name="pink">Ružová</string>
+    <string name="hue">Odtieň</string>
+    <string name="glass_adapt">Prispôsobiť telefónu</string>
+    <string name="glass_tint">Krytie</string>
+    <string name="glass_bend">Lom svetla</string>
+    <string name="glass_blur">Rozostrenie</string>
+    <string name="glass_fringe">Farebný okraj</string>
+    <string name="glass_sway">Kývanie posuvníkov</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Prepis</string>
+    <string name="transcript_ai">Prepis pomocou AI</string>
+    <string name="transcript_missing">Prepis nie je dostupný</string>
+    <string name="check_connection">Skontroluj pripojenie a skús to znova.</string>
+    <string name="to_position">Na aktuálnu pozíciu</string>
+    <string name="voice">Hlas %1$s</string>
+    <string name="speech_on_device">Nemčina · Vosk v tomto zariadení</string>
+    <string name="speech_preparing">Pripravuje sa jazykový model…</string>
+    <string name="speech_loading">Sťahuje sa nemčina</string>
+    <string name="speech_starting">Spúšťa sa rozpoznávanie reči…</string>
+    <string name="speech_running">Vytvára sa prepis</string>
+    <string name="speech_load_failed">Jazykový model sa nepodarilo stiahnuť. Skontroluj internet a voľné miesto.</string>
+    <string name="speech_start_failed">Jazykový model sa v tomto zariadení nedá spustiť.</string>
+    <string name="speech_read_failed">Túto nahrávku sa nedá prečítať. Vyber miestny zvukový súbor.</string>
+    <string name="speech_none">Nerozpoznala sa nemecká reč.</string>
+    <string name="speech_save_failed">Prepis sa nepodarilo uložiť. Skontroluj voľné miesto.</string>
+    <string name="speech_unsupported">Rozpoznávanie reči toto zariadenie nepodporuje.</string>
+    <string name="speech_leave_open">Toto zobrazenie môžeš zavrieť. Nechaj aplikáciu otvorenú, kým sa to nedokončí.</string>
+    <string name="speech_busy">Práve sa prepisuje iná nahrávka.</string>
+    <string name="speech_model_note">Nemecký jazykový model sa raz stiahne od Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Nahrávka zostáva v tomto zariadení. Použi len zvuk, ktorý smieš prepisovať. Rozpoznávanie môže robiť chyby.</string>
+    <string name="speech_create">Vytvoriť prepis</string>
+    <string name="speech_load_create">Stiahnuť model a prepísať</string>
+    <string name="transcript_delete">Vymazať prepis</string>
+    <string name="transcript_delete_title">Vymazať prepis?</string>
+    <string name="transcript_delete_text">Zvukový súbor zostane.</string>
+    <string name="delete_failed">Nepodarilo sa vymazať</string>
+    <string name="transcript_saved">Prepis uložený</string>
+    <string name="save_failed">Nepodarilo sa uložiť</string>
+    <string name="transcript_export">Uložiť ako WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Knižnicu sa nepodarilo uložiť.</string>
+    <string name="refresh_partly">Niektoré relácie sa nepodarilo aktualizovať.</string>
+    <string name="download_not_removed">Stiahnuté sa nepodarilo úplne odstrániť. Skús to znova.</string>
+    <string name="cover_not_removed">Obal sa nepodarilo odstrániť z vyrovnávacej pamäte.</string>
+    <string name="choose_audio_file">Vyber zvukový súbor.</string>
+    <string name="file_unreadable">Súbor sa nedá prečítať. Vyber miestny zvukový súbor.</string>
+    <string name="transcript_not_removed">Prepis sa nepodarilo odstrániť.</string>
+    <string name="link_failed">Odkaz sa nepodarilo otvoriť.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d epizóda</item>
+        <item quantity="few">%d epizódy</item>
+        <item quantity="many">%d epizódy</item>
+        <item quantity="other">%d epizód</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d relácia</item>
+        <item quantity="few">%d relácie</item>
+        <item quantity="many">%d relácie</item>
+        <item quantity="other">%d relácií</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d okamih</item>
+        <item quantity="few">%d okamihy</item>
+        <item quantity="many">%d okamihu</item>
+        <item quantity="other">%d okamihov</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d nahrávka</item>
+        <item quantity="few">%d nahrávky</item>
+        <item quantity="many">%d nahrávky</item>
+        <item quantity="other">%d nahrávok</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">Sťahuje sa %d epizóda</item>
+        <item quantity="few">Sťahujú sa %d epizódy</item>
+        <item quantity="many">Sťahuje sa %d epizódy</item>
+        <item quantity="other">Sťahuje sa %d epizód</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Stiahnuť %d epizódu?</item>
+        <item quantity="few">Stiahnuť %d epizódy?</item>
+        <item quantity="many">Stiahnuť %d epizódy?</item>
+        <item quantity="other">Stiahnuť %d epizód?</item>
+    </plurals>
+</resources>

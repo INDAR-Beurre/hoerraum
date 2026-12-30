@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
@@ -153,6 +154,7 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
         setMediaNotificationProvider(DefaultMediaNotificationProvider(this).apply { setSmallIcon(R.drawable.ic_notification) })
         archive.prefs.registerOnSharedPreferenceChangeListener(changes)
         live = this
+        spoken = Words.locale.toLanguageTag()
     }
 
     /** The phone's player with a way to the speakers. */
@@ -184,10 +186,10 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
     private val changes = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         when {
             key == null -> Unit
-            key == "saved" -> { tell(Places.SAVED); dress() }
+            key == "saved" -> { tell(Places.SAVED, Places.LIBRARY); dress() }
             key == "speed" -> dress()
-            key == "upnext" -> tell(Places.QUEUE)
-            key == "history" -> tell(Places.HISTORY)
+            key == "upnext" -> tell(Places.QUEUE, Places.LIBRARY)
+            key == "history" -> tell(Places.HISTORY, Places.LIBRARY)
             key == "following" -> tell(Places.TODAY, Places.SHOWS)
             key.startsWith("done.") -> tell(Places.TODAY)
             // The list itself is written just after the time.
@@ -198,6 +200,17 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
     private fun tell(vararg places: String) = places.forEach {
         if (session.getSubscribedControllers(it).isNotEmpty()) session.notifyChildrenChanged(it, Int.MAX_VALUE, null)
     }
+
+    /** Another language: the car reads its pages and buttons again. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val now = Words.locale.toLanguageTag()
+        if (now == spoken) return
+        spoken = now
+        tell(Places.ROOT, Places.TODAY, Places.SHOWS, Places.LIBRARY)
+        dress()
+    }
+    private var spoken = ""
 
     private fun dress() = session.setMediaButtonPreferences(calls.buttons(player))
 

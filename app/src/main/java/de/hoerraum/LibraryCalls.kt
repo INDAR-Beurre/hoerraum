@@ -44,6 +44,8 @@ internal fun nextRate(now: Float) = quickRates.firstOrNull { it > now + .01f } ?
 internal class LibraryCalls(private val context: Context, private val archive: Archive, private val scope: CoroutineScope) : MediaLibrarySession.Callback {
     private val save = SessionCommand("de.hoerraum.SAVE", Bundle.EMPTY)
     private val rate = SessionCommand("de.hoerraum.RATE", Bundle.EMPTY)
+    /** For [CarVisit] alone. */
+    private val key = SessionCommand(KEY, Bundle.EMPTY)
 
     /** Speech is rewound and skipped, not changed track by track. */
     fun buttons(player: Player?): List<CommandButton> {
@@ -80,8 +82,9 @@ internal class LibraryCalls(private val context: Context, private val archive: A
     override fun onConnect(session: MediaSession, controller: ControllerInfo): MediaSession.ConnectionResult {
         // The older kind only gets here with a key to the session. What it may look at is asked again below.
         if (controller.controllerVersion != ControllerInfo.LEGACY_CONTROLLER_VERSION && !mayBrowse(controller)) return MediaSession.ConnectionResult.reject()
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
-            .setAvailableSessionCommands(MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(save).add(rate).build())
+        val commands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon().add(save).add(rate)
+        if (controller.uid == Process.myUid()) commands.add(key)
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller).setAvailableSessionCommands(commands.build())
             .setMediaButtonPreferences(buttons(session.player)).build()
     }
 
@@ -97,6 +100,8 @@ internal class LibraryCalls(private val context: Context, private val archive: A
                 session.player.setPlaybackSpeed(next)
                 archive.prefs.edit().putFloat("speed", next).apply()
             }
+            key.customAction -> if (controller.uid == Process.myUid())
+                return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply { putParcelable(KEY, session.platformToken) }))
             else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
         }
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -254,9 +259,10 @@ internal class LibraryCalls(private val context: Context, private val archive: A
         return result
     }
 
-    private companion object {
+    companion object {
+        const val KEY = "de.hoerraum.KEY"
         /** Android Auto and Google come from the store on older phones. */
-        val guests = setOf("com.google.android.projection.gearhead", "com.google.android.googlequicksearchbox",
+        private val guests = setOf("com.google.android.projection.gearhead", "com.google.android.googlequicksearchbox",
             "com.google.android.wearable.app", "com.google.android.apps.googleassistant", "com.google.android.autosimulator")
     }
 }

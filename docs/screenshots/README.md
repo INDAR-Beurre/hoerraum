@@ -1,4 +1,4 @@
-# Hörraum 2.6
+# Hörraum 3.0
 
 Android 13 emulator · 720 × 1600 · public app views
 
@@ -7,6 +7,18 @@ Android 13 emulator · 720 × 1600 · public app views
 | Today | Search | Player |
 | --- | --- | --- |
 | [<img src="en/01-today.png" alt="Home page in English" width="260">](en/01-today.png) | [<img src="en/02-search.png" alt="Search in English" width="260">](en/02-search.png) | [<img src="en/03-player.png" alt="Player with an English phone" width="260">](en/03-player.png) |
+
+## In the car
+
+| Today | Shows |
+| --- | --- |
+| [<img src="car/01-today.png" alt="Home page on a car display" width="400">](car/01-today.png) | [<img src="car/02-shows.png" alt="Shows on a car display" width="400">](car/02-shows.png) |
+
+| Player | Tall display, in German |
+| --- | --- |
+| [<img src="car/03-player.png" alt="Player on a car display" width="400">](car/03-player.png) | [<img src="car/04-hochkant.png" alt="Home page on a tall display" width="200">](car/04-hochkant.png) |
+
+The car pictures come from the Android Automotive emulator.
 
 ## In German
 

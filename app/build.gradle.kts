@@ -9,8 +9,8 @@ android {
         applicationId = "de.hoerraum"
         minSdk = 26
         targetSdk = 37
-        versionCode = 23
-        versionName = "2.6"
+        versionCode = 24
+        versionName = "3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -38,7 +38,8 @@ android {
         // Android's own settings offer these for Hörraum, whatever language the phone speaks.
         generateLocaleConfig = true
         // Languages only the libraries know would hide a second language the listener understands.
-        localeFilters += listOf("en", "de", "fr", "es", "it", "pt", "nl", "pl", "cs", "tr")
+        localeFilters += listOf("en", "de", "fr", "es", "it", "pt", "nl", "pl", "cs", "tr",
+            "sv", "da", "nb", "fi", "hu", "ro", "bg", "el", "hr", "sk", "uk", "ru", "sr", "hi", "vi", "ja", "ko", "zh-rCN", "zh-rTW", "in")
     }
     sourceSets["main"].assets.srcDir(rootProject.file("licenses"))
 }
@@ -58,6 +59,11 @@ dependencies {
     implementation("androidx.media3:media3-exoplayer:1.11.2")
     implementation("androidx.media3:media3-datasource-okhttp:1.11.2")
     implementation("androidx.media3:media3-cast:1.11.2")
+    implementation("androidx.car.app:app:1.8.0")
+    "sideloadImplementation"("androidx.car.app:app-projected:1.8.0")
+    releaseImplementation("androidx.car.app:app-projected:1.8.0")
+    // The window a car with Android inside opens. Only for looking at the pages in a simulated one.
+    debugImplementation("androidx.car.app:app-automotive:1.8.0")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt.coil3:coil-compose:3.3.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.3.0")
@@ -66,4 +72,5 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test:runner:1.7.0")
+    androidTestImplementation("androidx.car.app:app-testing:1.8.0")
 }

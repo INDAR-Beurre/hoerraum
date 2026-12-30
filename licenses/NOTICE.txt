@@ -33,7 +33,7 @@ Development Kit License, https://developer.android.com/studio/terms, and the
 Google Cast SDK terms, https://developers.google.com/cast/docs/terms
 
 The Apache 2.0 license in Material-Glass.txt also applies to the following.
-AndroidX, Compose, Material 3 and Media3, The Android Open Source Project
+AndroidX, Compose, Material 3, Media3 and the Car App Library, The Android Open Source Project
 Kotlin and coroutines, JetBrains
 Vosk Android, Alpha Cephei Inc, https://github.com/alphacep/vosk-api
 Java Native Access, https://github.com/java-native-access/jna

@@ -1,0 +1,377 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">ro</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Azi</string>
+    <string name="tab_search">Căutare</string>
+    <string name="tab_library">Bibliotecă</string>
+    <string name="shows">Emisiuni</string>
+    <string name="more_shows">Alte emisiuni</string>
+    <string name="episodes">Episoade</string>
+    <string name="episode">Episod</string>
+    <string name="new_episodes">Episoade noi</string>
+    <string name="newest_episode">Cel mai nou episod</string>
+    <string name="continue_listening">Continuă ascultarea</string>
+    <string name="queue">Listă</string>
+    <string name="saved">Salvate</string>
+    <string name="downloads">Descărcări</string>
+    <string name="history">Istoric</string>
+    <string name="marks">Repere</string>
+    <string name="subscriptions">Abonamente</string>
+    <string name="own_recordings">Audio propriu</string>
+    <string name="settings">Setări</string>
+
+    <!-- Buttons -->
+    <string name="back">Înapoi</string>
+    <string name="close">Închide</string>
+    <string name="cancel">Anulează</string>
+    <string name="cancel_count">Anulează (%1$d)</string>
+    <string name="remove">Elimină</string>
+    <string name="delete">Șterge</string>
+    <string name="save">Salvează</string>
+    <string name="done">Gata</string>
+    <string name="reset">Resetează</string>
+    <string name="undo">Anulează</string>
+    <string name="retry">Încearcă din nou</string>
+    <string name="reload">Reîncarcă</string>
+    <string name="play">Redă</string>
+    <string name="pause">Pune pe pauză</string>
+    <string name="pause_short">Pauză</string>
+    <string name="resume">Continuă</string>
+    <string name="back_10">10 secunde înapoi</string>
+    <string name="forward_30">30 de secunde înainte</string>
+    <string name="from_start">Redă de la început</string>
+    <string name="next_episode">Episodul următor</string>
+    <string name="play_queue">Redă lista</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Azi</string>
+    <string name="date_yesterday">Ieri</string>
+    <string name="earlier">Mai vechi</string>
+    <string name="minutes_under_one">&lt; 1 min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d h %2$d min</string>
+    <string name="time_left">%1$s rămase</string>
+    <string name="in_7_days">în 7 zile</string>
+    <string name="in_last_7_days">în ultimele 7 zile</string>
+    <string name="offline_time">%1$s offline</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Încă niciunul</string>
+    <string name="rss_feed">Flux RSS</string>
+    <string name="audio_file">Fișier audio</string>
+    <string name="discover_shows">Descoperă emisiuni</string>
+    <string name="no_subscriptions">Încă niciun abonament</string>
+    <string name="for_later">Pentru mai târziu</string>
+    <string name="listen_offline">Ascultă offline</string>
+    <string name="nothing_queued">Nimic planificat</string>
+    <string name="nothing_heard">Încă nimic redat</string>
+    <string name="import_audio">Importă audio</string>
+    <string name="no_marks">Încă niciun reper</string>
+    <string name="no_marks_text">Steagul din player reține un moment.</string>
+    <string name="no_subscriptions_text">Episoadele noi ale emisiunilor tale vor apărea apoi în „Azi”.</string>
+    <string name="no_saved">Încă nimic salvat</string>
+    <string name="no_saved_text">Semnul de carte pune un episod aici.</string>
+    <string name="discover_episodes">Descoperă episoade</string>
+    <string name="no_downloads">Încă nicio descărcare</string>
+    <string name="no_downloads_text">Episoadele descărcate merg și offline.</string>
+    <string name="see_new_episodes">Vezi episoadele noi</string>
+    <string name="no_history_text">Aici vezi ce ai ascultat și când.</string>
+    <string name="no_recordings">Încă nicio înregistrare</string>
+    <string name="no_recordings_text">Redă propriile fișiere audio în Hörraum.</string>
+    <string name="choose_audio">Alege audio</string>
+    <string name="play_from_here">Redă de aici</string>
+    <string name="remove_mark_at">Elimină reperul %1$s</string>
+    <string name="remove_mark">Elimină reperul</string>
+
+    <!-- Search -->
+    <string name="search">Căutare</string>
+    <string name="search_hint">Episoade sau emisiuni</string>
+    <string name="search_clear">Șterge căutarea</string>
+    <string name="search_text">Caută în text</string>
+    <string name="filter_all">Toate</string>
+    <string name="filter_transcript">Text</string>
+    <string name="filter_short">≤ 15 min</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">Niciun episod potrivit</string>
+    <string name="no_matches">Niciun rezultat</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Abonat</string>
+    <string name="subscribe">Abonează-te</string>
+    <string name="all_shows">Toate</string>
+    <string name="newest">Cele mai noi</string>
+    <string name="open_show">Deschide emisiunea</string>
+    <string name="load_missing_shows">Încarcă emisiunile lipsă</string>
+    <string name="to_library">La bibliotecă</string>
+    <string name="all_heard">Toate episoadele redate</string>
+    <string name="show_heard">Arată cele redate</string>
+    <string name="no_episodes">Niciun episod disponibil</string>
+    <string name="no_episodes_loaded">Niciun episod încărcat</string>
+    <string name="rss_unreachable">Fluxul RSS nu răspunde</string>
+    <string name="rss_end_title">Elimini abonamentul RSS?</string>
+    <string name="rss_end_text">„%1$s” nu va mai fi actualizat. Episoadele salvate și descărcate rămân.</string>
+    <string name="rss_add">Adaugă flux RSS</string>
+    <string name="rss_add_text">Link RSS public sau personal, de exemplu de la Podigee.</string>
+    <string name="rss_address">Adresa fluxului</string>
+    <string name="rss_need_https">Introdu un link HTTPS către flux.</string>
+    <string name="rss_failed">Fluxul nu răspunde. Verifică adresa și conexiunea.</string>
+    <string name="rss_no_podcast">Nu s-a găsit niciun podcast RSS cu episoade HTTPS redabile.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Podcasturi</string>
+    <string name="plus_connected">FAZ+ conectat</string>
+    <string name="plus_sign_in">Conectează-te la FAZ+</string>
+    <string name="plus_none_loaded">Niciun episod FAZ+ încărcat</string>
+    <string name="plus_not_loaded">FAZ+ nu s-a încărcat</string>
+    <string name="plus_none_title">Niciun abonament FAZ+</string>
+    <string name="plus_signed_out">Încă neconectat</string>
+    <string name="plus_unknown">FAZ+ nu a putut fi verificat</string>
+    <string name="plus_none_text">Acest cont nu are acces la FAZ+. Episoadele gratuite rămân disponibile.</string>
+    <string name="plus_signed_out_text">Finalizează conectarea pe FAZ.NET.</string>
+    <string name="plus_unknown_text">Accesul tău nu a putut fi confirmat acum. Încearcă din nou.</string>
+    <string name="plus_other_account">Alt cont</string>
+    <string name="plus_save_title">Salvezi în FAZ+?</string>
+    <string name="plus_checking">Se verifică FAZ+…</string>
+    <string name="plus_open">Deschide FAZ+</string>
+    <string name="plus_play">Redă FAZ+</string>
+    <string name="plus_pause">Pune FAZ+ pe pauză</string>
+    <string name="plus_stop">Oprește FAZ+</string>
+    <string name="plus_close">Închide FAZ+</string>
+    <string name="plus_minimise">Minimizează FAZ+</string>
+    <string name="plus_save">Salvează episodul FAZ+</string>
+    <string name="plus_playback">Redare FAZ+</string>
+    <string name="plus_unavailable">Indisponibil pentru FAZ+</string>
+    <string name="faz_unavailable">FAZ.NET nu este disponibil</string>
+    <string name="faz_show_page">Arată pe FAZ.NET</string>
+    <string name="faz_no_speed">Această pagină FAZ nu permite schimbarea vitezei.</string>
+    <string name="faz_no_background">Redarea în fundal nu este disponibilă acum.</string>
+    <string name="faz_no_webview">Lipsește Android System WebView.</string>
+    <string name="faz_only_links">Pot fi salvate doar linkuri către podcasturi și articole de pe FAZ.NET.</string>
+    <string name="faz_need_link">Folosește un link către un podcast sau articol de pe FAZ.NET.</string>
+    <string name="public_section">Public</string>
+    <string name="only_public">Doar public</string>
+    <string name="only_online">Doar online</string>
+    <string name="public_offline">Redă versiunea publică offline</string>
+
+    <!-- Episodes -->
+    <string name="preview">Previzualizare</string>
+    <string name="heard">Redat</string>
+    <string name="unheard">Neredat</string>
+    <string name="episode_details">Detalii episod</string>
+    <string name="episode_more">Mai multe despre episod</string>
+    <string name="open_in_app">Deschide în Hörraum</string>
+    <string name="save_short">Salvează</string>
+    <string name="save_episode">Salvează episodul</string>
+    <string name="unsave_episode">Elimină din salvate</string>
+    <string name="now_saved">Salvat</string>
+    <string name="now_unsaved">Eliminat din salvate</string>
+    <string name="is_playing">Se redă acum</string>
+    <string name="now_queued">În listă</string>
+    <string name="now_unqueued">Eliminat din listă</string>
+    <string name="queue_add">Adaugă în listă</string>
+    <string name="queue_remove">Elimină din listă</string>
+    <string name="queue_empty">Nu mai sunt episoade</string>
+    <string name="queue_next">Urmează</string>
+    <string name="queue_clear">Golește</string>
+    <string name="move_up">Mută în sus</string>
+    <string name="move_down">Mută în jos</string>
+    <string name="move">Mută</string>
+    <string name="mark_heard">Marchează ca redat</string>
+    <string name="mark_unheard">Marchează ca neredat</string>
+    <string name="library_remove">Elimină din bibliotecă</string>
+    <string name="share">Distribuie</string>
+    <string name="recording">Înregistrare</string>
+    <string name="recording_remove_title">Elimini înregistrarea?</string>
+    <string name="recording_remove_text">Transcrierea va fi ștearsă. Fișierul original rămâne.</string>
+    <string name="show_notes">Note episod</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Așteaptă descărcarea</string>
+    <string name="download_running">Se descarcă</string>
+    <string name="download_checking">Se verifică</string>
+    <string name="download_failed">Descărcarea a eșuat</string>
+    <string name="download">Descarcă</string>
+    <string name="download_all">Descarcă tot</string>
+    <string name="download_retry">Descarcă din nou</string>
+    <string name="download_cancel">Anulează descărcarea</string>
+    <string name="download_cancel_state">Anulează descărcarea · %1$s</string>
+    <string name="download_remove">Elimină descărcarea</string>
+    <string name="download_saved">Disponibil offline, elimină descărcarea</string>
+    <string name="download_remove_title">Elimini descărcarea?</string>
+    <string name="download_remove_text">Fișierul audio și subtitrările salvate vor fi șterse. Poziția ta se păstrează.</string>
+    <string name="download_remove_playing">Redarea se oprește. Fișierul audio și subtitrările salvate vor fi șterse. Poziția ta se păstrează.</string>
+    <string name="download_public">Descarcă versiunea publică</string>
+    <string name="download_public_title">Descarci versiunea publică?</string>
+    <string name="download_public_text">Episodul RSS poate fi diferit de versiunea FAZ+.</string>
+    <string name="offline_of">%1$d din %2$d offline</string>
+    <string name="offline_all">Toate offline</string>
+    <string name="download_today_text">Hörraum descarcă episoadele afișate în „Azi”, la nevoie prin date mobile. Pot ocupa mult spațiu.</string>
+    <string name="download_show_text">Hörraum descarcă episoadele RSS din listă, la nevoie prin date mobile. Pot ocupa mult spațiu.</string>
+
+    <!-- Player -->
+    <string name="speed">Viteză</string>
+    <string name="speed_is">Viteză %1$s</string>
+    <string name="slower">Mai încet</string>
+    <string name="faster">Mai repede</string>
+    <string name="sleep_timer">Temporizator somn</string>
+    <string name="timer_end_short">Final</string>
+    <string name="timer_plus_5">+ 5 min</string>
+    <string name="timer_end">Finalul episodului</string>
+    <string name="timer_off">Dezactivează</string>
+    <string name="mark_save">Salvează reperul</string>
+    <string name="mark_saved">Reper salvat</string>
+    <string name="position">Poziția redării</string>
+    <string name="player_minimise">Minimizează playerul</string>
+    <string name="player_unavailable">Playerul nu este disponibil. Repornește aplicația.</string>
+    <string name="player_starting">Playerul încă pornește. Încearcă din nou imediat.</string>
+    <string name="play_failed">Redarea a eșuat. Verifică conexiunea și încearcă din nou.</string>
+    <string name="file_missing">Fișierul nu este disponibil. Importă-l din nou.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Redă pe</string>
+    <string name="playing_on">Se redă pe %1$s</string>
+    <string name="on_speaker">Pe %1$s</string>
+    <string name="play_on_speaker">Redă pe o boxă</string>
+    <string name="this_phone">Acest telefon</string>
+    <string name="connecting">Se conectează…</string>
+    <string name="connecting_state">Se conectează</string>
+    <string name="cast_needs_play">Chromecast are nevoie de serviciile Google Play.</string>
+    <string name="cast_searching">Se caută în rețeaua Wi-Fi…</string>
+    <string name="cast_none">Niciun dispozitiv găsit în această rețea Wi-Fi</string>
+    <string name="bluetooth_headphones">Bluetooth și căști</string>
+    <string name="cast_note">Folosește Google Cast. Google primește date de utilizare.</string>
+    <string name="volume">Volum</string>
+    <string name="cast_failed">Nu s-a putut face conexiunea la %1$s.</string>
+    <string name="own_phone_only">Audio propriu se redă doar pe telefon.</string>
+    <string name="cast_unplayable">Acest dispozitiv nu poate reda episodul.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Limbă</string>
+    <string name="car_covers">Coperți mari în mașină</string>
+    <string name="appearance">Aspect</string>
+    <string name="theme_system">Sistem</string>
+    <string name="theme_light">Luminos</string>
+    <string name="theme_dark">Întunecat</string>
+    <string name="glass">Sticlă</string>
+    <string name="glass_plain">Simplu</string>
+    <string name="player">Player</string>
+    <string name="player_classic">Clasic</string>
+    <string name="playback">Redare</string>
+    <string name="skip_silence">Sari peste pauze</string>
+    <string name="auto_continue">Redă automat următorul</string>
+    <string name="news_notify">Anunță episoadele noi</string>
+    <string name="hide_heard">Ascunde cele redate în Azi</string>
+    <string name="auto_heard">Marchează cele vechi ca redate</string>
+    <string name="today_downloads">Buton de descărcare în Azi</string>
+    <string name="swipes">Gesturi de glisare</string>
+    <string name="swipe_right">Spre dreapta</string>
+    <string name="swipe_left">Spre stânga</string>
+    <string name="swipe_heard">Redat</string>
+    <string name="swipe_unheard">Neredat</string>
+    <string name="swipe_save">Salvează</string>
+    <string name="swipe_none">Nicio acțiune</string>
+    <string name="off">Oprit</string>
+    <string name="refreshing">Se actualizează…</string>
+    <string name="refresh">Actualizează episoadele</string>
+    <string name="version_licences">Versiune și licențe</string>
+    <string name="licences">Licențe</string>
+    <string name="vibration">Vibrații</string>
+    <string name="vibration_soft">Slab</string>
+    <string name="vibration_medium">Mediu</string>
+    <string name="vibration_strong">Puternic</string>
+    <string name="colours">Culori</string>
+    <string name="colours_cover">Copertă</string>
+    <string name="colours_phone">Telefon</string>
+    <string name="colours_own">Propriu</string>
+    <string name="violet">Violet</string>
+    <string name="blue">Albastru</string>
+    <string name="teal">Turcoaz</string>
+    <string name="green">Verde</string>
+    <string name="yellow">Galben</string>
+    <string name="coral">Coral</string>
+    <string name="pink">Roz</string>
+    <string name="hue">Nuanță</string>
+    <string name="glass_adapt">Adaptează la telefon</string>
+    <string name="glass_tint">Opacitate</string>
+    <string name="glass_bend">Refracție</string>
+    <string name="glass_blur">Estompare</string>
+    <string name="glass_fringe">Margine colorată</string>
+    <string name="glass_sway">Balansul cursoarelor</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Transcriere</string>
+    <string name="transcript_ai">Transcriere AI</string>
+    <string name="transcript_missing">Transcriere indisponibilă</string>
+    <string name="check_connection">Verifică conexiunea și încearcă din nou.</string>
+    <string name="to_position">La poziția curentă</string>
+    <string name="voice">Vocea %1$s</string>
+    <string name="speech_on_device">Germană · Vosk pe acest dispozitiv</string>
+    <string name="speech_preparing">Se pregătește modelul lingvistic…</string>
+    <string name="speech_loading">Se descarcă germana</string>
+    <string name="speech_starting">Pornește recunoașterea vocală…</string>
+    <string name="speech_running">Se creează transcrierea</string>
+    <string name="speech_load_failed">Modelul lingvistic nu a putut fi descărcat. Verifică internetul și spațiul liber.</string>
+    <string name="speech_start_failed">Modelul lingvistic nu poate fi pornit pe acest dispozitiv.</string>
+    <string name="speech_read_failed">Această înregistrare nu poate fi citită. Alege un fișier audio local.</string>
+    <string name="speech_none">Nu s-a recunoscut vorbire în germană.</string>
+    <string name="speech_save_failed">Transcrierea nu a putut fi salvată. Verifică spațiul liber.</string>
+    <string name="speech_unsupported">Recunoașterea vocală nu este acceptată pe acest dispozitiv.</string>
+    <string name="speech_leave_open">Poți închide această vizualizare. Ține aplicația deschisă până la final.</string>
+    <string name="speech_busy">Se transcrie deja altă înregistrare.</string>
+    <string name="speech_model_note">Modelul pentru germană se descarcă o singură dată de la Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Înregistrarea rămâne pe acest dispozitiv. Folosește doar audio pe care ai voie să îl transcrii. Recunoașterea poate greși.</string>
+    <string name="speech_create">Creează transcriere</string>
+    <string name="speech_load_create">Descarcă modelul și transcrie</string>
+    <string name="transcript_delete">Șterge transcrierea</string>
+    <string name="transcript_delete_title">Ștergi transcrierea?</string>
+    <string name="transcript_delete_text">Fișierul audio rămâne.</string>
+    <string name="delete_failed">Nu s-a putut șterge</string>
+    <string name="transcript_saved">Transcriere salvată</string>
+    <string name="save_failed">Nu s-a putut salva</string>
+    <string name="transcript_export">Salvează ca WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Biblioteca nu a putut fi salvată.</string>
+    <string name="refresh_partly">Unele emisiuni nu au putut fi actualizate.</string>
+    <string name="download_not_removed">Descărcarea nu a putut fi eliminată complet. Încearcă din nou.</string>
+    <string name="cover_not_removed">Coperta nu a putut fi eliminată din cache.</string>
+    <string name="choose_audio_file">Alege un fișier audio.</string>
+    <string name="file_unreadable">Fișierul nu poate fi citit. Alege un fișier audio local.</string>
+    <string name="transcript_not_removed">Transcrierea nu a putut fi eliminată.</string>
+    <string name="link_failed">Linkul nu a putut fi deschis.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d episod</item>
+        <item quantity="few">%d episoade</item>
+        <item quantity="other">%d de episoade</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d emisiune</item>
+        <item quantity="few">%d emisiuni</item>
+        <item quantity="other">%d de emisiuni</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d moment</item>
+        <item quantity="few">%d momente</item>
+        <item quantity="other">%d de momente</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d înregistrare</item>
+        <item quantity="few">%d înregistrări</item>
+        <item quantity="other">%d de înregistrări</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">Se descarcă %d episod</item>
+        <item quantity="few">Se descarcă %d episoade</item>
+        <item quantity="other">Se descarcă %d de episoade</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Descarci %d episod?</item>
+        <item quantity="few">Descarci %d episoade?</item>
+        <item quantity="other">Descarci %d de episoade?</item>
+    </plurals>
+</resources>

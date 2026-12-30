@@ -66,10 +66,10 @@ class CarTest {
         assertTrue(what, ok)
     }
 
-    @Test fun theFourTabsAndWhatIsInThem() {
+    @Test fun theThreeTabsAndWhatIsInThem() {
         val root = ask { browser.getLibraryRoot(null) }.value!!
         val tabs = children(root.mediaId)
-        assertEquals(listOf(R.string.tab_today, R.string.shows, R.string.tab_library, R.string.downloads).map { tr(it) }, tabs.map { it.mediaMetadata.title.toString() })
+        assertEquals(listOf(R.string.tab_today, R.string.shows, R.string.tab_library).map { tr(it) }, tabs.map { it.mediaMetadata.title.toString() })
         tabs.forEach { tab ->
             assertEquals(true, tab.mediaMetadata.isBrowsable)
             val (kind, name) = tab.mediaMetadata.artworkUri!!.also { assertEquals(context.packageName, it.authority) }.pathSegments
@@ -77,14 +77,17 @@ class CarTest {
         }
         val today = children("today")
         fun headings() = children("today").map { it.mediaMetadata.extras!!.getString(MediaConstants.EXTRAS_KEY_CONTENT_STYLE_GROUP_TITLE) }.distinct()
-        assertEquals(listOf(tr(R.string.newest_episode), tr(R.string.new_episodes)), headings())
+        assertEquals(tr(R.string.date_today), headings().first())
         archive.prefs.edit().putString("history", "car-3").commit()
         assertEquals("car-3", children("today").first().mediaId)
-        assertEquals(listOf(tr(R.string.continue_listening), tr(R.string.new_episodes)), headings())
+        assertEquals(listOf(tr(R.string.continue_listening), tr(R.string.date_today)), headings().take(2))
         assertTrue(today.all { it.mediaMetadata.isPlayable == true })
         val begun = children("show:Frühdenker").first { it.mediaId == "car-3" }.mediaMetadata.extras!!
         assertEquals(.15, begun.getDouble(MediaConstants.EXTRAS_KEY_COMPLETION_PERCENTAGE), .001)
         assertEquals(listOf("car-5"), children("saved").map { it.mediaId })
+        val shelves = children("library").associateBy { it.mediaId }
+        assertEquals(trCount(R.plurals.episodes_count, 1), shelves["saved"]!!.mediaMetadata.subtitle.toString())
+        assertFalse("leer", "queue" in shelves)
         assertTrue(children("shows").first().mediaId == "show:Frühdenker")
         assertNotEquals(0, ask { browser.getChildren("gibt es nicht", 0, 10, null) }.resultCode)
         assertEquals(2, ask { browser.getChildren("today", 1, 2, null) }.value!!.size)
@@ -96,6 +99,7 @@ class CarTest {
         onMain {
             assertEquals(90_000, browser.currentPosition)
             assertEquals(listOf("car-3", "car-2", "car-1"), (0 until 3).map { browser.getMediaItemAt(it).mediaId })
+            assertEquals("Frühdenker", browser.mediaMetadata.artist); assertEquals("", browser.mediaMetadata.albumTitle.toString())
             // The address stays inside, a private feed's can carry a token.
             assertNull(browser.currentMediaItem!!.requestMetadata.mediaUri)
         }
@@ -178,7 +182,15 @@ class CarTest {
         onMain { old.subscribe(root, object : PlatformBrowser.SubscriptionCallback() {
             override fun onChildrenLoaded(parent: String, items: MutableList<PlatformBrowser.MediaItem>) { loaded.complete(items) }
         }) }
-        assertEquals(listOf(R.string.tab_today, R.string.shows, R.string.tab_library, R.string.downloads).map { tr(it) }, loaded.get(20, TimeUnit.SECONDS).map { it.description.title.toString() })
+        assertEquals(listOf(R.string.tab_today, R.string.shows, R.string.tab_library).map { tr(it) }, loaded.get(20, TimeUnit.SECONDS).map { it.description.title.toString() })
+        val rows = CompletableFuture<List<PlatformBrowser.MediaItem>>()
+        onMain { old.subscribe("show:Wissen", object : PlatformBrowser.SubscriptionCallback() {
+            override fun onChildrenLoaded(parent: String, items: MutableList<PlatformBrowser.MediaItem>) { rows.complete(items) }
+        }) }
+        rows.get(20, TimeUnit.SECONDS).first { it.mediaId == "car-5" }.description.let {
+            assertEquals("Testfolge 5", it.title.toString())
+            assertEquals(fields(tr(R.string.date_today), lengthLabel(600_000)), it.subtitle.toString())
+        }
         onMain { old.disconnect() }
     }
 

@@ -25,8 +25,10 @@ import org.junit.runner.RunWith
 /** Devices that only exist here. Nothing is sent and nothing sounds. */
 private class PretendSpeakers(context: Context) : MediaRouteProvider(context) {
     class Device(val id: String, val name: String, val model: String, val type: Int, var state: Int = 0, var volume: Int = 8)
-    private val devices = listOf(Device("a", "Küche", "Google Nest Mini", 2), Device("b", "Wohnzimmer", "Google Nest Hub", 1),
-        Device("c", "Ganze Wohnung", "Gruppe", MediaRouter.RouteInfo.DEVICE_TYPE_GROUP), Device("d", "Büro", "Nest Audio", 2))
+    /** Other room names for pictures: -e rooms "Kitchen,Living room,Whole flat,Study,Group" */
+    private val rooms = InstrumentationRegistry.getArguments().getString("rooms")?.split(",") ?: listOf("Küche", "Wohnzimmer", "Ganze Wohnung", "Büro", "Gruppe")
+    private val devices = listOf(Device("a", rooms[0], "Google Nest Mini", 2), Device("b", rooms[1], "Google Nest Hub", 1),
+        Device("c", rooms[2], rooms[4], MediaRouter.RouteInfo.DEVICE_TYPE_GROUP), Device("d", rooms[3], "Nest Audio", 2))
     private val main = Handler(Looper.getMainLooper())
 
     init { publish() }

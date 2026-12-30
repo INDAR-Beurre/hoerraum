@@ -4,18 +4,19 @@
 
 Free Android app for F.A.Z. podcasts, FAZ+ and your own RSS feeds. No account of its own, no server of its own.
 
-<a href="https://xbeurre.github.io/hoerraum/#film-ton"><img src="docs/hoerraum-showcase.webp" alt="Hörraum in 30 seconds: the home page, the glass player, the seek bar, a colour for every show, Voice Boost and the library" width="100%"></a>
-<p align="center"><a href="https://xbeurre.github.io/hoerraum/#film-ton">▶ Watch with sound</a></p>
+<a href="https://xbeurre.github.io/hoerraum/en/#film-ton"><img src="docs/hoerraum-showcase.webp" alt="Hörraum in 30 seconds: the home page, the glass player, the seek bar, a colour for every show, Voice Boost and the library" width="100%"></a>
+<p align="center"><a href="https://xbeurre.github.io/hoerraum/en/#film-ton">▶ Watch with sound</a></p>
 
-**[Download the APK](https://github.com/xBeurre/hoerraum/releases/latest)** · Android 8 or later · [Website](https://xbeurre.github.io/hoerraum/) (in German)
+**[Download the APK](https://github.com/xBeurre/hoerraum/releases/latest)** · Android 8 or later · [Website](https://xbeurre.github.io/hoerraum/en/)
 
 - New episodes at a glance, downloaded one by one or all together
 - Show notes and transcripts to read along, where the show offers them
 - Voice Boost, speed, sleep timer, time marks and a queue
-- Nest, TVs and other speakers through Google Cast, and Android Auto on the road
+- Nest, TVs and other speakers through Google Cast
+- Android Auto with large covers, made for wide, small and tall displays
 - FAZ+ with your existing subscription, directly through FAZ.NET
 - Subscriptions, downloads and history stay on your device
-- In English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Czech and Turkish
+- In 30 languages, on the phone and in the car
 
 Hörraum is an independent project with no affiliation with F.A.Z. The podcasts themselves are in German. Bugs and wishes are welcome as an [issue](https://github.com/xBeurre/hoerraum/issues).
 
@@ -23,13 +24,13 @@ Hörraum is an independent project with no affiliation with F.A.Z. The podcasts 
 | --- | --- | --- |
 | [<img src="docs/screenshots/en/01-today.png" alt="Home page with the latest episode" width="232">](docs/screenshots/en/01-today.png) | [<img src="docs/screenshots/en/02-search.png" alt="Search and cover grid" width="232">](docs/screenshots/en/02-search.png) | [<img src="docs/screenshots/en/03-player.png" alt="Player with speed, sleep timer and transcript controls" width="232">](docs/screenshots/en/03-player.png) |
 
-[Hörraum 2.6 release](https://github.com/xBeurre/hoerraum/releases/tag/v2.6) · [Screenshot gallery](docs/screenshots/README.md) · [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
+[Hörraum 3.0 release](https://github.com/xBeurre/hoerraum/releases/tag/v3.0) · [Screenshot gallery](docs/screenshots/README.md) · [Listening and FAZ+ sign-in](plan.md) · [Blind design review](docs/design-review.md)
 
 ## Languages
 
-Hörraum speaks the language of the phone. It is translated into English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Czech and Turkish, and shows English for any other language. Dates, decimals and plurals follow the same choice.
+Hörraum speaks the language of the phone. It is translated into English, German, French, Spanish, Italian, Portuguese, Dutch, Polish, Czech, Turkish, Swedish, Danish, Norwegian, Finnish, Hungarian, Romanian, Bulgarian, Greek, Croatian, Slovak, Ukrainian, Russian, Serbian, Hindi, Vietnamese, Japanese, Korean, Simplified and Traditional Chinese, and Indonesian. Any other language gets English. Dates, decimals and plurals follow the same choice.
 
-On Android 13 and later you can pick another language for Hörraum alone: **Settings → Apps → Hörraum → Language**. Titles, show notes and transcripts stay in the language of the podcast.
+On Android 13 and later you can pick another language for Hörraum alone: **Settings → Language** in the app. Titles, show notes and transcripts stay in the language of the podcast.
 
 The texts are in `app/src/main/res/values*/strings.xml`. For a new language, copy `values/strings.xml`, translate it, and add the language to `localeFilters` in `app/build.gradle.kts` and to `WordsTest`, which checks that nothing is missing. Corrections by native speakers are welcome.
 
@@ -63,7 +64,13 @@ Casting uses the Google Cast SDK, which [reports usage data to Google](https://d
 
 ## In the car
 
-Hörraum appears in Android Auto and in cars with Android built in, with **Today**, **Shows**, **Library** and **Downloads**, search and voice requests such as “Play Frühdenker”. The car screen, the notification and the lock screen skip 10 seconds back and 30 forward, change the speed and bookmark the episode. FAZ+ episodes that only play on FAZ.NET are not listed there.
+[<img src="docs/screenshots/car/02-shows.png" alt="Shows as large covers on a car display" width="49%">](docs/screenshots/car/02-shows.png) [<img src="docs/screenshots/car/03-player.png" alt="The player on a car display" width="49%">](docs/screenshots/car/03-player.png)
+
+Hörraum appears in Android Auto with **Today**, **Shows**, **Library** and **Search**. Episodes you have started come first, with their progress on the cover, then what is new and not played yet. The tabs sit beside the page on wide displays and above it on tall ones, and flat displays get smaller covers. Voice requests such as “Play Frühdenker” work too.
+
+The large covers need a recent Android Auto. Older versions, and cars that cannot draw them, show the same pages as plain lists. **Settings → Large covers in the car** switches to those lists by hand.
+
+The car screen, the notification and the lock screen skip 10 seconds back and 30 forward, change the speed and bookmark the episode. FAZ+ episodes that only play on FAZ.NET are not listed there.
 
 Android Auto hides apps that did not come from the Play Store. Open its settings on the phone, tap the version number until developer mode is on, then enable **Unknown sources** in the developer settings from the three-dot menu.
 
@@ -130,7 +137,8 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 | --- | --- |
 | Feeds.kt, Rss.kt, ShowDirectory.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
 | Library.kt, ListeningState.kt, PlaybackService.kt, VoiceBoost.kt and VoiceBoostProcessor.kt | Listening state, Android media session and speech enhancement |
-| CarShelf.kt, LibraryCalls.kt and CoverProvider.kt | Android Auto, voice requests and buttons outside the app |
+| CarRoom.kt | Android Auto with large covers, built with the Car App Library |
+| CarShelf.kt, LibraryCalls.kt and CoverProvider.kt | What the car shows, the plain lists, voice requests and buttons outside the app |
 | Speakers.kt, Handover.kt and SpeakerPanel.kt | Google Cast speakers and moving playback between devices |
 | Downloads.kt, OfflineControls.kt, ShowNotes.kt and ListeningMotion.kt | Background downloads, offline reader and listening feedback |
 | CatalogRefresh.kt and News.kt | Periodic background refresh, cache handoff and notifications for subscribed shows |

@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.VIBRATE"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+    <!-- Lets Android Auto draw its player for Hörraum. -->
+    <uses-permission android:name="androidx.car.app.MEDIA_TEMPLATES"/>
+    <uses-feature android:name="android.software.car.templates_host.media" android:required="false"/>
     <application android:name=".HoerraumApp" android:label="Hörraum" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@style/Theme.Hoerraum">
@@ -35,6 +38,15 @@
             <!-- Cars that run Android themselves ask for this from an app that also has a window. -->
             <meta-data android:name="androidx.car.app.launchable" android:value="true"/>
         </service>
+        <!-- Hörraum laid out for the car. The library checks that a real car is asking. -->
+        <service android:name=".CarRoom" android:exported="true">
+            <intent-filter>
+                <action android:name="androidx.car.app.CarAppService"/>
+                <category android:name="androidx.car.app.category.MEDIA"/>
+            </intent-filter>
+        </service>
+        <meta-data android:name="androidx.car.app.minCarApiLevel" android:value="8"/>
+        <meta-data android:name="androidx.car.app.theme" android:resource="@style/Theme.Hoerraum.Car"/>
         <!-- The play key on headphones and in the car goes on where the last episode stopped. -->
         <receiver android:name="androidx.media3.session.MediaButtonReceiver" android:exported="true">
             <intent-filter>

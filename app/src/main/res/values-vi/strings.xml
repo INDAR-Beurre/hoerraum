@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">vi</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Hôm nay</string>
+    <string name="tab_search">Tìm kiếm</string>
+    <string name="tab_library">Thư viện</string>
+    <string name="shows">Chương trình</string>
+    <string name="more_shows">Chương trình khác</string>
+    <string name="episodes">Tập</string>
+    <string name="episode">Tập</string>
+    <string name="new_episodes">Tập mới</string>
+    <string name="newest_episode">Tập mới nhất</string>
+    <string name="continue_listening">Nghe tiếp</string>
+    <string name="queue">Hàng chờ</string>
+    <string name="saved">Đã lưu</string>
+    <string name="downloads">Tải xuống</string>
+    <string name="history">Lịch sử</string>
+    <string name="marks">Mốc thời gian</string>
+    <string name="subscriptions">Đang theo dõi</string>
+    <string name="own_recordings">Âm thanh của bạn</string>
+    <string name="settings">Cài đặt</string>
+
+    <!-- Buttons -->
+    <string name="back">Quay lại</string>
+    <string name="close">Đóng</string>
+    <string name="cancel">Hủy</string>
+    <string name="cancel_count">Hủy (%1$d)</string>
+    <string name="remove">Xóa bỏ</string>
+    <string name="delete">Xóa</string>
+    <string name="save">Lưu</string>
+    <string name="done">Xong</string>
+    <string name="reset">Đặt lại</string>
+    <string name="undo">Hoàn tác</string>
+    <string name="retry">Thử lại</string>
+    <string name="reload">Tải lại</string>
+    <string name="play">Phát</string>
+    <string name="pause">Tạm dừng</string>
+    <string name="pause_short">Dừng</string>
+    <string name="resume">Tiếp tục</string>
+    <string name="back_10">Lùi 10 giây</string>
+    <string name="forward_30">Tiến 30 giây</string>
+    <string name="from_start">Phát từ đầu</string>
+    <string name="next_episode">Tập tiếp theo</string>
+    <string name="play_queue">Phát hàng chờ</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Hôm nay</string>
+    <string name="date_yesterday">Hôm qua</string>
+    <string name="earlier">Trước đó</string>
+    <string name="minutes_under_one">&lt; 1 phút</string>
+    <string name="minutes">%1$d phút</string>
+    <string name="hours_minutes">%1$d giờ %2$d phút</string>
+    <string name="time_left">Còn %1$s</string>
+    <string name="in_7_days">trong 7 ngày</string>
+    <string name="in_last_7_days">trong 7 ngày qua</string>
+    <string name="offline_time">%1$s ngoại tuyến</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Chưa có</string>
+    <string name="rss_feed">Nguồn RSS</string>
+    <string name="audio_file">Tệp âm thanh</string>
+    <string name="discover_shows">Khám phá chương trình</string>
+    <string name="no_subscriptions">Chưa theo dõi chương trình nào</string>
+    <string name="for_later">Để nghe sau</string>
+    <string name="listen_offline">Nghe ngoại tuyến</string>
+    <string name="nothing_queued">Chưa có gì</string>
+    <string name="nothing_heard">Chưa nghe gì</string>
+    <string name="import_audio">Nhập âm thanh</string>
+    <string name="no_marks">Chưa có mốc thời gian</string>
+    <string name="no_marks_text">Lá cờ trong trình phát ghi nhớ một khoảnh khắc.</string>
+    <string name="no_subscriptions_text">Tập mới của các chương trình sẽ xuất hiện trong “Hôm nay”.</string>
+    <string name="no_saved">Chưa lưu gì</string>
+    <string name="no_saved_text">Dấu trang sẽ đưa tập vào đây.</string>
+    <string name="discover_episodes">Khám phá các tập</string>
+    <string name="no_downloads">Chưa tải gì</string>
+    <string name="no_downloads_text">Các tập đã tải có thể nghe khi không có mạng.</string>
+    <string name="see_new_episodes">Xem tập mới</string>
+    <string name="no_history_text">Tại đây bạn xem đã nghe gì và khi nào.</string>
+    <string name="no_recordings">Chưa có bản ghi</string>
+    <string name="no_recordings_text">Phát tệp âm thanh của bạn trong Hörraum.</string>
+    <string name="choose_audio">Chọn âm thanh</string>
+    <string name="play_from_here">Phát từ đây</string>
+    <string name="remove_mark_at">Xóa mốc %1$s</string>
+    <string name="remove_mark">Xóa mốc thời gian</string>
+
+    <!-- Search -->
+    <string name="search">Tìm kiếm</string>
+    <string name="search_hint">Tập hoặc chương trình</string>
+    <string name="search_clear">Xóa tìm kiếm</string>
+    <string name="search_text">Tìm trong văn bản</string>
+    <string name="filter_all">Tất cả</string>
+    <string name="filter_transcript">Văn bản</string>
+    <string name="filter_short">≤ 15 phút</string>
+    <string name="filter_offline">Đã tải</string>
+    <string name="no_matching_episodes">Không có tập phù hợp</string>
+    <string name="no_matches">Không có kết quả</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Đang theo dõi</string>
+    <string name="subscribe">Theo dõi</string>
+    <string name="all_shows">Tất cả</string>
+    <string name="newest">Mới nhất</string>
+    <string name="open_show">Mở chương trình</string>
+    <string name="load_missing_shows">Tải chương trình còn thiếu</string>
+    <string name="to_library">Đến thư viện</string>
+    <string name="all_heard">Đã nghe hết các tập</string>
+    <string name="show_heard">Hiện tập đã nghe</string>
+    <string name="no_episodes">Không có tập nào</string>
+    <string name="no_episodes_loaded">Chưa tải được tập nào</string>
+    <string name="rss_unreachable">Không truy cập được nguồn RSS</string>
+    <string name="rss_end_title">Bỏ theo dõi nguồn RSS?</string>
+    <string name="rss_end_text">“%1$s” sẽ không được cập nhật nữa. Các tập đã lưu và đã tải vẫn còn.</string>
+    <string name="rss_add">Thêm nguồn RSS</string>
+    <string name="rss_add_text">Liên kết RSS công khai hoặc cá nhân, ví dụ từ Podigee.</string>
+    <string name="rss_address">Địa chỉ nguồn</string>
+    <string name="rss_need_https">Hãy nhập liên kết nguồn HTTPS.</string>
+    <string name="rss_failed">Không truy cập được nguồn. Hãy kiểm tra địa chỉ và kết nối.</string>
+    <string name="rss_no_podcast">Không tìm thấy podcast RSS có tập HTTPS phát được.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Tổng quan podcast</string>
+    <string name="plus_connected">Đã kết nối FAZ+</string>
+    <string name="plus_sign_in">Đăng nhập FAZ+</string>
+    <string name="plus_none_loaded">Chưa tải được tập FAZ+</string>
+    <string name="plus_not_loaded">Chưa tải được FAZ+</string>
+    <string name="plus_none_title">Không có gói FAZ+</string>
+    <string name="plus_signed_out">Chưa đăng nhập</string>
+    <string name="plus_unknown">Không kiểm tra được FAZ+</string>
+    <string name="plus_none_text">Tài khoản này không có quyền FAZ+. Các tập miễn phí vẫn nghe được.</string>
+    <string name="plus_signed_out_text">Hãy hoàn tất đăng nhập tại FAZ.NET.</string>
+    <string name="plus_unknown_text">Hiện chưa xác nhận được quyền truy cập. Hãy thử lại.</string>
+    <string name="plus_other_account">Tài khoản khác</string>
+    <string name="plus_save_title">Lưu vào FAZ+?</string>
+    <string name="plus_checking">Đang kiểm tra FAZ+…</string>
+    <string name="plus_open">Mở FAZ+</string>
+    <string name="plus_play">Phát FAZ+</string>
+    <string name="plus_pause">Tạm dừng FAZ+</string>
+    <string name="plus_stop">Dừng FAZ+</string>
+    <string name="plus_close">Đóng FAZ+</string>
+    <string name="plus_minimise">Thu nhỏ FAZ+</string>
+    <string name="plus_save">Lưu tập FAZ+</string>
+    <string name="plus_playback">Phát FAZ+</string>
+    <string name="plus_unavailable">Không dùng được với FAZ+</string>
+    <string name="faz_unavailable">Không truy cập được FAZ.NET</string>
+    <string name="faz_show_page">Xem trên FAZ.NET</string>
+    <string name="faz_no_speed">Trang FAZ này không cho đổi tốc độ.</string>
+    <string name="faz_no_background">Hiện không thể phát trong nền.</string>
+    <string name="faz_no_webview">Thiếu Android System WebView.</string>
+    <string name="faz_only_links">Chỉ lưu được liên kết podcast và bài viết từ FAZ.NET.</string>
+    <string name="faz_need_link">Hãy dùng liên kết podcast hoặc bài viết từ FAZ.NET.</string>
+    <string name="public_section">Công khai</string>
+    <string name="only_public">Chỉ công khai</string>
+    <string name="only_online">Chỉ trực tuyến</string>
+    <string name="public_offline">Phát bản công khai ngoại tuyến</string>
+
+    <!-- Episodes -->
+    <string name="preview">Nghe thử</string>
+    <string name="heard">Đã nghe</string>
+    <string name="unheard">Chưa nghe</string>
+    <string name="episode_details">Chi tiết tập</string>
+    <string name="episode_more">Thêm về tập này</string>
+    <string name="open_in_app">Mở trong Hörraum</string>
+    <string name="save_short">Lưu</string>
+    <string name="save_episode">Lưu tập</string>
+    <string name="unsave_episode">Bỏ lưu</string>
+    <string name="now_saved">Đã lưu</string>
+    <string name="now_unsaved">Đã bỏ lưu</string>
+    <string name="is_playing">Đang phát</string>
+    <string name="now_queued">Trong hàng chờ</string>
+    <string name="now_unqueued">Đã xóa khỏi hàng chờ</string>
+    <string name="queue_add">Thêm vào hàng chờ</string>
+    <string name="queue_remove">Xóa khỏi hàng chờ</string>
+    <string name="queue_empty">Không còn tập nào</string>
+    <string name="queue_next">Tiếp theo</string>
+    <string name="queue_clear">Xóa hết</string>
+    <string name="move_up">Chuyển lên</string>
+    <string name="move_down">Chuyển xuống</string>
+    <string name="move">Di chuyển</string>
+    <string name="mark_heard">Đánh dấu đã nghe</string>
+    <string name="mark_unheard">Đánh dấu chưa nghe</string>
+    <string name="library_remove">Xóa khỏi thư viện</string>
+    <string name="share">Chia sẻ</string>
+    <string name="recording">Bản ghi</string>
+    <string name="recording_remove_title">Xóa bản ghi?</string>
+    <string name="recording_remove_text">Bản chép lời sẽ bị xóa. Tệp gốc vẫn còn.</string>
+    <string name="show_notes">Ghi chú</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Đang chờ tải</string>
+    <string name="download_running">Đang tải</string>
+    <string name="download_checking">Đang kiểm tra</string>
+    <string name="download_failed">Tải không thành công</string>
+    <string name="download">Tải xuống</string>
+    <string name="download_all">Tải tất cả</string>
+    <string name="download_retry">Tải lại</string>
+    <string name="download_cancel">Hủy tải</string>
+    <string name="download_cancel_state">Hủy tải · %1$s</string>
+    <string name="download_remove">Xóa bản tải</string>
+    <string name="download_saved">Đã có ngoại tuyến, xóa bản tải</string>
+    <string name="download_remove_title">Xóa bản tải?</string>
+    <string name="download_remove_text">Âm thanh và phụ đề đã lưu sẽ bị xóa. Vị trí nghe vẫn được giữ.</string>
+    <string name="download_remove_playing">Sẽ tạm dừng phát. Âm thanh và phụ đề đã lưu sẽ bị xóa. Vị trí nghe vẫn được giữ.</string>
+    <string name="download_public">Tải bản công khai</string>
+    <string name="download_public_title">Tải bản công khai?</string>
+    <string name="download_public_text">Tập RSS có thể khác với bản FAZ+.</string>
+    <string name="offline_of">Đã tải %1$d/%2$d</string>
+    <string name="offline_all">Đã tải tất cả</string>
+    <string name="download_today_text">Hörraum tải các tập trong “Hôm nay”, dùng dữ liệu di động nếu cần. Việc này có thể tốn nhiều dung lượng.</string>
+    <string name="download_show_text">Hörraum tải các tập RSS trong danh sách này, dùng dữ liệu di động nếu cần. Việc này có thể tốn nhiều dung lượng.</string>
+
+    <!-- Player -->
+    <string name="speed">Tốc độ</string>
+    <string name="speed_is">Tốc độ %1$s</string>
+    <string name="slower">Chậm hơn</string>
+    <string name="faster">Nhanh hơn</string>
+    <string name="sleep_timer">Hẹn giờ ngủ</string>
+    <string name="timer_end_short">Hết tập</string>
+    <string name="timer_plus_5">+ 5 phút</string>
+    <string name="timer_end">Khi hết tập</string>
+    <string name="timer_off">Tắt</string>
+    <string name="mark_save">Lưu mốc thời gian</string>
+    <string name="mark_saved">Đã lưu mốc thời gian</string>
+    <string name="position">Vị trí phát</string>
+    <string name="player_minimise">Thu nhỏ trình phát</string>
+    <string name="player_unavailable">Trình phát không khả dụng. Hãy khởi động lại ứng dụng.</string>
+    <string name="player_starting">Trình phát đang khởi động. Hãy thử lại sau giây lát.</string>
+    <string name="play_failed">Không phát được. Hãy kiểm tra kết nối và thử lại.</string>
+    <string name="file_missing">Tệp không khả dụng. Hãy nhập lại.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Phát trên</string>
+    <string name="playing_on">Đang phát trên %1$s</string>
+    <string name="on_speaker">Trên %1$s</string>
+    <string name="play_on_speaker">Phát trên loa</string>
+    <string name="this_phone">Điện thoại này</string>
+    <string name="connecting">Đang kết nối…</string>
+    <string name="connecting_state">Đang kết nối</string>
+    <string name="cast_needs_play">Chromecast cần Dịch vụ Google Play.</string>
+    <string name="cast_searching">Đang tìm trong Wi-Fi…</string>
+    <string name="cast_none">Không thấy thiết bị nào trong Wi-Fi này</string>
+    <string name="bluetooth_headphones">Bluetooth và tai nghe</string>
+    <string name="cast_note">Dùng Google Cast. Google nhận dữ liệu sử dụng.</string>
+    <string name="volume">Âm lượng</string>
+    <string name="cast_failed">Không kết nối được với %1$s.</string>
+    <string name="own_phone_only">Âm thanh của bạn chỉ phát trên điện thoại.</string>
+    <string name="cast_unplayable">Thiết bị này không phát được tập.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Ngôn ngữ</string>
+    <string name="car_covers">Ảnh bìa lớn trên ô tô</string>
+    <string name="appearance">Giao diện</string>
+    <string name="theme_system">Hệ thống</string>
+    <string name="theme_light">Sáng</string>
+    <string name="theme_dark">Tối</string>
+    <string name="glass">Kính</string>
+    <string name="glass_plain">Đơn giản</string>
+    <string name="player">Trình phát</string>
+    <string name="player_classic">Cổ điển</string>
+    <string name="playback">Phát</string>
+    <string name="skip_silence">Bỏ qua khoảng lặng</string>
+    <string name="auto_continue">Tự động phát tập tiếp theo</string>
+    <string name="news_notify">Thông báo khi có tập mới</string>
+    <string name="hide_heard">Ẩn tập đã nghe ở Hôm nay</string>
+    <string name="auto_heard">Đánh dấu tập cũ là đã nghe</string>
+    <string name="today_downloads">Nút tải ở Hôm nay</string>
+    <string name="swipes">Cử chỉ vuốt</string>
+    <string name="swipe_right">Sang phải</string>
+    <string name="swipe_left">Sang trái</string>
+    <string name="swipe_heard">Đã nghe</string>
+    <string name="swipe_unheard">Chưa nghe</string>
+    <string name="swipe_save">Lưu</string>
+    <string name="swipe_none">Không làm gì</string>
+    <string name="off">Tắt</string>
+    <string name="refreshing">Đang cập nhật…</string>
+    <string name="refresh">Cập nhật các tập</string>
+    <string name="version_licences">Phiên bản và giấy phép</string>
+    <string name="licences">Giấy phép</string>
+    <string name="vibration">Rung</string>
+    <string name="vibration_soft">Nhẹ</string>
+    <string name="vibration_medium">Vừa</string>
+    <string name="vibration_strong">Mạnh</string>
+    <string name="colours">Màu sắc</string>
+    <string name="colours_cover">Ảnh bìa</string>
+    <string name="colours_phone">Điện thoại</string>
+    <string name="colours_own">Tự chọn</string>
+    <string name="violet">Tím</string>
+    <string name="blue">Xanh dương</string>
+    <string name="teal">Xanh ngọc</string>
+    <string name="green">Xanh lá</string>
+    <string name="yellow">Vàng</string>
+    <string name="coral">San hô</string>
+    <string name="pink">Hồng</string>
+    <string name="hue">Sắc độ</string>
+    <string name="glass_adapt">Tùy theo điện thoại</string>
+    <string name="glass_tint">Độ đục</string>
+    <string name="glass_bend">Khúc xạ</string>
+    <string name="glass_blur">Độ mờ</string>
+    <string name="glass_fringe">Viền màu</string>
+    <string name="glass_sway">Độ rung thanh trượt</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Bản chép lời</string>
+    <string name="transcript_ai">Bản chép lời AI</string>
+    <string name="transcript_missing">Không có bản chép lời</string>
+    <string name="check_connection">Hãy kiểm tra kết nối và thử lại.</string>
+    <string name="to_position">Đến vị trí hiện tại</string>
+    <string name="voice">Giọng %1$s</string>
+    <string name="speech_on_device">Tiếng Đức · Vosk trên thiết bị này</string>
+    <string name="speech_preparing">Đang chuẩn bị mô hình ngôn ngữ…</string>
+    <string name="speech_loading">Đang tải tiếng Đức</string>
+    <string name="speech_starting">Đang khởi động nhận dạng giọng nói…</string>
+    <string name="speech_running">Đang tạo bản chép lời</string>
+    <string name="speech_load_failed">Không tải được mô hình ngôn ngữ. Hãy kiểm tra mạng và dung lượng trống.</string>
+    <string name="speech_start_failed">Không thể chạy mô hình ngôn ngữ trên thiết bị này.</string>
+    <string name="speech_read_failed">Không đọc được bản ghi này. Hãy chọn một tệp âm thanh trên máy.</string>
+    <string name="speech_none">Không nhận ra tiếng Đức.</string>
+    <string name="speech_save_failed">Không lưu được bản chép lời. Hãy kiểm tra dung lượng trống.</string>
+    <string name="speech_unsupported">Thiết bị này không hỗ trợ nhận dạng giọng nói.</string>
+    <string name="speech_leave_open">Bạn có thể đóng màn hình này. Hãy giữ ứng dụng mở đến khi xong.</string>
+    <string name="speech_busy">Đang chép lời một bản ghi khác.</string>
+    <string name="speech_model_note">Mô hình tiếng Đức được tải một lần từ Alpha Cephei (47 MB).</string>
+    <string name="speech_privacy">Bản ghi chỉ nằm trên thiết bị này. Chỉ dùng âm thanh bạn được phép chép lời. Nhận dạng có thể sai.</string>
+    <string name="speech_create">Tạo bản chép lời</string>
+    <string name="speech_load_create">Tải mô hình và chép lời</string>
+    <string name="transcript_delete">Xóa bản chép lời</string>
+    <string name="transcript_delete_title">Xóa bản chép lời?</string>
+    <string name="transcript_delete_text">Tệp âm thanh vẫn còn.</string>
+    <string name="delete_failed">Không xóa được</string>
+    <string name="transcript_saved">Đã lưu bản chép lời</string>
+    <string name="save_failed">Không lưu được</string>
+    <string name="transcript_export">Lưu dạng WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Không lưu được thư viện.</string>
+    <string name="refresh_partly">Một số chương trình không cập nhật được.</string>
+    <string name="download_not_removed">Không xóa hết được bản tải. Hãy thử lại.</string>
+    <string name="cover_not_removed">Không xóa được ảnh bìa khỏi bộ nhớ đệm.</string>
+    <string name="choose_audio_file">Hãy chọn một tệp âm thanh.</string>
+    <string name="file_unreadable">Không đọc được tệp. Hãy chọn một tệp âm thanh trên máy.</string>
+    <string name="transcript_not_removed">Không xóa được bản chép lời.</string>
+    <string name="link_failed">Không mở được liên kết.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="other">%d tập</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="other">%d chương trình</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="other">%d khoảnh khắc</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="other">%d bản ghi</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="other">Đang tải %d tập</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="other">Tải %d tập?</item>
+    </plurals>
+</resources>

@@ -5,6 +5,8 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import coil3.SingletonImageLoader
@@ -26,11 +28,12 @@ internal object Covers {
     fun name(url: String) = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
         .take(16).joinToString("") { "%02x".format(it) }
 
-    fun uri(context: Context, url: String): Uri? {
+    /** With [at], a percentage, the cover carries a bar that shows how far the episode was heard. */
+    fun uri(context: Context, url: String, at: Int = 0): Uri? {
         if (!url.startsWith("https://")) return null
         val name = name(url)
         known[name] = url
-        return Uri.Builder().scheme("content").authority(context.packageName + ".covers").appendPath(name).build()
+        return Uri.Builder().scheme("content").authority(context.packageName + ".covers").appendPath(if (at in 1..100) "$name-${((at + 2) / 5 * 5).coerceIn(5, 95)}" else name).build()
     }
 
     /** The car may keep an address longer than this process lived. */
@@ -46,10 +49,12 @@ class CoverProvider : ContentProvider() {
 
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val context = context ?: throw FileNotFoundException()
-        val name = uri.lastPathSegment.orEmpty()
-        if (mode != "r" || uri.pathSegments.size != 1 || !Regex("[0-9a-f]{32}").matches(name)) throw FileNotFoundException()
+        val asked = uri.lastPathSegment.orEmpty()
+        if (mode != "r" || uri.pathSegments.size != 1 || !Regex("[0-9a-f]{32}(-[1-9]?[05])?").matches(asked)) throw FileNotFoundException()
+        val name = asked.take(32)
+        val at = asked.drop(33).toIntOrNull() ?: 0
         val folder = File(context.cacheDir, "covers")
-        val file = File(folder, "$name.jpg")
+        val file = File(folder, "$asked.jpg")
         if (!file.isFile) {
             val url = Covers.url(context, name) ?: throw FileNotFoundException()
             val picture = runBlocking { withTimeoutOrNull(12_000) {
@@ -57,14 +62,27 @@ class CoverProvider : ContentProvider() {
                 (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
             } } ?: throw FileNotFoundException()
             folder.mkdirs()
+            val shown = if (at > 0) marked(picture, at) else picture
+            // Only the latest position of a cover is ever asked for again.
+            if (at > 0) folder.listFiles { _, other -> other.startsWith("$name-") }?.forEach(File::delete)
             // Written aside first: two screens can ask for the same cover at once.
             val part = File.createTempFile(name, ".part", folder)
             try {
-                part.outputStream().use { picture.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+                part.outputStream().use { shown.compress(Bitmap.CompressFormat.JPEG, 88, it) }
                 if (!part.renameTo(file) && !file.isFile) throw FileNotFoundException()
             } finally { part.delete() }
         }
         return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    private fun marked(cover: Bitmap, at: Int): Bitmap = cover.copy(Bitmap.Config.ARGB_8888, true).also { copy ->
+        val high = copy.height * .035f
+        val top = copy.height - high
+        val paint = Paint()
+        Canvas(copy).apply {
+            paint.color = 0x99000000.toInt(); drawRect(0f, top, copy.width.toFloat(), copy.height.toFloat(), paint)
+            paint.color = 0xFFFFFFFF.toInt(); drawRect(0f, top, copy.width * at / 100f, copy.height.toFloat(), paint)
+        }
     }
 
     override fun getType(uri: Uri) = "image/jpeg"

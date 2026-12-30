@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import com.materialkolor.PaletteStyle
 import com.materialkolor.rememberDynamicColorScheme
 import de.hoerraum.R
+import de.hoerraum.tr
 import de.hoerraum.CoverSeeds
 import de.hoerraum.LocalCoverColours
 import de.hoerraum.wearing
@@ -101,15 +102,21 @@ private val Dark = darkColorScheme(
 )
 
 /** Plus Jakarta Sans, bundled as one variable font. */
-private val Jakarta = FontFamily(
+internal val Jakarta = FontFamily(
     listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map {
         Font(R.font.plus_jakarta_sans, it, variationSettings = FontVariation.Settings(FontVariation.weight(it.weight)))
     }
 )
 
-private val Type = Typography().let { base ->
+/** Alphabets that Jakarta has no letters for. Borrowed ones next to it look thin, so there the phone's own font sets everything. */
+private val otherScripts = setOf("bg", "el", "hi", "ja", "ko", "ru", "sr", "uk", "zh")
+
+private val Type by lazy { typography(Jakarta) }
+private val PlainType by lazy { typography(FontFamily.SansSerif) }
+
+private fun typography(family: FontFamily) = Typography().let { base ->
     // Jakarta is drawn wider than Roboto, so Material's added spacing would pull words apart.
-    fun TextStyle.jakarta(weight: FontWeight? = null) = copy(fontFamily = Jakarta, fontWeight = weight ?: fontWeight,
+    fun TextStyle.jakarta(weight: FontWeight? = null) = copy(fontFamily = family, fontWeight = weight ?: fontWeight,
         letterSpacing = when {
             fontSize.value >= 28f -> (-.022).em
             fontSize.value >= 20f -> (-.012).em
@@ -174,7 +181,7 @@ internal fun HoerraumTheme(dark: Boolean, accent: String = "", cover: Pair<Strin
     MaterialExpressiveTheme(
         colorScheme = target.animated(),
         motionScheme = MotionScheme.expressive(),
-        typography = Type,
+        typography = if (LocalConfiguration.current.let { tr(R.string.language) } in otherScripts) PlainType else Type,
         content = { CompositionLocalProvider(LocalCoverColours provides (accent == CoverColours), content = content) }
     )
 }

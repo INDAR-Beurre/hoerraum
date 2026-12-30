@@ -8,6 +8,7 @@
     <string name="tab_search">Ara</string>
     <string name="tab_library">Kitaplık</string>
     <string name="shows">Programlar</string>
+    <string name="more_shows">Diğer programlar</string>
     <string name="episodes">Bölümler</string>
     <string name="episode">Bölüm</string>
     <string name="new_episodes">Yeni bölümler</string>
@@ -48,6 +49,7 @@
     <!-- Dates and lengths -->
     <string name="date_today">Bugün</string>
     <string name="date_yesterday">Dün</string>
+    <string name="earlier">Daha önce</string>
     <string name="minutes_under_one">&lt; 1 dk.</string>
     <string name="minutes">%1$d dk.</string>
     <string name="hours_minutes">%1$d sa. %2$d dk.</string>
@@ -247,6 +249,8 @@
     <string name="cast_unplayable">Bu cihaz bölümü oynatamıyor.</string>
 
     <!-- Settings -->
+    <string name="app_language">Dil</string>
+    <string name="car_covers">Arabada büyük kapaklar</string>
     <string name="appearance">Görünüm</string>
     <string name="theme_system">Sistem</string>
     <string name="theme_light">Açık</string>

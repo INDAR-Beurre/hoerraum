@@ -1,0 +1,371 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">fi</string>
+
+    <!-- Pages -->
+    <string name="tab_today">Tänään</string>
+    <string name="tab_search">Haku</string>
+    <string name="tab_library">Kirjasto</string>
+    <string name="shows">Ohjelmat</string>
+    <string name="more_shows">Lisää ohjelmia</string>
+    <string name="episodes">Jaksot</string>
+    <string name="episode">Jakso</string>
+    <string name="new_episodes">Uudet jaksot</string>
+    <string name="newest_episode">Uusin jakso</string>
+    <string name="continue_listening">Jatka kuuntelua</string>
+    <string name="queue">Jono</string>
+    <string name="saved">Tallennetut</string>
+    <string name="downloads">Lataukset</string>
+    <string name="history">Historia</string>
+    <string name="marks">Aikamerkit</string>
+    <string name="subscriptions">Tilaukset</string>
+    <string name="own_recordings">Omat äänet</string>
+    <string name="settings">Asetukset</string>
+
+    <!-- Buttons -->
+    <string name="back">Takaisin</string>
+    <string name="close">Sulje</string>
+    <string name="cancel">Peruuta</string>
+    <string name="cancel_count">Peruuta (%1$d)</string>
+    <string name="remove">Poista</string>
+    <string name="delete">Poista</string>
+    <string name="save">Tallenna</string>
+    <string name="done">Valmis</string>
+    <string name="reset">Palauta</string>
+    <string name="undo">Kumoa</string>
+    <string name="retry">Yritä uudelleen</string>
+    <string name="reload">Lataa uudelleen</string>
+    <string name="play">Toista</string>
+    <string name="pause">Keskeytä</string>
+    <string name="pause_short">Tauko</string>
+    <string name="resume">Jatka</string>
+    <string name="back_10">10 sekuntia taaksepäin</string>
+    <string name="forward_30">30 sekuntia eteenpäin</string>
+    <string name="from_start">Toista alusta</string>
+    <string name="next_episode">Seuraava jakso</string>
+    <string name="play_queue">Toista jono</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">Tänään</string>
+    <string name="date_yesterday">Eilen</string>
+    <string name="earlier">Aiemmin</string>
+    <string name="minutes_under_one">&lt; 1 min</string>
+    <string name="minutes">%1$d min</string>
+    <string name="hours_minutes">%1$d t %2$d min</string>
+    <string name="time_left">%1$s jäljellä</string>
+    <string name="in_7_days">7 päivässä</string>
+    <string name="in_last_7_days">viimeisten 7 päivän aikana</string>
+    <string name="offline_time">%1$s offline</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">Ei vielä</string>
+    <string name="rss_feed">RSS-syöte</string>
+    <string name="audio_file">Äänitiedosto</string>
+    <string name="discover_shows">Löydä ohjelmia</string>
+    <string name="no_subscriptions">Ei vielä tilauksia</string>
+    <string name="for_later">Myöhemmäksi</string>
+    <string name="listen_offline">Kuuntele offline</string>
+    <string name="nothing_queued">Ei mitään jonossa</string>
+    <string name="nothing_heard">Ei vielä kuunneltu</string>
+    <string name="import_audio">Tuo ääni</string>
+    <string name="no_marks">Ei vielä aikamerkkejä</string>
+    <string name="no_marks_text">Soittimen lippu muistaa hetken.</string>
+    <string name="no_subscriptions_text">Ohjelmiesi uudet jaksot näkyvät sitten kohdassa ”Tänään”.</string>
+    <string name="no_saved">Ei vielä tallennettua</string>
+    <string name="no_saved_text">Kirjanmerkki tuo jakson tänne.</string>
+    <string name="discover_episodes">Löydä jaksoja</string>
+    <string name="no_downloads">Ei vielä latauksia</string>
+    <string name="no_downloads_text">Ladatut jaksot toimivat myös offline.</string>
+    <string name="see_new_episodes">Katso uudet jaksot</string>
+    <string name="no_history_text">Täällä näet, mitä kuuntelit ja milloin.</string>
+    <string name="no_recordings">Ei vielä äänitteitä</string>
+    <string name="no_recordings_text">Toista omia äänitiedostojasi Hörraumissa.</string>
+    <string name="choose_audio">Valitse ääni</string>
+    <string name="play_from_here">Toista tästä</string>
+    <string name="remove_mark_at">Poista aikamerkki %1$s</string>
+    <string name="remove_mark">Poista aikamerkki</string>
+
+    <!-- Search -->
+    <string name="search">Haku</string>
+    <string name="search_hint">Jaksot tai ohjelmat</string>
+    <string name="search_clear">Tyhjennä haku</string>
+    <string name="search_text">Hae tekstistä</string>
+    <string name="filter_all">Kaikki</string>
+    <string name="filter_transcript">Teksti</string>
+    <string name="filter_short">≤ 15 min</string>
+    <string name="filter_offline">Offline</string>
+    <string name="no_matching_episodes">Ei sopivia jaksoja</string>
+    <string name="no_matches">Ei osumia</string>
+
+    <!-- Shows -->
+    <string name="subscribed">Tilattu</string>
+    <string name="subscribe">Tilaa</string>
+    <string name="all_shows">Kaikki</string>
+    <string name="newest">Uusimmat</string>
+    <string name="open_show">Avaa ohjelma</string>
+    <string name="load_missing_shows">Lataa puuttuvat ohjelmat</string>
+    <string name="to_library">Siirry kirjastoon</string>
+    <string name="all_heard">Kaikki jaksot kuunneltu</string>
+    <string name="show_heard">Näytä kuunnellut</string>
+    <string name="no_episodes">Ei jaksoja saatavilla</string>
+    <string name="no_episodes_loaded">Jaksoja ei ladattu</string>
+    <string name="rss_unreachable">RSS-syötteeseen ei saada yhteyttä</string>
+    <string name="rss_end_title">Poistetaanko RSS-tilaus?</string>
+    <string name="rss_end_text">”%1$s” ei enää päivity. Tallennetut ja ladatut jaksot säilyvät.</string>
+    <string name="rss_add">Lisää RSS-syöte</string>
+    <string name="rss_add_text">Julkinen tai oma RSS-linkki, esimerkiksi Podigeesta.</string>
+    <string name="rss_address">Syötteen osoite</string>
+    <string name="rss_need_https">Anna HTTPS-muotoinen syötelinkki.</string>
+    <string name="rss_failed">Syötteeseen ei saada yhteyttä. Tarkista osoite ja verkkoyhteys.</string>
+    <string name="rss_no_podcast">RSS-podcastia, jossa on toistettavia HTTPS-jaksoja, ei löytynyt.</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Podcastit</string>
+    <string name="plus_connected">FAZ+ yhdistetty</string>
+    <string name="plus_sign_in">Kirjaudu FAZ+:aan</string>
+    <string name="plus_none_loaded">FAZ+-jaksoja ei ladattu</string>
+    <string name="plus_not_loaded">FAZ+ ei latautunut</string>
+    <string name="plus_none_title">Ei FAZ+-tilausta</string>
+    <string name="plus_signed_out">Ei vielä kirjautunut</string>
+    <string name="plus_unknown">FAZ+:aa ei voitu tarkistaa</string>
+    <string name="plus_none_text">Tilillä ei ole FAZ+-oikeutta. Ilmaiset jaksot ovat yhä saatavilla.</string>
+    <string name="plus_signed_out_text">Viimeistele kirjautuminen FAZ.NETissä.</string>
+    <string name="plus_unknown_text">Käyttöoikeuttasi ei voitu juuri nyt vahvistaa. Yritä uudelleen.</string>
+    <string name="plus_other_account">Toinen tili</string>
+    <string name="plus_save_title">Tallennetaanko FAZ+:aan?</string>
+    <string name="plus_checking">Tarkistetaan FAZ+ …</string>
+    <string name="plus_open">Avaa FAZ+</string>
+    <string name="plus_play">Toista FAZ+</string>
+    <string name="plus_pause">Keskeytä FAZ+</string>
+    <string name="plus_stop">Pysäytä FAZ+</string>
+    <string name="plus_close">Sulje FAZ+</string>
+    <string name="plus_minimise">Pienennä FAZ+</string>
+    <string name="plus_save">Tallenna FAZ+-jakso</string>
+    <string name="plus_playback">FAZ+-toisto</string>
+    <string name="plus_unavailable">Ei saatavilla FAZ+:lle</string>
+    <string name="faz_unavailable">FAZ.NET ei ole saatavilla</string>
+    <string name="faz_show_page">Näytä FAZ.NETissä</string>
+    <string name="faz_no_speed">Tämä FAZ-sivu ei salli nopeuden muuttamista.</string>
+    <string name="faz_no_background">Taustatoisto ei ole juuri nyt käytettävissä.</string>
+    <string name="faz_no_webview">Android System WebView puuttuu.</string>
+    <string name="faz_only_links">Vain FAZ.NETin podcast- ja artikkelilinkkejä voi tallentaa.</string>
+    <string name="faz_need_link">Käytä FAZ.NETin podcast- tai artikkelilinkkiä.</string>
+    <string name="public_section">Julkinen</string>
+    <string name="only_public">Vain julkinen</string>
+    <string name="only_online">Vain verkossa</string>
+    <string name="public_offline">Toista julkinen versio offline</string>
+
+    <!-- Episodes -->
+    <string name="preview">Esikuuntelu</string>
+    <string name="heard">Kuunneltu</string>
+    <string name="unheard">Kuuntelematta</string>
+    <string name="episode_details">Jakson tiedot</string>
+    <string name="episode_more">Lisää jaksosta</string>
+    <string name="open_in_app">Avaa Hörraumissa</string>
+    <string name="save_short">Tallenna</string>
+    <string name="save_episode">Tallenna jakso</string>
+    <string name="unsave_episode">Poista tallennetuista</string>
+    <string name="now_saved">Tallennettu</string>
+    <string name="now_unsaved">Poistettu tallennetuista</string>
+    <string name="is_playing">Toistetaan</string>
+    <string name="now_queued">Jonossa</string>
+    <string name="now_unqueued">Poistettu jonosta</string>
+    <string name="queue_add">Lisää jonoon</string>
+    <string name="queue_remove">Poista jonosta</string>
+    <string name="queue_empty">Ei enempää jaksoja</string>
+    <string name="queue_next">Seuraavaksi</string>
+    <string name="queue_clear">Tyhjennä</string>
+    <string name="move_up">Siirrä ylös</string>
+    <string name="move_down">Siirrä alas</string>
+    <string name="move">Siirrä</string>
+    <string name="mark_heard">Merkitse kuunnelluksi</string>
+    <string name="mark_unheard">Merkitse kuuntelemattomaksi</string>
+    <string name="library_remove">Poista kirjastosta</string>
+    <string name="share">Jaa</string>
+    <string name="recording">Äänite</string>
+    <string name="recording_remove_title">Poistetaanko äänite?</string>
+    <string name="recording_remove_text">Litterointi poistetaan. Alkuperäinen tiedosto säilyy.</string>
+    <string name="show_notes">Jakson muistiinpanot</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">Odottaa latausta</string>
+    <string name="download_running">Ladataan</string>
+    <string name="download_checking">Tarkistetaan</string>
+    <string name="download_failed">Lataus epäonnistui</string>
+    <string name="download">Lataa</string>
+    <string name="download_all">Lataa kaikki</string>
+    <string name="download_retry">Yritä ladata uudelleen</string>
+    <string name="download_cancel">Peruuta lataus</string>
+    <string name="download_cancel_state">Peruuta lataus · %1$s</string>
+    <string name="download_remove">Poista lataus</string>
+    <string name="download_saved">Saatavilla offline, poista lataus</string>
+    <string name="download_remove_title">Poistetaanko lataus?</string>
+    <string name="download_remove_text">Ääni ja tallennetut tekstitykset poistetaan. Kuuntelukohtasi säilyy.</string>
+    <string name="download_remove_playing">Toisto keskeytyy. Ääni ja tallennetut tekstitykset poistetaan. Kuuntelukohtasi säilyy.</string>
+    <string name="download_public">Lataa julkinen versio</string>
+    <string name="download_public_title">Ladataanko julkinen versio?</string>
+    <string name="download_public_text">RSS-jakso voi poiketa FAZ+-versiosta.</string>
+    <string name="offline_of">%1$d/%2$d offline</string>
+    <string name="offline_all">Kaikki offline</string>
+    <string name="download_today_text">Hörraum lataa kohdassa ”Tänään” näkyvät jaksot, tarvittaessa mobiilidatalla. Tämä voi viedä paljon tallennustilaa.</string>
+    <string name="download_show_text">Hörraum lataa luettelon RSS-jaksot, tarvittaessa mobiilidatalla. Tämä voi viedä paljon tallennustilaa.</string>
+
+    <!-- Player -->
+    <string name="speed">Nopeus</string>
+    <string name="speed_is">Nopeus %1$s</string>
+    <string name="slower">Hitaammin</string>
+    <string name="faster">Nopeammin</string>
+    <string name="sleep_timer">Uniajastin</string>
+    <string name="timer_end_short">Loppu</string>
+    <string name="timer_plus_5">+ 5 min</string>
+    <string name="timer_end">Jakson loppu</string>
+    <string name="timer_off">Poista käytöstä</string>
+    <string name="mark_save">Tallenna aikamerkki</string>
+    <string name="mark_saved">Aikamerkki tallennettu</string>
+    <string name="position">Toistokohta</string>
+    <string name="player_minimise">Pienennä soitin</string>
+    <string name="player_unavailable">Soitin ei ole käytettävissä. Käynnistä sovellus uudelleen.</string>
+    <string name="player_starting">Soitin käynnistyy vielä. Yritä hetken kuluttua uudelleen.</string>
+    <string name="play_failed">Toisto epäonnistui. Tarkista yhteys ja yritä uudelleen.</string>
+    <string name="file_missing">Tiedosto ei ole saatavilla. Tuo se uudelleen.</string>
+
+    <!-- Speakers -->
+    <string name="play_on">Toista laitteella</string>
+    <string name="playing_on">Toistetaan: %1$s</string>
+    <string name="on_speaker">Laite: %1$s</string>
+    <string name="play_on_speaker">Toista kaiuttimella</string>
+    <string name="this_phone">Tämä puhelin</string>
+    <string name="connecting">Yhdistetään …</string>
+    <string name="connecting_state">Yhdistetään</string>
+    <string name="cast_needs_play">Chromecast tarvitsee Google Play Palvelut.</string>
+    <string name="cast_searching">Etsitään Wi-Fi-verkosta …</string>
+    <string name="cast_none">Tästä Wi-Fi-verkosta ei löytynyt laitteita</string>
+    <string name="bluetooth_headphones">Bluetooth ja kuulokkeet</string>
+    <string name="cast_note">Käyttää Google Castia. Google saa käyttötietoja.</string>
+    <string name="volume">Äänenvoimakkuus</string>
+    <string name="cast_failed">Yhteys laitteeseen %1$s epäonnistui.</string>
+    <string name="own_phone_only">Omat äänet toistuvat vain puhelimessa.</string>
+    <string name="cast_unplayable">Tämä laite ei voi toistaa jaksoa.</string>
+
+    <!-- Settings -->
+    <string name="app_language">Kieli</string>
+    <string name="car_covers">Suuret kannet autossa</string>
+    <string name="appearance">Ulkoasu</string>
+    <string name="theme_system">Järjestelmä</string>
+    <string name="theme_light">Vaalea</string>
+    <string name="theme_dark">Tumma</string>
+    <string name="glass">Lasi</string>
+    <string name="glass_plain">Pelkistetty</string>
+    <string name="player">Soitin</string>
+    <string name="player_classic">Klassinen</string>
+    <string name="playback">Toisto</string>
+    <string name="skip_silence">Ohita hiljaisuus</string>
+    <string name="auto_continue">Toista seuraava automaattisesti</string>
+    <string name="news_notify">Ilmoita uusista jaksoista</string>
+    <string name="hide_heard">Piilota kuunnellut Tänään-sivulta</string>
+    <string name="auto_heard">Merkitse vanhemmat kuunnelluiksi</string>
+    <string name="today_downloads">Latauspainike Tänään-sivulla</string>
+    <string name="swipes">Pyyhkäisyt</string>
+    <string name="swipe_right">Oikealle</string>
+    <string name="swipe_left">Vasemmalle</string>
+    <string name="swipe_heard">Kuunneltu</string>
+    <string name="swipe_unheard">Kuuntelematta</string>
+    <string name="swipe_save">Tallenna</string>
+    <string name="swipe_none">Ei toimintoa</string>
+    <string name="off">Pois</string>
+    <string name="refreshing">Päivitetään …</string>
+    <string name="refresh">Päivitä jaksot</string>
+    <string name="version_licences">Versio ja lisenssit</string>
+    <string name="licences">Lisenssit</string>
+    <string name="vibration">Värinä</string>
+    <string name="vibration_soft">Pehmeä</string>
+    <string name="vibration_medium">Keskitaso</string>
+    <string name="vibration_strong">Voimakas</string>
+    <string name="colours">Värit</string>
+    <string name="colours_cover">Kansi</string>
+    <string name="colours_phone">Puhelin</string>
+    <string name="colours_own">Oma</string>
+    <string name="violet">Violetti</string>
+    <string name="blue">Sininen</string>
+    <string name="teal">Turkoosi</string>
+    <string name="green">Vihreä</string>
+    <string name="yellow">Keltainen</string>
+    <string name="coral">Koralli</string>
+    <string name="pink">Pinkki</string>
+    <string name="hue">Sävy</string>
+    <string name="glass_adapt">Sovita puhelimeen</string>
+    <string name="glass_tint">Peittävyys</string>
+    <string name="glass_bend">Taittuminen</string>
+    <string name="glass_blur">Sumennus</string>
+    <string name="glass_fringe">Värireunus</string>
+    <string name="glass_sway">Liukusäätimen heilunta</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">Litterointi</string>
+    <string name="transcript_ai">Tekoälylitterointi</string>
+    <string name="transcript_missing">Litterointia ei ole saatavilla</string>
+    <string name="check_connection">Tarkista yhteys ja yritä uudelleen.</string>
+    <string name="to_position">Siirry nykyiseen kohtaan</string>
+    <string name="voice">Ääni %1$s</string>
+    <string name="speech_on_device">Saksa · Vosk tällä laitteella</string>
+    <string name="speech_preparing">Valmistellaan kielimallia …</string>
+    <string name="speech_loading">Ladataan saksaa</string>
+    <string name="speech_starting">Käynnistetään puheentunnistus …</string>
+    <string name="speech_running">Luodaan litterointia</string>
+    <string name="speech_load_failed">Kielimallia ei voitu ladata. Tarkista verkkoyhteys ja vapaa tallennustila.</string>
+    <string name="speech_start_failed">Kielimallia ei voi käynnistää tällä laitteella.</string>
+    <string name="speech_read_failed">Äänitettä ei voi lukea. Valitse paikallinen äänitiedosto.</string>
+    <string name="speech_none">Saksankielistä puhetta ei tunnistettu.</string>
+    <string name="speech_save_failed">Litterointia ei voitu tallentaa. Tarkista vapaa tallennustila.</string>
+    <string name="speech_unsupported">Puheentunnistusta ei tueta tällä laitteella.</string>
+    <string name="speech_leave_open">Voit sulkea tämän näkymän. Pidä sovellus auki, kunnes työ on valmis.</string>
+    <string name="speech_busy">Toista äänitettä litteroidaan parhaillaan.</string>
+    <string name="speech_model_note">Saksan kielimalli ladataan kerran Alpha Cepheiltä (47 Mt).</string>
+    <string name="speech_privacy">Äänite pysyy tällä laitteella. Käytä vain ääntä, jonka saat litteroida. Tunnistus voi tehdä virheitä.</string>
+    <string name="speech_create">Luo litterointi</string>
+    <string name="speech_load_create">Lataa malli ja litteroi</string>
+    <string name="transcript_delete">Poista litterointi</string>
+    <string name="transcript_delete_title">Poistetaanko litterointi?</string>
+    <string name="transcript_delete_text">Äänitiedosto säilyy.</string>
+    <string name="delete_failed">Poistaminen ei onnistunut</string>
+    <string name="transcript_saved">Litterointi tallennettu</string>
+    <string name="save_failed">Tallennus ei onnistunut</string>
+    <string name="transcript_export">Tallenna WebVTT-muodossa</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">Kirjastoa ei voitu tallentaa.</string>
+    <string name="refresh_partly">Joitakin ohjelmia ei voitu päivittää.</string>
+    <string name="download_not_removed">Latausta ei voitu poistaa kokonaan. Yritä uudelleen.</string>
+    <string name="cover_not_removed">Kantta ei voitu poistaa välimuistista.</string>
+    <string name="choose_audio_file">Valitse äänitiedosto.</string>
+    <string name="file_unreadable">Tiedostoa ei voi lukea. Valitse paikallinen äänitiedosto.</string>
+    <string name="transcript_not_removed">Litterointia ei voitu poistaa.</string>
+    <string name="link_failed">Linkkiä ei voitu avata.</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="one">%d jakso</item>
+        <item quantity="other">%d jaksoa</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="one">%d ohjelma</item>
+        <item quantity="other">%d ohjelmaa</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="one">%d hetki</item>
+        <item quantity="other">%d hetkeä</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="one">%d äänite</item>
+        <item quantity="other">%d äänitettä</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="one">%d jakso latautuu</item>
+        <item quantity="other">%d jaksoa latautuu</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="one">Ladataanko %d jakso?</item>
+        <item quantity="other">Ladataanko %d jaksoa?</item>
+    </plurals>
+</resources>

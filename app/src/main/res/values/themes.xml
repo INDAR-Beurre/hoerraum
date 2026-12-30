@@ -4,5 +4,10 @@
         <item name="android:fontFamily">sans</item>
     </style>
     <style name="Theme.Hoerraum" parent="HoerraumBase" />
+    <!-- The one colour the car takes from the app. -->
+    <style name="Theme.Hoerraum.Car">
+        <item name="carColorPrimary">#7A3FE0</item>
+        <item name="carColorPrimaryDark">#7A3FE0</item>
+    </style>
     <color name="launch">#321B62</color>
 </resources>

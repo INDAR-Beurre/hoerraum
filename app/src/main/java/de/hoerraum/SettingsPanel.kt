@@ -40,7 +40,10 @@ import de.hoerraum.theme.accents
 import de.hoerraum.theme.CoverColours
 import de.hoerraum.theme.Wallpaper
 import de.hoerraum.theme.accentColor
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -88,6 +91,17 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
         Group("Hörraum") {
             LinkRow(if (lib.syncing) tr(R.string.refreshing) else tr(R.string.refresh), "") { lib.refresh(); dismiss() }
             LinkRow(tr(R.string.plus_open), "") { nav.openFaz(FAZ_PODCASTS) }
+            // Android keeps the choice itself, so its settings and Hörraum never disagree.
+            if (Build.VERSION.SDK_INT >= 33) {
+                val context = LocalContext.current
+                val own = Words.locale
+                LinkRow(tr(R.string.app_language), own.getDisplayLanguage(own).replaceFirstChar { it.titlecase(own) }) {
+                    runCatching { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
+                }
+            }
+            val app = LocalContext.current.applicationContext
+            var covers by remember { mutableStateOf(CarRoom.isOn(app)) }
+            SwitchRow(tr(R.string.car_covers), covers) { covers = !covers; CarRoom.turn(app, covers) }
             LinkRow(tr(R.string.version_licences), BuildConfig.VERSION_NAME) { nav.deeper(Panel.Licenses) }
         }
     }

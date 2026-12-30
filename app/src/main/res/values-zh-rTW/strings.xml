@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The language of these texts. Dates and numbers follow it. -->
+    <string name="language">zh</string>
+
+    <!-- Pages -->
+    <string name="tab_today">今天</string>
+    <string name="tab_search">搜尋</string>
+    <string name="tab_library">資料庫</string>
+    <string name="shows">節目</string>
+    <string name="more_shows">更多節目</string>
+    <string name="episodes">單集</string>
+    <string name="episode">單集</string>
+    <string name="new_episodes">最新單集</string>
+    <string name="newest_episode">最新一集</string>
+    <string name="continue_listening">繼續收聽</string>
+    <string name="queue">待播清單</string>
+    <string name="saved">已儲存</string>
+    <string name="downloads">下載</string>
+    <string name="history">收聽記錄</string>
+    <string name="marks">時間標記</string>
+    <string name="subscriptions">訂閱</string>
+    <string name="own_recordings">我的音訊</string>
+    <string name="settings">設定</string>
+
+    <!-- Buttons -->
+    <string name="back">返回</string>
+    <string name="close">關閉</string>
+    <string name="cancel">取消</string>
+    <string name="cancel_count">取消 (%1$d)</string>
+    <string name="remove">移除</string>
+    <string name="delete">刪除</string>
+    <string name="save">儲存</string>
+    <string name="done">完成</string>
+    <string name="reset">重設</string>
+    <string name="undo">復原</string>
+    <string name="retry">再試一次</string>
+    <string name="reload">重新載入</string>
+    <string name="play">播放</string>
+    <string name="pause">暫停</string>
+    <string name="pause_short">暫停</string>
+    <string name="resume">繼續</string>
+    <string name="back_10">倒轉 10 秒</string>
+    <string name="forward_30">快轉 30 秒</string>
+    <string name="from_start">從頭播放</string>
+    <string name="next_episode">下一集</string>
+    <string name="play_queue">播放待播清單</string>
+
+    <!-- Dates and lengths -->
+    <string name="date_today">今天</string>
+    <string name="date_yesterday">昨天</string>
+    <string name="earlier">更早</string>
+    <string name="minutes_under_one">不到 1 分鐘</string>
+    <string name="minutes">%1$d 分鐘</string>
+    <string name="hours_minutes">%1$d 小時 %2$d 分</string>
+    <string name="time_left">剩餘 %1$s</string>
+    <string name="in_7_days">近 7 天</string>
+    <string name="in_last_7_days">過去 7 天</string>
+    <string name="offline_time">離線 %1$s</string>
+
+    <!-- Shelves -->
+    <string name="none_yet">尚無</string>
+    <string name="rss_feed">RSS 摘要</string>
+    <string name="audio_file">音訊檔案</string>
+    <string name="discover_shows">探索節目</string>
+    <string name="no_subscriptions">還沒有訂閱</string>
+    <string name="for_later">稍後收聽</string>
+    <string name="listen_offline">離線收聽</string>
+    <string name="nothing_queued">清單是空的</string>
+    <string name="nothing_heard">還沒聽過</string>
+    <string name="import_audio">匯入音訊</string>
+    <string name="no_marks">還沒有時間標記</string>
+    <string name="no_marks_text">點播放器裡的旗子，記住某個時刻。</string>
+    <string name="no_subscriptions_text">訂閱節目的新單集會出現在「今天」。</string>
+    <string name="no_saved">還沒有儲存內容</string>
+    <string name="no_saved_text">點書籤即可把單集放到這裡。</string>
+    <string name="discover_episodes">探索單集</string>
+    <string name="no_downloads">還沒有下載</string>
+    <string name="no_downloads_text">下載的單集可離線播放。</string>
+    <string name="see_new_episodes">查看最新單集</string>
+    <string name="no_history_text">這裡會顯示你何時聽過什麼。</string>
+    <string name="no_recordings">還沒有錄音</string>
+    <string name="no_recordings_text">用 Hörraum 播放你自己的音訊檔案。</string>
+    <string name="choose_audio">選擇音訊</string>
+    <string name="play_from_here">從這裡播放</string>
+    <string name="remove_mark_at">移除時間標記 %1$s</string>
+    <string name="remove_mark">移除時間標記</string>
+
+    <!-- Search -->
+    <string name="search">搜尋</string>
+    <string name="search_hint">單集或節目</string>
+    <string name="search_clear">清除搜尋</string>
+    <string name="search_text">搜尋文字稿</string>
+    <string name="filter_all">全部</string>
+    <string name="filter_transcript">文字稿</string>
+    <string name="filter_short">≤ 15 分鐘</string>
+    <string name="filter_offline">離線</string>
+    <string name="no_matching_episodes">沒有符合的單集</string>
+    <string name="no_matches">沒有結果</string>
+
+    <!-- Shows -->
+    <string name="subscribed">已訂閱</string>
+    <string name="subscribe">訂閱</string>
+    <string name="all_shows">全部</string>
+    <string name="newest">最新</string>
+    <string name="open_show">開啟節目</string>
+    <string name="load_missing_shows">載入缺少的節目</string>
+    <string name="to_library">前往資料庫</string>
+    <string name="all_heard">所有單集都已聽過</string>
+    <string name="show_heard">顯示已聽</string>
+    <string name="no_episodes">沒有可用的單集</string>
+    <string name="no_episodes_loaded">未載入單集</string>
+    <string name="rss_unreachable">無法連線 RSS 摘要</string>
+    <string name="rss_end_title">要移除 RSS 訂閱嗎？</string>
+    <string name="rss_end_text">「%1$s」將不再更新。已儲存和已下載的單集會保留。</string>
+    <string name="rss_add">新增 RSS 摘要</string>
+    <string name="rss_add_text">公開或個人的 RSS 連結，例如來自 Podigee。</string>
+    <string name="rss_address">摘要網址</string>
+    <string name="rss_need_https">請輸入 HTTPS 摘要連結。</string>
+    <string name="rss_failed">無法連線到摘要。請檢查網址和網路。</string>
+    <string name="rss_no_podcast">找不到含有可播放 HTTPS 單集的 RSS Podcast。</string>
+
+    <!-- FAZ+ -->
+    <string name="podcast_overview">Podcast 總覽</string>
+    <string name="plus_connected">已連接 FAZ+</string>
+    <string name="plus_sign_in">登入 FAZ+</string>
+    <string name="plus_none_loaded">未載入 FAZ+ 單集</string>
+    <string name="plus_not_loaded">FAZ+ 未載入</string>
+    <string name="plus_none_title">沒有 FAZ+ 訂閱</string>
+    <string name="plus_signed_out">尚未登入</string>
+    <string name="plus_unknown">無法驗證 FAZ+</string>
+    <string name="plus_none_text">此帳號沒有 FAZ+ 權限。免費單集仍可收聽。</string>
+    <string name="plus_signed_out_text">請在 FAZ.NET 完成登入。</string>
+    <string name="plus_unknown_text">目前無法確認你的權限。請再試一次。</string>
+    <string name="plus_other_account">其他帳號</string>
+    <string name="plus_save_title">儲存到 FAZ+？</string>
+    <string name="plus_checking">正在檢查 FAZ+…</string>
+    <string name="plus_open">開啟 FAZ+</string>
+    <string name="plus_play">播放 FAZ+</string>
+    <string name="plus_pause">暫停 FAZ+</string>
+    <string name="plus_stop">停止 FAZ+</string>
+    <string name="plus_close">關閉 FAZ+</string>
+    <string name="plus_minimise">縮小 FAZ+</string>
+    <string name="plus_save">儲存 FAZ+ 單集</string>
+    <string name="plus_playback">FAZ+ 播放</string>
+    <string name="plus_unavailable">FAZ+ 不支援</string>
+    <string name="faz_unavailable">無法使用 FAZ.NET</string>
+    <string name="faz_show_page">在 FAZ.NET 上查看</string>
+    <string name="faz_no_speed">此 FAZ 頁面不允許變更速度。</string>
+    <string name="faz_no_background">目前無法在背景播放。</string>
+    <string name="faz_no_webview">缺少 Android System WebView。</string>
+    <string name="faz_only_links">只能儲存 FAZ.NET 的 Podcast 和文章連結。</string>
+    <string name="faz_need_link">請使用 FAZ.NET 的 Podcast 或文章連結。</string>
+    <string name="public_section">公開</string>
+    <string name="only_public">僅公開</string>
+    <string name="only_online">僅線上</string>
+    <string name="public_offline">離線播放公開版</string>
+
+    <!-- Episodes -->
+    <string name="preview">試聽</string>
+    <string name="heard">已聽</string>
+    <string name="unheard">未聽</string>
+    <string name="episode_details">單集詳情</string>
+    <string name="episode_more">更多單集資訊</string>
+    <string name="open_in_app">在 Hörraum 中開啟</string>
+    <string name="save_short">儲存</string>
+    <string name="save_episode">儲存單集</string>
+    <string name="unsave_episode">取消儲存</string>
+    <string name="now_saved">已儲存</string>
+    <string name="now_unsaved">已取消儲存</string>
+    <string name="is_playing">正在播放</string>
+    <string name="now_queued">已在清單中</string>
+    <string name="now_unqueued">已移出清單</string>
+    <string name="queue_add">加入待播清單</string>
+    <string name="queue_remove">移出待播清單</string>
+    <string name="queue_empty">沒有更多單集</string>
+    <string name="queue_next">接下來</string>
+    <string name="queue_clear">清空</string>
+    <string name="move_up">上移</string>
+    <string name="move_down">下移</string>
+    <string name="move">移動</string>
+    <string name="mark_heard">標示為已聽</string>
+    <string name="mark_unheard">標示為未聽</string>
+    <string name="library_remove">從資料庫移除</string>
+    <string name="share">分享</string>
+    <string name="recording">錄音</string>
+    <string name="recording_remove_title">要移除錄音嗎？</string>
+    <string name="recording_remove_text">文字稿將被刪除。原始檔案會保留。</string>
+    <string name="show_notes">節目筆記</string>
+
+    <!-- Downloads -->
+    <string name="download_waiting">等待下載</string>
+    <string name="download_running">正在下載</string>
+    <string name="download_checking">正在檢查</string>
+    <string name="download_failed">下載失敗</string>
+    <string name="download">下載</string>
+    <string name="download_all">全部下載</string>
+    <string name="download_retry">重新下載</string>
+    <string name="download_cancel">取消下載</string>
+    <string name="download_cancel_state">取消下載 · %1$s</string>
+    <string name="download_remove">移除下載</string>
+    <string name="download_saved">可離線收聽，移除下載</string>
+    <string name="download_remove_title">要移除下載嗎？</string>
+    <string name="download_remove_text">音訊和已儲存的字幕將被刪除。播放位置會保留。</string>
+    <string name="download_remove_playing">播放將暫停。音訊和已儲存的字幕將被刪除。播放位置會保留。</string>
+    <string name="download_public">下載公開版</string>
+    <string name="download_public_title">要下載公開版嗎？</string>
+    <string name="download_public_text">RSS 單集可能與 FAZ+ 版本不同。</string>
+    <string name="offline_of">%2$d 集中 %1$d 集已離線</string>
+    <string name="offline_all">全部已離線</string>
+    <string name="download_today_text">Hörraum 會下載「今天」中的單集，必要時使用行動數據。這可能佔用大量儲存空間。</string>
+    <string name="download_show_text">Hörraum 會下載此處列出的 RSS 單集，必要時使用行動數據。這可能佔用大量儲存空間。</string>
+
+    <!-- Player -->
+    <string name="speed">速度</string>
+    <string name="speed_is">速度 %1$s</string>
+    <string name="slower">放慢</string>
+    <string name="faster">加快</string>
+    <string name="sleep_timer">睡眠計時器</string>
+    <string name="timer_end_short">播完</string>
+    <string name="timer_plus_5">+ 5 分鐘</string>
+    <string name="timer_end">本集結束</string>
+    <string name="timer_off">關閉</string>
+    <string name="mark_save">儲存時間標記</string>
+    <string name="mark_saved">已儲存時間標記</string>
+    <string name="position">播放位置</string>
+    <string name="player_minimise">縮小播放器</string>
+    <string name="player_unavailable">播放器無法使用。請重新啟動應用程式。</string>
+    <string name="player_starting">播放器仍在啟動。請稍後再試。</string>
+    <string name="play_failed">播放失敗。請檢查網路後再試一次。</string>
+    <string name="file_missing">檔案無法使用。請重新匯入。</string>
+
+    <!-- Speakers -->
+    <string name="play_on">播放裝置</string>
+    <string name="playing_on">正在 %1$s 上播放</string>
+    <string name="on_speaker">在 %1$s 上</string>
+    <string name="play_on_speaker">在喇叭上播放</string>
+    <string name="this_phone">這支手機</string>
+    <string name="connecting">正在連線…</string>
+    <string name="connecting_state">正在連線</string>
+    <string name="cast_needs_play">Chromecast 需要 Google Play 服務。</string>
+    <string name="cast_searching">正在 Wi-Fi 中搜尋…</string>
+    <string name="cast_none">此 Wi-Fi 中找不到裝置</string>
+    <string name="bluetooth_headphones">藍牙和耳機</string>
+    <string name="cast_note">使用 Google Cast。Google 會收到使用資料。</string>
+    <string name="volume">音量</string>
+    <string name="cast_failed">無法連線到 %1$s。</string>
+    <string name="own_phone_only">自己的音訊只能在手機上播放。</string>
+    <string name="cast_unplayable">此裝置無法播放該單集。</string>
+
+    <!-- Settings -->
+    <string name="app_language">語言</string>
+    <string name="car_covers">車內顯示大封面</string>
+    <string name="appearance">外觀</string>
+    <string name="theme_system">系統</string>
+    <string name="theme_light">淺色</string>
+    <string name="theme_dark">深色</string>
+    <string name="glass">玻璃</string>
+    <string name="glass_plain">簡潔</string>
+    <string name="player">播放器</string>
+    <string name="player_classic">經典</string>
+    <string name="playback">播放</string>
+    <string name="skip_silence">略過靜音</string>
+    <string name="auto_continue">自動播放下一集</string>
+    <string name="news_notify">有新單集時通知</string>
+    <string name="hide_heard">在「今天」隱藏已聽</string>
+    <string name="auto_heard">將較早的標示為已聽</string>
+    <string name="today_downloads">「今天」的下載按鈕</string>
+    <string name="swipes">滑動手勢</string>
+    <string name="swipe_right">向右</string>
+    <string name="swipe_left">向左</string>
+    <string name="swipe_heard">已聽</string>
+    <string name="swipe_unheard">未聽</string>
+    <string name="swipe_save">儲存</string>
+    <string name="swipe_none">無動作</string>
+    <string name="off">關</string>
+    <string name="refreshing">正在更新…</string>
+    <string name="refresh">更新單集</string>
+    <string name="version_licences">版本與授權</string>
+    <string name="licences">授權</string>
+    <string name="vibration">震動</string>
+    <string name="vibration_soft">弱</string>
+    <string name="vibration_medium">中</string>
+    <string name="vibration_strong">強</string>
+    <string name="colours">顏色</string>
+    <string name="colours_cover">封面</string>
+    <string name="colours_phone">手機</string>
+    <string name="colours_own">自訂</string>
+    <string name="violet">紫色</string>
+    <string name="blue">藍色</string>
+    <string name="teal">藍綠色</string>
+    <string name="green">綠色</string>
+    <string name="yellow">黃色</string>
+    <string name="coral">珊瑚色</string>
+    <string name="pink">粉紅色</string>
+    <string name="hue">色調</string>
+    <string name="glass_adapt">配合這支手機</string>
+    <string name="glass_tint">不透明度</string>
+    <string name="glass_bend">折射</string>
+    <string name="glass_blur">模糊</string>
+    <string name="glass_fringe">彩色邊緣</string>
+    <string name="glass_sway">滑桿晃動</string>
+
+    <!-- Transcripts -->
+    <string name="transcript">文字稿</string>
+    <string name="transcript_ai">AI 文字稿</string>
+    <string name="transcript_missing">沒有文字稿</string>
+    <string name="check_connection">請檢查網路後再試一次。</string>
+    <string name="to_position">前往目前位置</string>
+    <string name="voice">聲音 %1$s</string>
+    <string name="speech_on_device">德語 · 本機 Vosk</string>
+    <string name="speech_preparing">正在準備語言模型…</string>
+    <string name="speech_loading">正在下載德語</string>
+    <string name="speech_starting">正在啟動語音辨識…</string>
+    <string name="speech_running">正在產生文字稿</string>
+    <string name="speech_load_failed">無法下載語言模型。請檢查網路和可用空間。</string>
+    <string name="speech_start_failed">此裝置無法啟動語言模型。</string>
+    <string name="speech_read_failed">無法讀取此錄音。請選擇本機音訊檔案。</string>
+    <string name="speech_none">未辨識到德語語音。</string>
+    <string name="speech_save_failed">無法儲存文字稿。請檢查可用空間。</string>
+    <string name="speech_unsupported">此裝置不支援語音辨識。</string>
+    <string name="speech_leave_open">可以關閉此畫面。完成前請保持應用程式開啟。</string>
+    <string name="speech_busy">正在轉寫另一段錄音。</string>
+    <string name="speech_model_note">德語模型只需從 Alpha Cephei 下載一次（47 MB）。</string>
+    <string name="speech_privacy">錄音只保留在此裝置上。請僅使用允許轉寫的音訊。辨識可能有誤。</string>
+    <string name="speech_create">產生文字稿</string>
+    <string name="speech_load_create">下載模型並轉寫</string>
+    <string name="transcript_delete">刪除文字稿</string>
+    <string name="transcript_delete_title">要刪除文字稿嗎？</string>
+    <string name="transcript_delete_text">音訊檔案會保留。</string>
+    <string name="delete_failed">無法刪除</string>
+    <string name="transcript_saved">文字稿已儲存</string>
+    <string name="save_failed">無法儲存</string>
+    <string name="transcript_export">另存為 WebVTT</string>
+
+    <!-- Messages -->
+    <string name="library_not_saved">無法儲存資料庫。</string>
+    <string name="refresh_partly">部分節目無法更新。</string>
+    <string name="download_not_removed">無法完全移除下載。請再試一次。</string>
+    <string name="cover_not_removed">無法從快取中移除封面。</string>
+    <string name="choose_audio_file">請選擇音訊檔案。</string>
+    <string name="file_unreadable">無法讀取檔案。請選擇本機音訊檔案。</string>
+    <string name="transcript_not_removed">無法移除文字稿。</string>
+    <string name="link_failed">無法開啟連結。</string>
+
+    <!-- Counted -->
+    <plurals name="episodes_count">
+        <item quantity="other">%d 集</item>
+    </plurals>
+    <plurals name="shows_count">
+        <item quantity="other">%d 個節目</item>
+    </plurals>
+    <plurals name="marks_count">
+        <item quantity="other">%d 個時刻</item>
+    </plurals>
+    <plurals name="recordings_count">
+        <item quantity="other">%d 段錄音</item>
+    </plurals>
+    <plurals name="episodes_loading">
+        <item quantity="other">正在下載 %d 集</item>
+    </plurals>
+    <plurals name="download_episodes_title">
+        <item quantity="other">要下載 %d 集嗎？</item>
+    </plurals>
+</resources>

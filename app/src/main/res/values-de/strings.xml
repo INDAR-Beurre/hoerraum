@@ -8,6 +8,7 @@
     <string name="tab_search">Suche</string>
     <string name="tab_library">Mediathek</string>
     <string name="shows">Sendungen</string>
+    <string name="more_shows">Weitere Sendungen</string>
     <string name="episodes">Folgen</string>
     <string name="episode">Folge</string>
     <string name="new_episodes">Neue Folgen</string>
@@ -48,6 +49,7 @@
     <!-- Dates and lengths -->
     <string name="date_today">Heute</string>
     <string name="date_yesterday">Gestern</string>
+    <string name="earlier">Früher</string>
     <string name="minutes_under_one">&lt; 1 Min.</string>
     <string name="minutes">%1$d Min.</string>
     <string name="hours_minutes">%1$d Std. %2$d Min.</string>
@@ -247,6 +249,8 @@
     <string name="cast_unplayable">Dieses Gerät kann die Folge nicht abspielen.</string>
 
     <!-- Settings -->
+    <string name="app_language">Sprache</string>
+    <string name="car_covers">Große Cover im Auto</string>
     <string name="appearance">Darstellung</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Hell</string>

@@ -12,10 +12,11 @@ Kostenlose Android-App für F.A.Z.-Podcasts, FAZ+ und eigene RSS-Feeds. Ohne eig
 - Neue Folgen auf einen Blick, einzeln oder alle zusammen zum Offline-Hören
 - Shownotes und Transkripte zum Mitlesen, soweit die Sendung sie anbietet
 - Voice Boost, Tempo, Schlaftimer, Zeitmarken und Warteschlange
-- Nest, Fernseher und andere Lautsprecher über Google Cast, unterwegs Android Auto
+- Nest, Fernseher und andere Lautsprecher über Google Cast
+- Android Auto mit großen Covern, für breite, kleine und hochkante Displays
 - FAZ+ mit deinem bestehenden Abo, direkt über FAZ.NET
 - Abos, Downloads und Verlauf bleiben auf deinem Gerät
-- Auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Portugiesisch, Niederländisch, Polnisch, Tschechisch und Türkisch
+- In 30 Sprachen, auf dem Handy und im Auto
 
 Hörraum ist ein unabhängiges Projekt ohne Verbindung zur F.A.Z. Fehler und Wünsche gern als [Issue](https://github.com/xBeurre/hoerraum/issues).
 
@@ -23,13 +24,13 @@ Hörraum ist ein unabhängiges Projekt ohne Verbindung zur F.A.Z. Fehler und Wü
 | --- | --- | --- |
 | [<img src="docs/screenshots/01-heute.png" alt="Startseite mit der neuesten Folge" width="232">](docs/screenshots/01-heute.png) | [<img src="docs/screenshots/02-suche.png" alt="Suche und Cover der Sendungen" width="232">](docs/screenshots/02-suche.png) | [<img src="docs/screenshots/07-player.png" alt="Player mit Tempo, Schlaftimer und Transkript" width="232">](docs/screenshots/07-player.png) |
 
-[Version 2.6](https://github.com/xBeurre/hoerraum/releases/tag/v2.6) · [Alle Screenshots](docs/screenshots/README.md)
+[Version 3.0](https://github.com/xBeurre/hoerraum/releases/tag/v3.0) · [Alle Screenshots](docs/screenshots/README.md)
 
 ## Sprachen
 
-Hörraum spricht die Sprache des Handys. Übersetzt ist die App ins Englische, Deutsche, Französische, Spanische, Italienische, Portugiesische, Niederländische, Polnische, Tschechische und Türkische. Bei allen anderen Sprachen erscheint Englisch. Datum, Komma und Mehrzahl richten sich danach.
+Hörraum spricht die Sprache des Handys. Es gibt sie auf Deutsch, Englisch, Französisch, Spanisch, Italienisch, Portugiesisch, Niederländisch, Polnisch, Tschechisch, Türkisch, Schwedisch, Dänisch, Norwegisch, Finnisch, Ungarisch, Rumänisch, Bulgarisch, Griechisch, Kroatisch, Slowakisch, Ukrainisch, Russisch, Serbisch, Hindi, Vietnamesisch, Japanisch, Koreanisch, vereinfachtem und traditionellem Chinesisch und Indonesisch. Bei allen anderen Sprachen erscheint Englisch. Datum, Komma und Mehrzahl richten sich danach.
 
-Ab Android 13 kannst du nur für Hörraum eine andere Sprache wählen: **Einstellungen → Apps → Hörraum → Sprache**. Titel, Shownotes und Transkripte bleiben in der Sprache des Podcasts.
+Ab Android 13 kannst du nur für Hörraum eine andere Sprache wählen: **Einstellungen → Sprache** in der App. Titel, Shownotes und Transkripte bleiben in der Sprache des Podcasts.
 
 Die Texte stehen in `app/src/main/res/values*/strings.xml`. Verbesserungen von Muttersprachlern sind willkommen.
 
@@ -56,7 +57,11 @@ Das Google Cast SDK [meldet Nutzungsdaten an Google](https://developers.google.c
 
 ## Im Auto
 
-In Android Auto und in Autos mit eingebautem Android findest du **Heute**, **Sendungen**, **Mediathek** und **Downloads**, dazu Suche und Sprachbefehle wie „Spiel Frühdenker“.
+[<img src="docs/screenshots/car/01-heute.png" alt="Startseite auf dem Display im Auto" width="49%">](docs/screenshots/car/01-heute.png) [<img src="docs/screenshots/car/03-player.png" alt="Player auf dem Display im Auto" width="49%">](docs/screenshots/car/03-player.png)
+
+In Android Auto findest du **Heute**, **Sendungen**, **Mediathek** und **Suche**. Angefangene Folgen stehen oben, der Fortschritt liegt auf dem Cover. Darunter kommt, was neu und noch nicht gehört ist. Auf breiten Displays stehen die Reiter neben der Seite, auf hohen darüber, und flache Displays bekommen kleinere Cover. Sprachbefehle wie „Spiel Frühdenker“ gehen auch.
+
+Die großen Cover brauchen ein aktuelles Android Auto. Ältere Versionen zeigen dieselben Seiten als einfache Listen. Mit **Einstellungen → Große Cover im Auto** wechselst du von Hand dorthin.
 
 Android Auto versteckt Apps, die nicht aus dem Play Store kommen. Tippe in den Einstellungen von Android Auto mehrmals auf die Versionsnummer, öffne über das Menü oben rechts die Entwicklereinstellungen und schalte **Unbekannte Quellen** ein.
 
