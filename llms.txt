@@ -6,7 +6,7 @@ Base URL: https://xbeurre.github.io/hoerraum/
 
 ### Kurzprofil / Summary
 - **Platform**: Android 8.0+ (incl. Android Auto and opt-in Google Cast)
-- **Latest Release**: v2.6 (44.6 MB APK, 10 interface languages)
+- **Latest Release**: v3.0 (45.2 MB APK, 30 interface languages)
 - **License**: Apache-2.0
 - **Author**: Alexandre Galke ([xBeurre on GitHub](https://github.com/xBeurre), [Main Site](https://xbeurre.github.io/))
 - **Independence Notice**: Unabhängiges Open-Source-Projekt ohne Verbindung zur Frankfurter Allgemeinen Zeitung (not affiliated with F.A.Z.).
@@ -18,9 +18,9 @@ Base URL: https://xbeurre.github.io/hoerraum/
 - [Author Root llms.txt](https://xbeurre.github.io/llms.txt): Root discovery index for all projects and GitHub Pages sites by Alexandre Galke (xBeurre).
 
 ## App & Downloads
-- [Hörraum Website](https://xbeurre.github.io/hoerraum/): German landing page with screenshots, 30-second app film, feature overview, privacy explanation, and direct APK download.
-- [Direct APK Download (v2.6)](https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk): Android 8+ APK (44.6 MB, SHA-256 `358175487cf8108db2ba83583c36829bb699cdae383d1574aae1b59bbb9eb889`).
-- [Release Notes v2.6](https://github.com/xBeurre/hoerraum/releases/tag/v2.6): Speakers, Android Auto, ten languages, and latest improvements.
+- [Hörraum Website](https://xbeurre.github.io/hoerraum/): German landing page (English version at https://xbeurre.github.io/hoerraum/en/) with screenshots, 30-second app film, feature overview, privacy explanation, and direct APK download.
+- [Direct APK Download (v3.0)](https://github.com/xBeurre/hoerraum/releases/download/v3.0/Hoerraum-3.0.apk): Android 8+ APK (45.2 MB, SHA-256 `e3e7fde9e7f9d64e8fbedfe97dbcdeb7dd8b65981be619d642b88920b325b391`).
+- [Release Notes v3.0](https://github.com/xBeurre/hoerraum/releases/tag/v3.0): Own Android Auto pages with large covers, 30 languages, and latest improvements.
 - [All Releases](https://github.com/xBeurre/hoerraum/releases): Full version history on GitHub.
 
 ## Source Code & Documentation

@@ -123,6 +123,8 @@ a { color: inherit; text-underline-offset: 0.25em; text-decoration-thickness: 1p
   stroke-width: 2.75;
   stroke-linecap: round;
 }
+.language { padding: 0.625rem 0; color: var(--muted); text-decoration: none; transition: color 200ms; }
+.language:hover { color: var(--ink); }
 .button-small { min-height: 2.75rem; padding: 0 1.25rem; font-size: 0.9375rem; }
 
 /* Hero */
@@ -279,6 +281,31 @@ html:has(.film-dialog[open]) { overflow: hidden; }
   padding: 0 var(--gutter);
 }
 .plus .screen { justify-self: center; width: min(100%, 20.7rem); }
+
+/* Car */
+.car {
+  max-width: calc(80rem + 2 * var(--gutter));
+  margin: var(--space) auto 0;
+  padding: 0 var(--gutter);
+}
+.car-copy { display: grid; justify-items: center; text-align: center; }
+.car-copy p { max-width: 34rem; margin-top: 1.25rem; }
+.dash { margin-top: 3rem; }
+.dash img { width: 100%; border-radius: clamp(1rem, 1.7vw, 1.5rem); }
+.dash figcaption { margin-top: 0.875rem; color: var(--muted); font-size: 0.875rem; text-align: center; }
+/* Two flat displays beside a tall one, all at the same height. */
+.car-shapes {
+  display: grid;
+  grid-template-columns: 1.72fr 1fr;
+  gap: clamp(0.75rem, 1.6vw, 1.25rem);
+  max-width: 62rem;
+  margin: clamp(4rem, 8vw, 6rem) auto 0;
+}
+.car-shapes p { grid-column: 1 / -1; margin-bottom: 1rem; color: var(--ink); font-size: clamp(1.25rem, 2.2vw, 1.625rem); font-weight: 600; line-height: 1.3; letter-spacing: -0.02em; text-align: center; text-wrap: balance; }
+.car-shapes img { width: 100%; border-radius: clamp(0.5rem, 1.2vw, 1rem); box-shadow: 0 0 0 1px #2c2c30; }
+.car-shapes .tall { grid-column: 2; grid-row: 2 / span 2; height: 100%; object-fit: cover; object-position: top; }
+.car details { max-width: 40rem; margin: 2.5rem auto 0; text-align: center; }
+.car details p { font-size: 1rem; }
 
 /* Data */
 .data {

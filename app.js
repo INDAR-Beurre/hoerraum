@@ -1,3 +1,5 @@
+/* Both language pages share this file, so its paths start here and not at the page. */
+const root = new URL(".", document.currentScript.src);
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const wide = matchMedia("(min-width: 860px)");
 
@@ -29,7 +31,7 @@ let reelTick = 0;
 
 /* Loaded whole before use, so jumping to any picture never waits for the network. */
 async function loadReel() {
-  const source = `assets/video/film-scroll-${upright.matches ? "tall" : "wide"}.mp4`;
+  const source = new URL(`assets/video/film-scroll-${upright.matches ? "tall" : "wide"}.mp4`, root).href;
   if (source === reelSource) return;
   reelSource = source;
   let address = source;
@@ -161,17 +163,18 @@ layoutFeatures();
 document.querySelectorAll("[data-copy]").forEach(button => {
   const source = document.querySelector(button.dataset.copy);
   const status = button.parentElement.querySelector("[role='status']");
+  const label = button.textContent;
   button.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(source.textContent);
-      button.textContent = "Kopiert";
-      status.textContent = "Prüfsumme kopiert.";
+      button.textContent = button.dataset.done;
+      status.textContent = button.dataset.note;
     } catch {
       getSelection().selectAllChildren(source);
-      status.textContent = "Kopieren nicht möglich. Die Prüfsumme ist markiert.";
+      status.textContent = button.dataset.failed;
     }
     setTimeout(() => {
-      button.textContent = "Kopieren";
+      button.textContent = label;
       status.textContent = "";
     }, 2400);
   });

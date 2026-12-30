@@ -19,6 +19,9 @@
     <meta property="og:image:alt" content="Zwei Ansichten der Hörraum-App auf Android" />
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="canonical" href="https://xbeurre.github.io/hoerraum/" />
+    <link rel="alternate" hreflang="de" href="https://xbeurre.github.io/hoerraum/" />
+    <link rel="alternate" hreflang="en" href="https://xbeurre.github.io/hoerraum/en/" />
+    <link rel="alternate" hreflang="x-default" href="https://xbeurre.github.io/hoerraum/en/" />
     <link rel="alternate" type="text/markdown" href="https://xbeurre.github.io/hoerraum/index.html.md" title="Markdown version" />
     <link rel="alternate" type="text/plain" href="https://xbeurre.github.io/hoerraum/llms.txt" title="LLMs directory" />
     <link rel="describedby" type="text/plain" href="https://xbeurre.github.io/hoerraum/llms.txt" />
@@ -26,8 +29,8 @@
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="site.webmanifest" />
     <link rel="preload" href="assets/fonts/PlusJakartaSans.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=85ba7e15aa" />
-    <script src="app.js?v=32d92ab372" defer></script>
+    <link rel="stylesheet" href="styles.css?v=3fb9db71d2" />
+    <script src="app.js?v=243c4ab6d5" defer></script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -46,17 +49,17 @@
             "name": "Hörraum",
             "applicationCategory": "MultimediaApplication",
             "operatingSystem": "Android 8.0+",
-            "softwareVersion": "2.6",
-            "fileSize": "44.6MB",
-            "inLanguage": ["de", "en"],
+            "softwareVersion": "3.0",
+            "fileSize": "45.2MB",
+            "inLanguage": ["bg", "cs", "da", "de", "el", "en", "es", "fi", "fr", "hi", "hr", "hu", "id", "it", "ja", "ko", "nb", "nl", "pl", "pt", "ro", "ru", "sk", "sr", "sv", "tr", "uk", "vi", "zh-Hans", "zh-Hant"],
             "isAccessibleForFree": true,
             "offers": {
               "@type": "Offer",
               "price": "0",
               "priceCurrency": "EUR"
             },
-            "downloadUrl": "https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk",
-            "releaseNotes": "https://github.com/xBeurre/hoerraum/releases/tag/v2.6",
+            "downloadUrl": "https://github.com/xBeurre/hoerraum/releases/download/v3.0/Hoerraum-3.0.apk",
+            "releaseNotes": "https://github.com/xBeurre/hoerraum/releases/tag/v3.0",
             "license": "https://spdx.org/licenses/Apache-2.0.html",
             "url": "https://xbeurre.github.io/hoerraum/",
             "codeRepository": "https://github.com/xBeurre/hoerraum",
@@ -94,8 +97,10 @@
       <nav aria-label="Hauptnavigation">
         <a href="#funktionen">Funktionen</a>
         <a href="#faz-plus">FAZ+</a>
+        <a href="#auto">Auto</a>
         <a href="#daten">Datenschutz</a>
       </nav>
+      <a class="language" href="en/" hreflang="en" lang="en">English</a>
       <a class="button button-small" href="#download">Download</a>
     </header>
 
@@ -104,7 +109,7 @@
         <div class="hero-copy">
           <h1 id="hero-title"><span class="nowrap">F.A.Z.-Podcasts</span> für&nbsp;Android</h1>
           <p>Alle öffentlichen Sendungen, FAZ+ und deine eigenen <span class="nowrap">RSS-Feeds</span> in einer kostenlosen App.</p>
-          <a class="button" href="https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk">APK herunterladen</a>
+          <a class="button" href="https://github.com/xBeurre/hoerraum/releases/download/v3.0/Hoerraum-3.0.apk">APK herunterladen</a>
         </div>
 
         <div class="lineup" data-lineup>
@@ -157,8 +162,8 @@
 
         <article class="feature">
           <div class="feature-copy">
-            <h2>Auf dem Lautsprecher und im Auto</h2>
-            <p>Schick eine Folge aus dem Player auf Nest Audio, Nest Hub oder den Fernseher. Sie läuft dort an derselben Stelle weiter. Unterwegs findest du deine Sendungen in Android Auto.</p>
+            <h2>Auf dem Lautsprecher weiterhören</h2>
+            <p>Schick eine Folge aus dem Player auf Nest Audio, Nest Hub oder den Fernseher. Sie läuft dort an derselben Stelle weiter.</p>
           </div>
           <figure class="detail"><img src="assets/images/feature-lautsprecher.webp" alt="Auswahl „Wiedergabe auf“ mit dem Handy und mehreren Lautsprechern im WLAN" width="720" height="1600" loading="lazy" /></figure>
         </article>
@@ -204,6 +209,30 @@
         </div>
       </section>
 
+      <section class="car" id="auto" aria-labelledby="car-title">
+        <div class="car-copy">
+          <h2 id="car-title">Im Auto geht es weiter</h2>
+          <p>In Android Auto stehen angefangene Folgen ganz oben, darunter alles Neue von heute. Die Cover sind groß genug für einen kurzen Blick.</p>
+        </div>
+        <figure class="dash">
+          <picture>
+            <source media="(max-width: 620px)" srcset="assets/images/auto-hoch.webp" width="1080" height="1080" />
+            <img src="assets/images/auto.webp" alt="Armaturenbrett eines Kleinwagens in der Abenddämmerung, auf dem Display läuft eine Folge in Hörraum" width="1920" height="1080" loading="lazy" />
+          </picture>
+          <figcaption>Das Auto ist mit KI erzeugt, der Player auf dem Display ist ein echter Screenshot.</figcaption>
+        </figure>
+        <div class="car-shapes">
+          <p>Hörraum passt sich dem Display an, ob breit, klein oder hochkant.</p>
+          <img src="assets/images/auto-heute.webp" alt="Startseite im Auto mit zwei angefangenen Folgen und den neuen Folgen von heute" width="1280" height="628" loading="lazy" />
+          <img src="assets/images/auto-breit.webp" alt="Player auf einem breiten Display mit Cover, Zeitleiste und Bedienung" width="1280" height="548" loading="lazy" />
+          <img class="tall" src="assets/images/auto-hochkant.webp" alt="Startseite auf einem hohen Display mit den Reitern oben und einer langen Folgenliste" width="1080" height="1728" loading="lazy" />
+        </div>
+        <details>
+          <summary>So erscheint Hörraum in Android Auto</summary>
+          <p>Android Auto versteckt Apps, die nicht aus dem Play Store kommen. Tippe auf dem Handy in den Einstellungen von Android Auto mehrmals auf die Versionsnummer. Öffne dann über das Menü oben rechts die Entwicklereinstellungen und schalte „Unbekannte Quellen“ ein.</p>
+        </details>
+      </section>
+
       <section class="data" id="daten" aria-labelledby="data-title">
         <h2 id="data-title">Deine Daten bleiben auf deinem Handy</h2>
         <div>
@@ -215,13 +244,13 @@
 
       <section class="download" id="download" aria-labelledby="download-title">
         <h2 id="download-title">Hörraum herunterladen</h2>
-        <p>Version 2.6 für Android 8 oder neuer, 44,6&nbsp;MB. Die App spricht zehn Sprachen und richtet sich nach deinem Handy. Bei einem Update bleiben Abos, Downloads und Hörstände erhalten.</p>
-        <a class="button" href="https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk">APK herunterladen</a>
-        <a class="text-link" href="https://github.com/xBeurre/hoerraum/releases/tag/v2.6">Was ist neu?</a>
+        <p>Version 3.0 für Android 8 oder neuer, 45,2&nbsp;MB. Die App spricht 30 Sprachen und richtet sich nach deinem Handy. Bei einem Update bleiben Abos, Downloads und Hörstände erhalten.</p>
+        <a class="button" href="https://github.com/xBeurre/hoerraum/releases/download/v3.0/Hoerraum-3.0.apk">APK herunterladen</a>
+        <a class="text-link" href="https://github.com/xBeurre/hoerraum/releases/tag/v3.0">Was ist neu?</a>
         <details>
           <summary>SHA-256-Prüfsumme</summary>
-          <code id="checksum">358175487cf8108db2ba83583c36829bb699cdae383d1574aae1b59bbb9eb889</code>
-          <button type="button" data-copy="#checksum">Kopieren</button>
+          <code id="checksum">e3e7fde9e7f9d64e8fbedfe97dbcdeb7dd8b65981be619d642b88920b325b391</code>
+          <button type="button" data-copy="#checksum" data-done="Kopiert" data-note="Prüfsumme kopiert." data-failed="Kopieren nicht möglich. Die Prüfsumme ist markiert.">Kopieren</button>
           <span class="visually-hidden" role="status"></span>
         </details>
       </section>

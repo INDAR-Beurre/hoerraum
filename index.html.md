@@ -3,8 +3,9 @@
 Alle öffentlichen Sendungen, FAZ+ und deine eigenen RSS-Feeds in einer kostenlosen App.
 
 - Canonical URL: https://xbeurre.github.io/hoerraum/
-- APK herunterladen (v2.6, Android 8+, 44,6 MB): https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk
-- SHA-256: `358175487cf8108db2ba83583c36829bb699cdae383d1574aae1b59bbb9eb889`
+- English: https://xbeurre.github.io/hoerraum/en/
+- APK herunterladen (v3.0, Android 8+, 45,2 MB): https://github.com/xBeurre/hoerraum/releases/download/v3.0/Hoerraum-3.0.apk
+- SHA-256: `e3e7fde9e7f9d64e8fbedfe97dbcdeb7dd8b65981be619d642b88920b325b391`
 - Quellcode: https://github.com/xBeurre/hoerraum
 - LLMs Directory: https://xbeurre.github.io/hoerraum/llms.txt
 
@@ -17,6 +18,10 @@ Alle öffentlichen Sendungen, FAZ+ und deine eigenen RSS-Feeds in einer kostenlo
 - **Die passende Folge finden**: Suche nach Sendungen und Folgen. Filter zeigen dir nur Folgen mit Transkript, bis 15 Minuten oder aus deinen Downloads.
 - **Alles in der Mediathek**: Gemerkte Folgen, Downloads, Verlauf, Warteschlange, Zeitmarken, eigene RSS-Feeds und lokale Audiodateien.
 
+## Im Auto geht es weiter
+
+In Android Auto stehen angefangene Folgen ganz oben, darunter alles Neue von heute. Die Seiten passen sich breiten, kleinen und hochkanten Displays an.
+
 ## FAZ+ mit deinem Abo
 
 Melde dich in der App direkt bei FAZ.NET an. Danach findest du die geschützten Folgen nach Sendung sortiert.
@@ -27,10 +32,10 @@ Hörraum hat kein eigenes Nutzerkonto und keinen eigenen Server. Abos, Downloads
 
 ## Hörraum herunterladen
 
-Version 2.6 für Android 8 oder neuer, 44,6 MB. Die App spricht zehn Sprachen und richtet sich nach deinem Handy. Bei einem Update bleiben Abos, Downloads und Hörstände erhalten.
+Version 3.0 für Android 8 oder neuer, 45,2 MB. Die App spricht 30 Sprachen und richtet sich nach deinem Handy. Bei einem Update bleiben Abos, Downloads und Hörstände erhalten.
 
-- APK: https://github.com/xBeurre/hoerraum/releases/download/v2.6/Hoerraum-2.6.apk
-- Was ist neu? https://github.com/xBeurre/hoerraum/releases/tag/v2.6
+- APK: https://github.com/xBeurre/hoerraum/releases/download/v3.0/Hoerraum-3.0.apk
+- Was ist neu? https://github.com/xBeurre/hoerraum/releases/tag/v3.0
 - Lizenzen: https://github.com/xBeurre/hoerraum/blob/main/licenses/NOTICE.txt
 
 Hörraum ist ein unabhängiges Projekt ohne Verbindung zur Frankfurter Allgemeinen Zeitung.
