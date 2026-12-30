@@ -40,10 +40,10 @@ internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStag
     val saved = ep.id in lib.saved
     val art = ep.artwork(lib)
     Column(Modifier.fillMaxSize().systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        PlayerBar(handle, { nav.player = false }) {
+        PlayerBar(handle, stage, { nav.player = false }) {
             GlassIconButton(Icons.Rounded.MoreHoriz, "Episodendetails", size = 40.dp, width = 56.dp) { nav.info(ep) }
         }
-        PlayerLayout(Modifier.weight(1f), { side ->
+        PlayerLayout(Modifier.weight(1f), stage, { side ->
             CoverStage(art, ep.show, side, lib.playing, stage, wash) {
                 GlassTransport(lib.playing, lib.buffering, true, { lib.toggle(ep) },
                     { lib.seek(lib.position - 10_000) }, { lib.seek(lib.position + 30_000) })

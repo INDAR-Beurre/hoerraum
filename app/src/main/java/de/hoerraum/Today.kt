@@ -159,10 +159,10 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
         !show.custom && show.page != FAZ_PODCASTS -> listOf(ToolbarAction(Icons.Rounded.Headphones, "FAZ+") { nav.openFaz(show.page) })
         else -> emptyList()
     }
-    Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(actions, { nav.show = "" }) { key(name) {
+    Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(actions, nav::closeShow) { key(name) {
         LazyColumn(Modifier.widthIn(max = 700.dp).fillMaxSize(), contentPadding = pad) {
             if (show == null) {
-                item { TitleRow("Sendungen", nav) { nav.show = "" } }
+                item { TitleRow("Sendungen", nav, nav::closeShow) }
                 items(lib.shows) {
                     ShowRow(it, if (it.name in lib.following) "Abonniert" else "",
                         if (it.name in lib.following) Icons.Rounded.CheckCircle else Icons.Rounded.ChevronRight) { nav.show = it.name }
@@ -171,7 +171,7 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                 item {
                     if (LocalFloatingChrome.current) Spacer(Modifier.height(62.dp))
                     else Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück") { nav.show = "" }
+                        Action(Icons.AutoMirrored.Rounded.ArrowBack, "Zurück", click = nav::closeShow)
                         Spacer(Modifier.weight(1f))
                         if (!show.custom && show.page != FAZ_PODCASTS) QuietButton(onClick = { nav.openFaz(show.page) }) {
                             Text("FAZ+")
@@ -183,7 +183,9 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         Artwork(show.art, show.name, 112, 20)
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text(show.name, style = type.titleLarge, letterSpacing = (-.5).sp)
+                            // Long German names are divided where a dictionary would.
+                            Text(show.name, style = type.titleLarge.copy(hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
+                                localeList = androidx.compose.ui.text.intl.LocaleList("de")), letterSpacing = (-.5).sp)
                             val follows = name in lib.following
                             SoftButton(onClick = { if (show.custom && follows) removing = true else lib.follow(show) }) {
                                 Icon(if (follows) Icons.Rounded.Check else Icons.Rounded.Add, null, Modifier.size(19.dp))

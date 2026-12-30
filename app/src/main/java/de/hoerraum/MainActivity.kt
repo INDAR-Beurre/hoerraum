@@ -45,7 +45,7 @@ class MainActivity : ComponentActivity() {
                 launch {
                     while (true) {
                         library.refreshIfStale()
-                        delay(CATALOG_TTL)
+                        delay(CATALOG_CHECK)
                     }
                 }
                 snapshotFlow { library.playing && !library.buffering }.collectLatest { active ->
@@ -78,6 +78,17 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        library.visible = true
+        library.checkNews()
+    }
+
+    override fun onStop() {
+        library.visible = false
+        super.onStop()
+    }
+
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (event.actionMasked == MotionEvent.ACTION_DOWN) Touch.down = true
         return try { super.dispatchTouchEvent(event) } finally {
@@ -91,6 +102,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun receive(intent: Intent) {
+        if (intent.action == News.ACTION) {
+            // Reopened from the recent apps, the old tap says nothing any more.
+            if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) library.openShow = intent.getStringExtra(News.SHOW)
+            return
+        }
         if (intent.action != Intent.ACTION_SEND || intent.type != "text/plain") return
         val safe = publisherLink(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty())
         if (safe == null) library.notice("Nur Podcast- und Artikellinks von FAZ.NET lassen sich speichern.")

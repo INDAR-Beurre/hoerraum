@@ -1,6 +1,10 @@
 package de.hoerraum
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -38,8 +42,9 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     LaunchedEffect(browsing, mode) { if (!browsing && mode == 0) lib.loadPublisherAll() }
     val episodes = lib.episodes
     val offline = lib.offline
-    val results by produceState(emptyList<Episode>(), term, episodes, mode, offline) {
-        if (browsing) { value = emptyList(); return@produceState }
+    // Null until the first answer is there: nothing found is only said once that is known.
+    val results by produceState<List<Episode>?>(null, term, episodes, mode, offline) {
+        if (browsing) { value = null; return@produceState }
         if (term.isNotEmpty()) delay(100)
         value = withContext(Dispatchers.Default) {
             episodes.filter { ep ->
@@ -60,6 +65,18 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     val list = rememberLazyListState()
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480) 2 else 3
     val rows = remember(columns, lib.shows) { lib.shows.chunked(columns) }
+    val active = LocalPageActive.current
+    // Back first undoes the search, then leaves the page.
+    BackHandler(enabled = (mode != 0 || query.isNotEmpty()) && active() && !(nav.player && lib.current != null) &&
+        nav.publisher?.showControls != true) { mode = 0; query = "" }
+    // Covers and results rise in place of each other instead of flipping over.
+    val first = remember { booleanArrayOf(true) }
+    val arrival = remember(browsing, mode) { Animatable(if (first[0]) 1f else 0f).also { first[0] = false } }
+    LaunchedEffect(arrival) { arrival.animateTo(1f, tween(260, easing = LinearOutSlowInEasing)) }
+    val arriving = Modifier.graphicsLayer {
+        alpha = arrival.value
+        translationY = (1f - arrival.value) * 18.dp.toPx()
+    }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = pad) {
         item {
             SearchField(query, "Folgen oder Sendungen") { query = it; list.requestScrollToItem(0) }
@@ -67,7 +84,7 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
         }
         if (browsing) {
             items(rows, key = { it.first().name }) { row ->
-                Row(Modifier.gutter().fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(arriving.gutter().fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { show ->
                         Box(Modifier.weight(1f).aspectRatio(1f)
                             .clip(SmoothShape(16.dp)).clickable { Haptics.play(Buzz.Tap); nav.show = show.name }) {
@@ -91,14 +108,15 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
             }
             if (plus.isNotEmpty()) {
                 item { Section("FAZ+") }
-                items(plus, key = { it.page }) { MovingRow { PublisherEpisodeRow(lib, nav, it) } }
+                items(plus, key = { it.page }) { MovingRow { Box(arriving) { PublisherEpisodeRow(lib, nav, it) } } }
             }
-            if (results.isNotEmpty()) {
+            val found = results
+            if (!found.isNullOrEmpty()) {
                 item { Section("Folgen") }
-                items(results, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it) } }
+                items(found, key = { it.id }) { MovingRow { Box(arriving) { EpisodeRow(lib, nav, it) } } }
             } else if (plus.isEmpty() && lib.syncing) {
                 item { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 20.dp)) }
-            } else if (plus.isEmpty()) item {
+            } else if (plus.isEmpty() && found != null) item {
                 Note(Icons.Rounded.SearchOff, "Keine passenden Folgen",
                     action = "Zurücksetzen") { mode = 0; query = "" }
             }
@@ -159,41 +177,40 @@ fun PlusPage(lib: Library, nav: Pages, pad: PaddingValues) {
     } }
 }
 
+private val shelves = listOf("Gemerkt", "Downloads", "Verlauf", "Zeitmarken", "Abos", "Eigene Audios")
+
 @Composable
-fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: () -> Boolean) {
-    var mode by rememberSaveable { mutableIntStateOf(-1) }
-    BackHandler(enabled = active() && mode >= 0 && !(nav.player && lib.current != null) && nav.show.isEmpty() &&
-        nav.publisher?.showControls != true) { mode = -1 }
-    val list = rememberLazyListState()
-    var addingFeed by rememberSaveable { mutableStateOf(false) }
-    if (addingFeed) RssDialog(lib, { addingFeed = false }) { show ->
-        addingFeed = false
-        mode = 4
+private fun rememberFileImport(lib: Library, nav: Pages): () -> Unit {
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) lib.addRecording(uri) { ep -> nav.shelf = 5; nav.info(ep) }
+    }
+    return { pick.launch(arrayOf("audio/*")) }
+}
+
+@Composable
+private fun rememberFeedImport(lib: Library, nav: Pages): () -> Unit {
+    var adding by rememberSaveable { mutableStateOf(false) }
+    if (adding) RssDialog(lib, { adding = false }) { show ->
+        adding = false
+        nav.shelf = 4
         nav.show = show.name
     }
-    val choices = listOf("Gemerkt", "Downloads", "Verlauf", "Zeitmarken", "Abos", "Eigene Audios")
-    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) lib.addRecording(uri) { ep -> mode = 5; nav.info(ep) }
-    }
-    val selectFile = { pick.launch(arrayOf("audio/*")) }
-    val episodes = when (mode) {
-        0 -> lib.byId(lib.saved)
-        1 -> lib.byId(lib.downloadProgress.keys + lib.failedDownloads + lib.offline)
-        2 -> lib.byId(lib.history)
-        5 -> lib.episodes.filter { it.local }
-        else -> emptyList()
-    }
-    LaunchedEffect(mode) { list.scrollToItem(0) }
-    GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }),
-        if (mode < 0) null else ({ mode = -1 })) { LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = pad) {
-        if (mode < 0) {
+    return { adding = true }
+}
+
+@Composable
+fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues) {
+    val selectFile = rememberFileImport(lib, nav)
+    val addFeed = rememberFeedImport(lib, nav)
+    GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings })) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
             item { TitleRow("Mediathek", nav) }
             val icons = listOf(Icons.Rounded.BookmarkBorder, Icons.Rounded.Download, Icons.Rounded.History,
                 Icons.Rounded.Flag, Icons.Rounded.Podcasts, Icons.Rounded.AudioFile)
             item {
                 GroupedList(Modifier.gutter()) {
-                    choices.forEachIndexed { index, name ->
-                        ListRow(name, index == 0, index == choices.lastIndex, onClick = { mode = index },
+                    shelves.forEachIndexed { index, name ->
+                        ListRow(name, index == 0, index == shelves.lastIndex, onClick = { nav.shelf = index },
                             leading = { Icon(icons[index], null, tint = ink.primary) },
                             trailing = { Icon(Icons.Rounded.ChevronRight, null, tint = ink.onSurfaceVariant) })
                     }
@@ -204,15 +221,31 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: () -> Bool
                 GroupedList(Modifier.gutter()) {
                     ListRow("Warteschlange", true, false, onClick = { nav.panel = Panel.Queue },
                         leading = { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null, tint = ink.primary) })
-                    ListRow("RSS-Feed hinzufügen", false, false, onClick = { addingFeed = true },
+                    ListRow("RSS-Feed hinzufügen", false, false, onClick = addFeed,
                         leading = { Icon(Icons.Rounded.Add, null, tint = ink.primary) })
                     ListRow("Audio importieren", false, true, onClick = selectFile,
                         leading = { Icon(Icons.Rounded.Add, null, tint = ink.primary) })
                 }
             }
-            return@LazyColumn
         }
-        item { TitleRow(choices[mode], nav) { mode = -1 } }
+    }
+}
+
+/** One part of the Mediathek, as a page of its own. */
+@Composable
+internal fun ShelfPage(lib: Library, nav: Pages, pad: PaddingValues, mode: Int) {
+    val selectFile = rememberFileImport(lib, nav)
+    val addFeed = rememberFeedImport(lib, nav)
+    val episodes = when (mode) {
+        0 -> lib.byId(lib.saved)
+        1 -> lib.byId(lib.downloadProgress.keys + lib.failedDownloads + lib.offline)
+        2 -> lib.byId(lib.history)
+        5 -> lib.episodes.filter { it.local }
+        else -> emptyList()
+    }
+    Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, "Einstellungen") { nav.panel = Panel.Settings }),
+        { nav.shelf = -1 }) { LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
+        item { TitleRow(shelves[mode], nav) { nav.shelf = -1 } }
         if (mode == 5 && episodes.isNotEmpty()) item { OptionRow(Icons.Rounded.Add, "Audio importieren", ink.primary, selectFile) }
         when (mode) {
             3 -> {
@@ -222,7 +255,7 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: () -> Bool
                 items(lib.marks) { mark -> MarkRow(lib, nav, mark) }
             }
             4 -> {
-                item { OptionRow(Icons.Rounded.Add, "RSS-Feed hinzufügen", ink.primary) { addingFeed = true } }
+                item { OptionRow(Icons.Rounded.Add, "RSS-Feed hinzufügen", ink.primary, addFeed) }
                 if (lib.following.isEmpty()) item {
                     Note(Icons.Rounded.Podcasts, "Noch keine Abos", action = "Sendungen entdecken") { nav.show = "*" }
                 }
@@ -243,7 +276,7 @@ fun LibraryPage(lib: Library, nav: Pages, pad: PaddingValues, active: () -> Bool
                 items(episodes, key = { it.id }) { MovingRow { EpisodeRow(lib, nav, it) } }
             }
         }
-    } }
+    } } }
 }
 
 @Composable

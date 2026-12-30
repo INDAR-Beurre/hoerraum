@@ -49,6 +49,12 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
             SwitchRow("Automatisch weiterspielen", lib.autoQueue, lib::toggleAutoQueue)
         }
         Group("Folgen") {
+            val ask = rememberNewsRequest(lib, insist = true)
+            SwitchRow("Neue Folgen melden", lib.news) {
+                val on = !lib.news
+                lib.changeNews(on)
+                if (on && !lib.news) ask()
+            }
             SwitchRow("Gehörte auf Heute ausblenden", lib.hideHeard, lib::toggleHideHeard)
             SwitchRow("Ältere automatisch als gehört", lib.autoHeard, lib::toggleAutoHeard)
             SwitchRow("Download-Knopf auf Heute", lib.todayDownloads, lib::toggleTodayDownloads)

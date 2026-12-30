@@ -9,9 +9,14 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -153,10 +158,12 @@ private fun Density.window(stage: PlayerStage, size: Size): Rect =
 
 /**
  * Opens [content] out of the mini player and folds it back in. The cover travels between both places.
- * The content stays composed after the first idle moment, so opening only has to move it.
+ * The content stays composed after the first idle moment, so opening only has to move it. On the way
+ * down [mini], the words and keys of the mini player, come in beside the cover before the page is gone.
  */
 @Composable
 internal fun PlayerHost(stage: PlayerStage, open: Boolean, art: String, show: String, setOpen: (Boolean) -> Unit,
+    mini: @Composable RowScope.() -> Unit,
     content: @Composable (Modifier, CoverWash) -> Unit) {
     val scope = rememberCoroutineScope()
     val isOpen by rememberUpdatedState(open)
@@ -233,11 +240,12 @@ internal fun PlayerHost(stage: PlayerStage, open: Boolean, art: String, show: St
             Box(Modifier.fillMaxSize().graphicsLayer {
                 val p = stage.progress.coerceIn(0f, 1f)
                 translationY = window(stage, size).top
-                alpha = ((p - .08f) / .36f).coerceIn(0f, 1f)
+                alpha = ((p - .32f) / .28f).coerceIn(0f, 1f)
                 compositingStrategy = CompositingStrategy.ModulateAlpha
             }) {
                 Box(Modifier.fillMaxSize().onGloballyPositioned(stage::pageAt).nestedScroll(nested)) { content(handle, wash) }
             }
+            TravellingRow(stage, mini)
         }
     }
 }
@@ -255,14 +263,48 @@ private fun TravellingCover(stage: PlayerStage, art: String, show: String) {
         scaleY = scaleX
         translationX = at.left
         translationY = at.top
-        shape = RoundedCornerShape(CoverRadius.dp)
         shadowElevation = p * coverShadow(rest.width / size.width).toPx()
-    }.graphicsLayer {
-        val p = stage.progress.coerceIn(0f, 1f)
-        val shrink = thumb(stage.dock).width / size.width
+        // The shadow has to be cast by the same corners the cover is cut to, or it shows around them.
+        val shrink = from.width / size.width
         shape = SmoothShape(lerp(ThumbRadius / shrink.coerceAtLeast(.05f), CoverRadius.toFloat(), p).dp)
         clip = true
     }) { Artwork(art, show, side.value.toInt(), 0, Modifier.fillMaxSize()) }
+}
+
+/** Beside the travelling cover, and in the end exactly where the mini player has them. */
+@Composable
+private fun TravellingRow(stage: PlayerStage, content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.whileTrue { stage.progress < RowGone }.clearAndSetSemantics { }.layout { measurable, constraints ->
+        val p = stage.progress.coerceIn(0f, 1f)
+        val from = thumb(stage.dock)
+        val cover = lerp(from, stage.coverRect() ?: from, p)
+        val all = window(stage, Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat()))
+        val width = (all.right - cover.right).toInt().coerceAtLeast(0)
+        val placeable = measurable.measure(Constraints(minWidth = width, maxWidth = width, maxHeight = constraints.maxHeight))
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.placeWithLayer(cover.right.toInt(), (cover.center.y - placeable.height / 2f).toInt()) {
+                alpha = ((RowGone - p) / .22f).coerceIn(0f, 1f)
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+        }
+    }.padding(end = 6.dp), verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+private const val RowGone = .42f
+
+/** What stands under the cover moves up with its lower edge, so the shrinking page never tears open. */
+internal fun Modifier.followCover(stage: PlayerStage) = graphicsLayer {
+    val p = stage.progress.coerceIn(0f, 1f)
+    if (p >= 1f) return@graphicsLayer
+    val rest = stage.coverRect() ?: return@graphicsLayer
+    val page = stage.pageSize ?: return@graphicsLayer
+    val top = window(stage, Size(page.width.toFloat(), page.height.toFloat())).top
+    translationY = lerp(thumb(stage.dock), rest, p).bottom - top - rest.bottom
+}
+
+/** The bar and the keys over the cover give way before the shrinking cover gets to them. */
+internal fun Modifier.goneBy(stage: PlayerStage, from: Float, to: Float) = graphicsLayer {
+    alpha = ((stage.progress - to) / (from - to)).coerceIn(0f, 1f)
 }
 
 internal fun coverShadow(scale: Float) = ((scale - .91f) * 130f).coerceAtLeast(0f).dp

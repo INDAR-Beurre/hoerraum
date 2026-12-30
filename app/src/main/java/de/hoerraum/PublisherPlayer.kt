@@ -164,6 +164,21 @@ private fun publisherState(page: String, command: String, seek: Long? = null, sp
 """.trimIndent()
 
 @Composable
+internal fun RowScope.PublisherWords(session: PublisherSession, ep: PublisherEpisode) {
+    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+        Text(ep.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.titleSmall)
+        Text(fields("FAZ+", if (session.durationMs > 0) clock(session.positionMs) else ep.show), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = type.bodySmall, color = ink.onSurfaceVariant)
+        if (session.durationMs > 0) {
+            LinearProgressIndicator(
+                progress = { (session.positionMs.toFloat() / session.durationMs).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(top = 7.dp).height(2.dp),
+                gapSize = 0.dp, drawStopIndicator = {})
+        }
+    }
+}
+
+@Composable
 internal fun PublisherMiniPlayer(session: PublisherSession, dock: Modifier, close: () -> Unit) {
     val ep = session.episode ?: return
     Row(Modifier.miniPlayer().then(dock).liquidTug(maxX = 10.dp, maxY = 6.dp)
@@ -172,17 +187,7 @@ internal fun PublisherMiniPlayer(session: PublisherSession, dock: Modifier, clos
         .padding(start = 11.dp, end = 6.dp).heightIn(min = 64.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Artwork(ep.art, ep.show, 42, 15)
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-            Text(ep.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.titleSmall)
-            Text(fields("FAZ+", if (session.durationMs > 0) clock(session.positionMs) else ep.show), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = type.bodySmall, color = ink.onSurfaceVariant)
-            if (session.durationMs > 0) {
-                LinearProgressIndicator(
-                    progress = { (session.positionMs.toFloat() / session.durationMs).coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth().padding(top = 7.dp).height(2.dp),
-                    gapSize = 0.dp, drawStopIndicator = {})
-            }
-        }
+        PublisherWords(session, ep)
         if (session.preparing) {
             CircularProgressIndicator(Modifier.padding(12.dp).size(22.dp), strokeWidth = 2.dp)
         } else Action(if (session.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,

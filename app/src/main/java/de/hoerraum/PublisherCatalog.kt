@@ -15,6 +15,8 @@ data class PublisherEpisode(
 )
 
 internal const val CATALOG_TTL = 15 * 60_000L
+/** How often an open page looks again. A little longer, or the last answer would still count as fresh. */
+internal const val CATALOG_CHECK = CATALOG_TTL + 60_000L
 internal fun isFresh(timestamp: Long, now: Long) =
     timestamp > 0 && now - timestamp in 0L until CATALOG_TTL
 

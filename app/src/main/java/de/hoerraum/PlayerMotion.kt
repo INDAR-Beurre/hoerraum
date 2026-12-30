@@ -51,6 +51,7 @@ internal fun CoverStage(art: String, show: String, side: Int, playing: Boolean, 
     val source = remember { GlassSource() }
     val ground = ink.background
     val place = remember { arrayOfNulls<LayoutCoordinates>(1) }
+    val goneBy = Modifier.followCover(stage).goneBy(stage, .95f, .66f)
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.fillMaxWidth().padding(bottom = TransportHeight / 2).onGloballyPositioned { place[0] = it }
             // While the player opens or folds, the travelling copy stands in for this one.
@@ -72,7 +73,7 @@ internal fun CoverStage(art: String, show: String, side: Int, playing: Boolean, 
             }
         }
         CompositionLocalProvider(LocalGlassSource provides source) {
-            Box(Modifier.align(Alignment.BottomCenter)) { transport() }
+            Box(Modifier.align(Alignment.BottomCenter).then(goneBy)) { transport() }
         }
     }
 }
@@ -93,7 +94,7 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
     }
     Box(Modifier.fillMaxSize().then(if (session.sheet != null) Modifier.clearAndSetSemantics { } else Modifier).glassSource(own, needed = { session.sheet != null || closing.value }) { }) {
         Column(Modifier.systemBarsPadding().fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-            PlayerBar(handle, { session.showControls = false }) {
+            PlayerBar(handle, stage, { session.showControls = false }) {
                 GlassIconButton(if (saved) Icons.Rounded.Bookmark else Icons.Rounded.BookmarkBorder,
                     if (saved) "Von Merkliste entfernen" else "FAZ+ merken",
                     Modifier.graphicsLayer { scaleX = response.value; scaleY = scaleX },
@@ -123,7 +124,7 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
 @Composable
 private fun PublisherBody(lib: Library, session: PublisherSession, episode: PublisherEpisode, stage: PlayerStage, wash: CoverWash,
     feed: Episode?, hasTranscript: Boolean) {
-    PlayerLayout(Modifier, { side ->
+    PlayerLayout(Modifier, stage, { side ->
         CoverStage(episode.art, episode.show, side, session.playing, stage, wash) {
             GlassTransport(session.playing, session.preparing, session.durationMs > 0, { session.request(!session.playing) },
                 { session.skip(-10_000) }, { session.skip(30_000) })
@@ -191,7 +192,7 @@ internal fun SeekRow(position: () -> Long, durationMs: Long, key: Any, seek: (Lo
 
 /** The cover above everything else, or beside it on a phone held sideways. */
 @Composable
-internal fun PlayerLayout(modifier: Modifier, cover: @Composable (Int) -> Unit, rest: @Composable ColumnScope.() -> Unit) {
+internal fun PlayerLayout(modifier: Modifier, stage: PlayerStage, cover: @Composable (Int) -> Unit, rest: @Composable ColumnScope.() -> Unit) {
     BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         val height = maxHeight
         if (maxWidth >= 620.dp && height < 430.dp) {
@@ -210,7 +211,13 @@ internal fun PlayerLayout(modifier: Modifier, cover: @Composable (Int) -> Unit, 
                 .padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 14.dp),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
                 cover(side)
-                rest()
+                // One group below the cover, so it can move with it. At least as tall as what the cover leaves.
+                val left = height - 18.dp - side.dp - 24.dp - TransportHeight / 2
+                Column(Modifier.fillMaxWidth().followCover(stage).heightIn(min = left.coerceAtLeast(0.dp)),
+                    Arrangement.SpaceBetween, Alignment.CenterHorizontally) {
+                    Spacer(Modifier)
+                    rest()
+                }
             }
         }
     }
@@ -221,8 +228,8 @@ internal fun coverSide(width: Dp, height: Dp) =
 
 /** Two wide glass keys and a grip between them. The whole bar pulls the player down. */
 @Composable
-internal fun PlayerBar(handle: Modifier, minimize: () -> Unit, trailing: @Composable () -> Unit) {
-    Box(handle.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+internal fun PlayerBar(handle: Modifier, stage: PlayerStage, minimize: () -> Unit, trailing: @Composable () -> Unit) {
+    Box(handle.fillMaxWidth().goneBy(stage, .9f, .78f).padding(horizontal = 16.dp, vertical = 4.dp)) {
         GlassIconButton(Icons.Rounded.KeyboardArrowDown, "Player minimieren", size = 40.dp, width = 56.dp, onClick = minimize)
         Box(Modifier.align(Alignment.Center).size(36.dp, 4.dp)
             .background(ink.onSurface.copy(alpha = .22f), CircleShape))

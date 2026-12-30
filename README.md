@@ -2,7 +2,7 @@
 
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, an adjustable liquid glass interface, local queues and timed transcripts.
 
-**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.0.1 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.0.1) · [Screenshot gallery](docs/screenshots/README.md)
+**[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.0.2 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.0.2) · [Screenshot gallery](docs/screenshots/README.md)
 
 | Heute | Suche | Player |
 | --- | --- | --- |
@@ -56,7 +56,9 @@ Swipe an episode right to mark it heard and left to mark it unheard. Tap **Rück
 
 By default, **Einstellungen → Ältere automatisch als gehört** marks older episodes as heard, except those you have already started. The rule follows each podcast as episodes arrive. Public feeds and the separate FAZ+ listings each keep their two newest entries open. Trailers, imported audio and unrelated saved links are excluded. Swiping an older episode back to unheard overrides the rule. Turning it off removes automatic marks while preserving playback history and manual choices.
 
-After the first launch, Android WorkManager checks the catalogue, public FAZ+ listings and personal RSS feeds even with the app closed. The first check is scheduled after one hour, then every four hours with a connection. Android can delay the job to save power. After a system force-stop, open Hörraum again to resume. The worker fetches metadata only and never opens the signed-in browser. Normal foreground and pull-to-refresh checks remain available.
+After the first launch, Android's job scheduler checks the catalogue, public FAZ+ listings and personal RSS feeds about every four hours with a connection, even with the app closed. Android can delay the job to save power. After a system force-stop, open Hörraum again to resume. The job fetches metadata only and never opens the signed-in browser. While the app is open, it checks when you return to it and then about every 15 minutes. Pull to refresh works at any time.
+
+A new episode of a show you subscribed to is announced with a notification if the app is not on screen. Other shows stay silent. Tap the notification to open the show. Android 13 and later ask for permission first. **Einstellungen → Neue Folgen melden** switches this off.
 
 ## Listening with FAZ+
 
@@ -88,9 +90,9 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 | Feeds.kt, Rss.kt, ShowDirectory.kt, PublisherCatalog.kt and Archive.kt | RSS, public FAZ+ episode links, WebVTT, local cache and audio downloads |
 | Library.kt, ListeningState.kt, PlaybackService.kt, VoiceBoost.kt and VoiceBoostProcessor.kt | Listening state, Android media session and speech enhancement |
 | Downloads.kt, OfflineControls.kt, ShowNotes.kt and ListeningMotion.kt | Background downloads, offline reader and listening feedback |
-| CatalogRefresh.kt | Periodic background refresh and cache handoff |
+| CatalogRefresh.kt and News.kt | Periodic background refresh, cache handoff and notifications for subscribed shows |
 | MainActivity.kt, Hoerraum.kt, PlayerMotion.kt, Subscription.kt and PublisherPlayer.kt | Navigation, integrated FAZ.NET player and player transitions |
-| Today.kt, Browse.kt, Components.kt | Home, discovery, search and library |
+| Today.kt, Browse.kt, PushPage.kt, Components.kt | Home, discovery, search and library |
 | PlayerPage.kt, PlayerStage.kt, QueuePanel.kt, SettingsPanel.kt, Panels.kt and Captions.kt | Player, queue, settings and transcript |
 | glass/, ui/ and motion/ | Glass shader, controls, surfaces and motion |
 

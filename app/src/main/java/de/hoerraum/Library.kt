@@ -143,6 +143,21 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     var playbackError by mutableStateOf<String?>(null)
         private set
     var sharedUrl by mutableStateOf<String?>(null)
+    /** The show a tapped notification asks for. */
+    var openShow by mutableStateOf<String?>(null)
+    @Volatile internal var visible = false
+    private var wantsNews by mutableStateOf(prefs.getBoolean("news", true))
+    private var newsAllowed by mutableStateOf(News.allowed(app))
+    val news get() = wantsNews && newsAllowed
+    /** Asked once by itself, as soon as there is a show to tell about. After that only the switch asks. */
+    val askForNews get() = wantsNews && following.isNotEmpty() && !newsAllowed && !News.permitted(app) &&
+        !prefs.getBoolean("newsAsked", false)
+    fun newsAsked() = prefs.edit().putBoolean("newsAsked", true).apply()
+    fun checkNews() { newsAllowed = News.allowed(app) }
+    fun changeNews(on: Boolean) {
+        wantsNews = on
+        prefs.edit().putBoolean("news", on).apply()
+    }
     var publisherEpisodes by mutableStateOf<Map<String, List<PublisherEpisode>>>(emptyMap())
         private set
     private val olderIds by derivedStateOf { olderEpisodeIds(episodes, publisherEpisodes) }
@@ -302,6 +317,11 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         manualRefresh = true
         requestedFullRefresh = true
         if (!syncing) startRefresh()
+    }
+
+    internal suspend fun shelf() = withContext(Dispatchers.Main.immediate) {
+        catalogReady.await()
+        Shelf(episodes, publisherEpisodes)
     }
 
     /** Use the current library while the activity is retained, even when stopped. */

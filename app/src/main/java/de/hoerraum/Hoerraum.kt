@@ -42,6 +42,9 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlin.math.roundToInt
 
@@ -74,7 +77,20 @@ class Pages {
         } else publisher = PublisherSession(page, episode?.takeIf { it.page == page })
     }
 
-    var show by mutableStateOf("")
+    private var onTop by mutableStateOf("")
+    /** The list of all shows lies under a show that was opened from it. */
+    private var fromList by mutableStateOf(false)
+    /** The page over the tabs: a show, "*" for the list of all of them, or nothing. */
+    var show: String
+        get() = onTop
+        set(value) {
+            fromList = value.isNotEmpty() && value != "*" && (onTop == "*" || fromList)
+            onTop = value
+        }
+    val allShows get() = onTop == "*" || fromList
+    fun closeShow() { show = if (fromList) "*" else "" }
+    /** The part of the Mediathek that is open, or -1. */
+    var shelf by mutableIntStateOf(-1)
     var player by mutableStateOf(false)
     private var shown by mutableStateOf(Panel.None)
     /** Where back leads from a page that was opened inside another one. */
@@ -111,9 +127,11 @@ class Pages {
 
     companion object {
         val saver = listSaver<Pages, Any>(
-            save = { listOf(it.show, it.player, it.panel.name, it.detail, it.parent.name) },
+            save = { listOf(it.show, it.player, it.panel.name, it.detail, it.parent.name, it.allShows, it.shelf) },
             restore = { Pages().apply {
+                if (it[5] as Boolean) show = "*"
                 show = it[0] as String
+                shelf = it[6] as Int
                 player = it[1] as Boolean
                 fun named(name: Any) = Panel.entries.firstOrNull { entry -> entry.name == name } ?: Panel.None
                 panel = named(it[2])
@@ -155,6 +173,7 @@ fun Hoerraum(library: Library) {
     val select: (Int) -> Unit = {
         swiped = false
         nav.show = ""
+        nav.shelf = -1
         scope.launch {
             val delta = it - pager.currentPage
             if (abs(delta) > 1) {
@@ -181,11 +200,37 @@ fun Hoerraum(library: Library) {
         if (nav.goTo >= 0) { select(nav.goTo); nav.goTo = -1 }
     }
     val plusActive = pager.settledPage == 2
-    LaunchedEffect(plusActive) {
-        if (plusActive) {
-            library.refreshIfStale()
-            library.loadPublisherAll()
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(plusActive, nav.show, owner) {
+        if (!plusActive && nav.show.isEmpty()) return@LaunchedEffect
+        // Again each time the app comes back, and while it stays open. What is still fresh is not fetched twice.
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                library.refreshIfStale()
+                if (plusActive) library.loadPublisherAll()
+                else library.shows.firstOrNull { it.name == nav.show }?.let { library.loadPublisher(it) }
+                kotlinx.coroutines.delay(CATALOG_CHECK)
+            }
         }
+    }
+    LaunchedEffect(library.openShow) {
+        val name = library.openShow ?: return@LaunchedEffect
+        // Own feeds are read from the disk first.
+        kotlinx.coroutines.withTimeoutOrNull(3000) { snapshotFlow { library.shows.any { it.name == name } }.first { it } }
+        library.openShow = null
+        if (library.shows.none { it.name == name }) return@LaunchedEffect
+        nav.player = false
+        // What plays goes on in the mini player. A page that is only being read makes way.
+        nav.publisher?.let { if (it.compact) it.showControls = false else if (it.started) it.minimized = true else nav.publisher = null }
+        nav.panel = Panel.None
+        nav.show = name
+    }
+    val askForNews = rememberNewsRequest(library, insist = false)
+    LaunchedEffect(library.askForNews) {
+        if (!library.askForNews) return@LaunchedEffect
+        kotlinx.coroutines.delay(900)
+        library.newsAsked()
+        askForNews()
     }
     val session = nav.publisher
     LaunchedEffect(library.playing, session) {
@@ -215,9 +260,10 @@ fun Hoerraum(library: Library) {
         }
     }
     // Back out of the player is handled by its own stage, with a preview while the finger is down.
-    BackHandler(enabled = nav.show.isNotEmpty() || pager.currentPage != 0) {
-        if (nav.show.isNotEmpty()) nav.show = "" else select(0)
-    }
+    BackHandler(enabled = pager.currentPage != 0 && nav.show.isEmpty() && nav.shelf < 0) { select(0) }
+    val shelf = remember { Push(nav.shelf >= 0) }
+    val all = remember { Push(nav.allShows) }
+    val one = remember { Push(nav.show.isNotEmpty() && nav.show != "*") }
     var bars by remember { mutableIntStateOf(0) }
     // A sheet is the only thing on screen for a screen reader while it is open.
     val modal = nav.panel != Panel.None
@@ -255,7 +301,9 @@ fun Hoerraum(library: Library) {
         Box(Modifier.fillMaxSize().whileTrue { !covered.value }) {
             if (mini) Spacer(Modifier.fillMaxSize().glassSource(floor, { false }) { drawRect(bg) })
             Box(Modifier.fillMaxSize().glassSource(source) { drawRect(bg) }) {
-                Box(Modifier.fillMaxSize().statusBarsPadding().padding(start = railSpace),
+                Box(Modifier.fillMaxSize().beneath({ maxOf(shelf.progress, all.progress, one.progress) }) {
+                    shelf.covering || all.covering || one.covering
+                }.background(bg).statusBarsPadding().padding(start = railSpace),
                     contentAlignment = Alignment.TopCenter) {
                     HorizontalPager(pager, beyondViewportPageCount = ready, modifier = Modifier.widthIn(max = 700.dp).fillMaxSize().graphicsLayer {
                         translationX = jump.value * 32.dp.toPx()
@@ -270,27 +318,35 @@ fun Hoerraum(library: Library) {
                             alpha = 1f - .24f * away
                             compositingStrategy = CompositingStrategy.ModulateAlpha
                         }) {
-                            val inView = remember(page) { { pager.settledPage == page && !covered.value } }
+                            val inView = remember(page) { { pager.settledPage == page && !covered.value && nav.show.isEmpty() && nav.shelf < 0 } }
                             CompositionLocalProvider(LocalPageActive provides inView) { when (page) {
                                 0 -> Today(library, nav, pad)
                                 1 -> SearchPage(library, nav, pad)
                                 2 -> PlusPage(library, nav, pad)
-                                else -> LibraryPage(library, nav, pad) { pager.currentPage == page }
+                                else -> LibraryPage(library, nav, pad)
                             } }
                         }
                     }
                 }
-                AnimatedContent(nav.show, modifier = Modifier.fillMaxSize(), transitionSpec = {
-                    val back = targetState.isEmpty() || targetState == "*"
-                    val direction = if (back) -1 else 1
-                    (slideInHorizontally(spring(1f, 380f)) { direction * it / 3 } +
-                        fadeIn(tween(200))) togetherWith (slideOutHorizontally(spring(1f, 420f)) { -direction * it / 4 } +
-                        fadeOut(tween(180)))
-                }, label = "Sendung") { name ->
-                    if (name.isEmpty()) return@AnimatedContent
-                    Box(Modifier.fillMaxSize().background(bg).statusBarsPadding().padding(start = railSpace),
-                        contentAlignment = Alignment.TopCenter) {
-                        CompositionLocalProvider(LocalPageActive provides { !covered.value }) { ShowsPage(library, nav, pad, name) }
+                // Each page is covered by the ones after it, and by nothing else.
+                val overAll = { one.progress }
+                val overShelf = { maxOf(all.progress, one.progress) }
+                PushPage(shelf, nav.shelf.takeIf { it >= 0 }, nav.show.isEmpty(), { nav.shelf = -1 },
+                    Modifier.beneath(overShelf) { all.covering || one.covering }) {
+                    Pushed(railSpace) {
+                        CompositionLocalProvider(LocalPageActive provides { !covered.value && nav.show.isEmpty() }) {
+                            ShelfPage(library, nav, pad, it)
+                        }
+                    }
+                }
+                PushPage(all, "*".takeIf { nav.allShows }, nav.show == "*", nav::closeShow, Modifier.beneath(overAll) { one.covering }) {
+                    Pushed(railSpace) {
+                        CompositionLocalProvider(LocalPageActive provides { !covered.value && nav.show == "*" }) { ShowsPage(library, nav, pad, it) }
+                    }
+                }
+                PushPage(one, nav.show.takeIf { it.isNotEmpty() && it != "*" }, true, nav::closeShow) {
+                    Pushed(railSpace) {
+                        CompositionLocalProvider(LocalPageActive provides { !covered.value }) { ShowsPage(library, nav, pad, it) }
                     }
                 }
                 // Just enough to keep the bars apart from the text that passes under them.
@@ -330,12 +386,20 @@ fun Hoerraum(library: Library) {
                 }
             }
         }
-        if (current != null) PlayerHost(stage, full, current.artwork(library), current.show, { nav.player = it }) { handle, wash ->
+        if (current != null) PlayerHost(stage, full, current.artwork(library), current.show, { nav.player = it }, {
+            MiniWords(current.title, current.show)
+            MiniKey(if (library.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow)
+            MiniKey(Icons.Rounded.Forward30)
+        }) { handle, wash ->
             PlayerPage(library, nav, current, stage, handle, wash)
         }
         val plusEpisode = session?.episode
         if (session != null && plusEpisode != null) key(session) {
-            PlayerHost(plusStage, plusFull, plusEpisode.art, plusEpisode.show, { session.showControls = it }) { handle, wash ->
+            PlayerHost(plusStage, plusFull, plusEpisode.art, plusEpisode.show, { session.showControls = it }, {
+                PublisherWords(session, plusEpisode)
+                MiniKey(if (session.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow)
+                MiniKey(Icons.Rounded.Close)
+            }) { handle, wash ->
                 PublisherControls(library, session, plusStage, handle, wash)
             }
         }
@@ -390,6 +454,22 @@ fun Hoerraum(library: Library) {
 
 private val MiniHeight = 64.dp
 
+/** The room of a page that lies over the tabs, under the status bar and beside a side rail. */
+@Composable
+private fun Pushed(railSpace: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) =
+    Box(Modifier.fillMaxSize().statusBarsPadding().padding(start = railSpace), contentAlignment = Alignment.TopCenter) { content() }
+
+@Composable
+private fun RowScope.MiniWords(title: String, show: String) = Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
+    Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.titleSmall)
+    Text(show, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.bodySmall, color = ink.onSurfaceVariant)
+}
+
+/** A key of the mini player as it looks on the way there. */
+@Composable
+private fun MiniKey(icon: androidx.compose.ui.graphics.vector.ImageVector) =
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { Icon(icon, null, tint = ink.onSurface) }
+
 /** Both mini players share one place and one size, which is where the full player folds into. */
 internal fun Modifier.miniPlayer() = padding(horizontal = 16.dp).widthIn(max = 548.dp).fillMaxWidth()
 
@@ -419,10 +499,7 @@ private fun MiniPlayer(lib: Library, nav: Pages, episode: Episode, modifier: Mod
         }, contentKey = { ep -> ep.id }, label = "Mini-Player") { ep ->
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Artwork(ep.artwork(lib), ep.show, 42, 15)
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text(ep.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.titleSmall)
-                    Text(ep.show, maxLines = 1, overflow = TextOverflow.Ellipsis, style = type.bodySmall, color = ink.onSurfaceVariant)
-                }
+                MiniWords(ep.title, ep.show)
             }
         }
         Action(if (lib.playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,

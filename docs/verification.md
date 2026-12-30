@@ -222,3 +222,15 @@ Version code 19 makes sliders and switches easier to feel. In 2.0 a phone whose 
 It passed 88 JVM tests, 10 JavaScript access scenarios and four playback script scenarios. Nine network instrumentation tests passed on the Android 14 emulator and the optional speech-model test was skipped. Release lint reported zero errors, 57 warnings and six hints. The vibration log showed a click on grabbing a slider, ticks on the way and a click on letting go, and one effect per switch. The same was seen in a debug build that was told its motor cannot compose effects. The APK installed over 2.0 and took 2,200 random touches without a crash or ANR. No physical device was used.
 
 APK size: 44,103,851 bytes. APK SHA-256 `634fcd7e1b7f711e6121fd60c54a04ef4946b01e906d7558e81b87a2eda9aadc`.
+
+## Hörraum 2.0.2
+
+Version code 20 announces new episodes of subscribed shows, refreshes every list when the app comes back and reworks the back gesture and the closing player.
+
+It passed 95 JVM tests, 10 JavaScript access scenarios and four playback script scenarios. Nine network instrumentation tests passed on the Android 14 emulator and the optional speech-model test was skipped. Release lint reported zero errors, 60 warnings and six hints.
+
+For the notifications, the newest episodes of one subscribed and one other show were removed from the cache of a debug installation. The app was swiped out of the recent apps, its process ended and the refresh job started by hand. It fetched 22 feeds and announced only the subscribed show. With **Neue Folgen melden** switched off, the same run announced nothing. The intent behind the notification opened the show page. The four-hour schedule itself was not waited for.
+
+The back gesture was held halfway on a show page, the list of shows, a Mediathek page, the player and the settings, and the player was held at several heights, upright and sideways, in light and dark. An installation of 2.0.1 with a subscription was updated in place, kept it and asked for the notification permission. The release APK then took two runs of 2,200 random touches without a crash or ANR. No physical device was used.
+
+APK size: 44,103,931 bytes. APK SHA-256 `2c8086d2417b612a7caefa8bf1723a0792cb5871f6e80e443a6c55ac83efe9f3`.
