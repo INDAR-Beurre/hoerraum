@@ -2,6 +2,9 @@
 
 Kostenlose Android-App für F.A.Z.-Podcasts, FAZ+ und eigene RSS-Feeds. Ohne eigenes Konto und ohne eigenen Server.
 
+<a href="https://indar-beurre.github.io/hoerraum/#film-ton"><img src="docs/hoerraum-showcase.webp" alt="Hörraum in 30 seconds: the home page, the glass player, the seek bar, a colour for every show, Voice Boost and the library" width="100%"></a>
+<p align="center"><a href="https://indar-beurre.github.io/hoerraum/#film-ton">▶ Mit Ton ansehen · Watch with sound</a></p>
+
 **[APK herunterladen](https://github.com/INDAR-Beurre/hoerraum/releases/latest)** · Android 8 oder neuer
 
 - Neue Folgen auf einen Blick, einzeln oder alle zusammen zum Offline-Hören
