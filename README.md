@@ -1,5 +1,19 @@
 # Hörraum
 
+Kostenlose Android-App für F.A.Z.-Podcasts, FAZ+ und eigene RSS-Feeds. Ohne eigenes Konto und ohne eigenen Server.
+
+**[APK herunterladen](https://github.com/INDAR-Beurre/hoerraum/releases/latest)** · Android 8 oder neuer
+
+- Neue Folgen auf einen Blick, einzeln oder alle zusammen zum Offline-Hören
+- Shownotes und Transkripte zum Mitlesen, soweit die Sendung sie anbietet
+- Voice Boost, Tempo, Schlaftimer, Zeitmarken und Warteschlange
+- FAZ+ mit deinem bestehenden Abo, direkt über FAZ.NET
+- Abos, Downloads und Verlauf bleiben auf deinem Gerät
+
+Hörraum ist ein unabhängiges Projekt ohne Verbindung zur F.A.Z. Fehler und Wünsche gern als [Issue](https://github.com/INDAR-Beurre/hoerraum/issues).
+
+---
+
 A German-language Android podcast player with your own RSS subscriptions, a curated F.A.Z. catalogue, an adjustable liquid glass interface, local queues and timed transcripts.
 
 **[Website](https://indar-beurre.github.io/hoerraum/)** · [Hörraum 2.5 release](https://github.com/INDAR-Beurre/hoerraum/releases/tag/v2.5) · [Screenshot gallery](docs/screenshots/README.md)
@@ -101,3 +115,7 @@ The app supports Android 8 (API 26) and later. The GitHub APK uses the non-debug
 | glass/, ui/ and motion/ | Glass shader, controls, surfaces and motion |
 
 See [component notices](licenses/NOTICE.txt) and [Frankfurt illustration details](docs/illustration.md). The [verification log](docs/verification.md) lists the checks performed for the releases.
+
+## License
+
+Hörraum's own code is available under the [Apache License 2.0](LICENSE). Bundled components keep the licenses listed in the [component notices](licenses/NOTICE.txt). The license does not cover F.A.Z. names, podcast titles, covers, audio or transcripts, including covers visible in the screenshots. Those belong to their respective owners.
