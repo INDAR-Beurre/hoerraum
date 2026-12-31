@@ -9,7 +9,7 @@
     <!-- Lets Android Auto draw its player for Hörraum. -->
     <uses-permission android:name="androidx.car.app.MEDIA_TEMPLATES"/>
     <uses-feature android:name="android.software.car.templates_host.media" android:required="false"/>
-    <application android:name=".HoerraumApp" android:label="Hörraum" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
+    <application android:name=".HoerraumApp" android:label="${appLabel}" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher"
         android:enableOnBackInvokedCallback="true" android:allowBackup="false"
         android:usesCleartextTraffic="false" android:theme="@style/Theme.Hoerraum">
         <activity android:name=".MainActivity" android:launchMode="singleTask" android:exported="true" android:windowSoftInputMode="adjustResize"

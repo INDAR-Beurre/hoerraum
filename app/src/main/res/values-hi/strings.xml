@@ -171,6 +171,7 @@
     <string name="is_playing">अभी चल रहा है</string>
     <string name="now_queued">कतार में</string>
     <string name="now_unqueued">कतार से हटाया</string>
+    <string name="play_next">अगला चलाएँ</string>
     <string name="queue_add">कतार में जोड़ें</string>
     <string name="queue_remove">कतार से हटाएँ</string>
     <string name="queue_empty">और एपिसोड नहीं</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">रिकॉर्डिंग हटाएँ?</string>
     <string name="recording_remove_text">ट्रांसक्रिप्ट मिटा दी जाएगी। मूल फ़ाइल बनी रहेगी।</string>
     <string name="show_notes">शो नोट्स</string>
+    <string name="chapters">अध्याय</string>
 
     <!-- Downloads -->
     <string name="download_waiting">डाउनलोड का इंतज़ार</string>
+    <string name="download_waiting_wifi">Wi-Fi का इंतज़ार</string>
     <string name="download_running">डाउनलोड हो रहा है</string>
     <string name="download_checking">जाँच हो रही है</string>
     <string name="download_failed">डाउनलोड नहीं हुआ</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">सभी ऑफ़लाइन</string>
     <string name="download_today_text">Hörraum “आज” पर दिख रहे एपिसोड डाउनलोड करेगा, ज़रूरत पड़ने पर मोबाइल डेटा से। इससे काफ़ी जगह भर सकती है।</string>
     <string name="download_show_text">Hörraum यहाँ दिए RSS एपिसोड डाउनलोड करेगा, ज़रूरत पड़ने पर मोबाइल डेटा से। इससे काफ़ी जगह भर सकती है।</string>
+    <string name="download_today_wifi_text">Hörraum “आज” पर दिख रहे एपिसोड केवल Wi-Fi से डाउनलोड करेगा। इससे काफ़ी जगह भर सकती है।</string>
+    <string name="download_show_wifi_text">Hörraum यहाँ दिए RSS एपिसोड केवल Wi-Fi से डाउनलोड करेगा। इससे काफ़ी जगह भर सकती है।</string>
 
     <!-- Player -->
     <string name="speed">गति</string>
     <string name="speed_is">गति %1$s</string>
     <string name="slower">धीमा</string>
     <string name="faster">तेज़</string>
+    <string name="only_for_show">केवल इस शो के लिए</string>
+    <string name="speed_default">डिफ़ॉल्ट (%1$s)</string>
+    <string name="speed_custom">कस्टम</string>
     <string name="sleep_timer">स्लीप टाइमर</string>
     <string name="timer_end_short">अंत</string>
     <string name="timer_plus_5">+ 5 मिनट</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">आज पर सुने हुए छिपाएँ</string>
     <string name="auto_heard">पुराने को सुना हुआ मानें</string>
     <string name="today_downloads">आज पर डाउनलोड बटन</string>
+    <string name="wifi_only_downloads">केवल Wi-Fi पर डाउनलोड</string>
     <string name="swipes">स्वाइप</string>
     <string name="swipe_right">दाईं ओर</string>
     <string name="swipe_left">बाईं ओर</string>

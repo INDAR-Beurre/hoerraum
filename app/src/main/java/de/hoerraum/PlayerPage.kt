@@ -1,8 +1,12 @@
 package de.hoerraum
 
 import de.hoerraum.ui.fading
+import de.hoerraum.ui.gives
 import de.hoerraum.ui.Reveal
 import de.hoerraum.ui.SwapText
+import de.hoerraum.motion.LocalReducedMotion
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
@@ -14,14 +18,11 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.graphicsLayer
 import de.hoerraum.ui.Buzz
 import de.hoerraum.ui.Haptics
 import androidx.compose.ui.semantics.Role
@@ -47,6 +48,9 @@ import kotlinx.coroutines.delay
 internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStage, handle: Modifier, wash: CoverWash) {
     val saved = ep.id in lib.saved
     val art = ep.artwork(lib)
+    val totalDuration = episodeDuration(lib, ep)
+    val chapters = remember(ep.id, ep.showNotes, totalDuration) { parseChapters(ep.showNotes, totalDuration) }
+    val markTimes = remember(lib.marks, ep.id) { lib.marks.filter { it.id == ep.id }.map { it.time } }
     Column(Modifier.fillMaxSize().systemBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
         PlayerBar(handle, stage, { nav.player = false }) { SpeakerButton(rememberSpeakerPicker(nav)) }
         val keys: @Composable () -> Unit = {
@@ -56,12 +60,12 @@ internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStag
         PlayerLayout(Modifier.weight(1f), stage, lib.classicPlayer, { side ->
             CoverStage(art, ep.show, side, stage, wash, keys.takeIf { !lib.classicPlayer })
         }, {
-            Tool(onClick = { nav.panel = Panel.Speed }, label = tr(R.string.speed_is, rateLabel(lib.speed)), active = lib.speed != 1f) {
-                SwapText(rateLabel(lib.speed), style = type.titleMedium)
+            val hasShowSpeed = !ep.local && lib.showSpeed(ep.show) != null
+            Tool(onClick = { nav.panel = Panel.Speed }, label = tr(R.string.speed_is, rateLabel(lib.speed)), active = lib.speed != 1f || hasShowSpeed) {
+                SwapText(rateLabel(lib.speed), style = type.titleMedium.copy(fontFeatureSettings = "tnum"))
             }
             SleepButton(nav)
             Tool({ lib.bookmark() }, tr(R.string.mark_save)) { Icon(Icons.Rounded.Flag, null) }
-            if (ep.showNotes.isNotBlank()) Tool({ nav.detail = ep.id; nav.panel = Panel.Notes }, tr(R.string.show_notes)) { Icon(Icons.Rounded.Info, null) }
             if (ep.transcript.isNotEmpty() || ep.local) Tool({ nav.detail = ep.id; nav.panel = Panel.Transcript },
                 if (ep.local) tr(R.string.transcript_ai) else tr(R.string.transcript)) { Icon(Icons.Rounded.Subtitles, null) }
             Tool({ nav.panel = Panel.Queue }, tr(R.string.queue)) { Icon(Icons.AutoMirrored.Rounded.QueueMusic, null) }
@@ -92,7 +96,15 @@ internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStag
                     Text(fault[0], color = ink.error, style = type.bodyMedium, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
                 }
             }
-            if (lib.duration > 0) SeekRow({ lib.position }, lib.duration, ep.id, lib::seek)
+            if (lib.duration > 0) SeekRow(
+                position = { lib.position },
+                durationMs = lib.duration,
+                key = ep.id,
+                chapters = chapters,
+                markTimes = markTimes,
+                onChapters = if (chapters.isNotEmpty()) ({ nav.detail = ep.id; nav.panel = Panel.Chapters }) else null,
+                seek = lib::seek,
+            )
             // As tall as the bar and its times, so nothing moves when they arrive.
             else Column(Modifier.fillMaxWidth()) {
                 Box(Modifier.fillMaxWidth().height(44.dp), contentAlignment = Alignment.Center) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -108,12 +120,10 @@ internal fun PlayerPage(lib: Library, nav: Pages, ep: Episode, stage: PlayerStag
 internal fun Tool(onClick: () -> Unit, label: String, active: Boolean = false, content: @Composable () -> Unit) {
     val ground = fading(if (active) ink.primaryContainer else ink.primaryContainer.copy(alpha = 0f), active)
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val give = animateFloatAsState(if (pressed) .88f else 1f, spring(.6f, 560f), label = "Werkzeug")
     Box(Modifier.heightIn(min = 48.dp).widthIn(min = 46.dp)
+        .gives(source, .88f)
         .clickable(source, null, onClickLabel = label, role = Role.Button) { Haptics.play(Buzz.Tap); onClick() }
         .semantics { contentDescription = label }
-        .graphicsLayer { scaleX = give.value; scaleY = scaleX }
         .drawBehind {
             val pill = Size(size.width - 2.dp.toPx(), 36.dp.toPx())
             drawRoundRect(ground, Offset((size.width - pill.width) / 2, (size.height - pill.height) / 2), pill,
@@ -125,6 +135,22 @@ internal fun Tool(onClick: () -> Unit, label: String, active: Boolean = false, c
 }
 
 @Composable
+internal fun rememberSleepRemaining(deadline: Long): Long {
+    var left by remember(deadline) {
+        mutableLongStateOf(if (deadline > 0) (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L) else 0L)
+    }
+    LaunchedEffect(deadline) {
+        while (deadline > 0) {
+            val remaining = (deadline - SystemClock.elapsedRealtime()).coerceAtLeast(0L)
+            left = remaining
+            if (remaining <= 0L) break
+            delay(nextSecondDelay(remaining))
+        }
+    }
+    return left
+}
+
+@Composable
 private fun SleepButton(nav: Pages) {
     val deadline by SleepTimer.deadline.collectAsState()
     TimerTool(deadline) { nav.panel = Panel.Timer }
@@ -133,17 +159,19 @@ private fun SleepButton(nav: Pages) {
 /** Shows what is left once a timer runs. */
 @Composable
 internal fun TimerTool(deadline: Long, open: () -> Unit) {
-    var time by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
-    LaunchedEffect(deadline) {
-        while (deadline > 0 && deadline > SystemClock.elapsedRealtime()) { time = SystemClock.elapsedRealtime(); delay(1000) }
-    }
+    val left = rememberSleepRemaining(deadline)
+    // Keep the last countdown reading during the exit transition when the timer turns off.
+    val shown = remember { longArrayOf(0L) }
+    if (deadline > 0) shown[0] = sleepDisplayMs(left)
+    val reduced = LocalReducedMotion.current
     Tool(open, tr(R.string.sleep_timer), active = deadline != 0L) {
         AnimatedContent(deadline.compareTo(0L), transitionSpec = {
-            (fadeIn(tween(160, 60)) + scaleIn(spring(.6f, 480f), .5f)).togetherWith(fadeOut(tween(100)) + scaleOut(tween(120), .6f))
+            if (reduced) EnterTransition.None.togetherWith(ExitTransition.None)
+            else (fadeIn(tween(160, 60)) + scaleIn(spring(.6f, 480f), .5f)).togetherWith(fadeOut(tween(100)) + scaleOut(tween(120), .6f))
                 .using(SizeTransform(clip = false) { _, _ -> spring(.9f, 480f) })
         }, contentAlignment = Alignment.Center, label = "Timer") { kind ->
             when {
-                kind > 0 -> Text(clock((deadline - time).coerceAtLeast(0L)), style = type.labelLarge.copy(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
+                kind > 0 -> Text(clock(shown[0]), style = type.labelLarge.copy(fontFeatureSettings = "tnum"), maxLines = 1, softWrap = false)
                 kind < 0 -> Text(tr(R.string.timer_end_short), style = type.labelLarge, maxLines = 1, softWrap = false)
                 else -> Icon(Icons.Rounded.Bedtime, null)
             }
@@ -152,4 +180,16 @@ internal fun TimerTool(deadline: Long, open: () -> Unit) {
 }
 
 /** Two decimals at most: 1×, 1,2×, 1,25×. */
-fun rateLabel(speed: Float) = (Math.round(speed * 100) / 100.0).toString().removeSuffix(".0").replace('.', Words.comma) + "×"
+fun rateLabel(speed: Float): String {
+    val hundredths = Math.round(speed.coerceAtLeast(0f) * 100f)
+    val whole = hundredths / 100
+    val frac = hundredths % 100
+    if (frac == 0) return StringBuilder(3).append(whole).append('×').toString()
+    val tenths = frac / 10
+    val ones = frac % 10
+    return if (ones == 0) {
+        StringBuilder(4).append(whole).append(Words.comma).append(('0'.code + tenths).toChar()).append('×').toString()
+    } else {
+        StringBuilder(5).append(whole).append(Words.comma).append(('0'.code + tenths).toChar()).append(('0'.code + ones).toChar()).append('×').toString()
+    }
+}

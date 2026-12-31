@@ -171,6 +171,7 @@
     <string name="is_playing">Afspilles nu</string>
     <string name="now_queued">I køen</string>
     <string name="now_unqueued">Fjernet fra køen</string>
+    <string name="play_next">Afspil næste</string>
     <string name="queue_add">Føj til køen</string>
     <string name="queue_remove">Fjern fra køen</string>
     <string name="queue_empty">Ikke flere afsnit</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Fjern optagelsen?</string>
     <string name="recording_remove_text">Transskriptionen slettes. Den originale fil bevares.</string>
     <string name="show_notes">Shownotes</string>
+    <string name="chapters">Kapitler</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Venter på download</string>
+    <string name="download_waiting_wifi">Venter på wi-fi</string>
     <string name="download_running">Downloader</string>
     <string name="download_checking">Kontrollerer</string>
     <string name="download_failed">Download mislykkedes</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Alle offline</string>
     <string name="download_today_text">Hörraum downloader afsnittene under “I dag”, om nødvendigt via mobildata. Det kan fylde meget.</string>
     <string name="download_show_text">Hörraum downloader RSS-afsnittene på listen, om nødvendigt via mobildata. Det kan fylde meget.</string>
+    <string name="download_today_wifi_text">Hörraum downloader afsnittene under “I dag” kun via wi-fi. Det kan fylde meget.</string>
+    <string name="download_show_wifi_text">Hörraum downloader RSS-afsnittene på listen kun via wi-fi. Det kan fylde meget.</string>
 
     <!-- Player -->
     <string name="speed">Hastighed</string>
     <string name="speed_is">Hastighed %1$s</string>
     <string name="slower">Langsommere</string>
     <string name="faster">Hurtigere</string>
+    <string name="only_for_show">Kun for dette program</string>
+    <string name="speed_default">Standard (%1$s)</string>
+    <string name="speed_custom">Egen</string>
     <string name="sleep_timer">Sleeptimer</string>
     <string name="timer_end_short">Slut</string>
     <string name="timer_plus_5">+ 5 min.</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Skjul afspillede på I dag</string>
     <string name="auto_heard">Markér ældre som afspillet</string>
     <string name="today_downloads">Downloadknap på I dag</string>
+    <string name="wifi_only_downloads">Download kun via wi-fi</string>
     <string name="swipes">Swipebevægelser</string>
     <string name="swipe_right">Mod højre</string>
     <string name="swipe_left">Mod venstre</string>

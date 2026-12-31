@@ -11,10 +11,13 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.VisibilityThreshold
@@ -91,6 +94,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.CompositingStrategy
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.motion.Motion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.collectLatest
@@ -344,8 +348,9 @@ fun LiquidSheet(
                     val head = remember { booleanArrayOf(false) }
                     if (visible) head[0] = onBack != null
                     val inside = head[0]
+                    val reduced = LocalReducedMotion.current
                     // The arrow slides out from under the title, which makes way for it.
-                    val way = animateFloatAsState(if (inside) 1f else 0f, Motion.page(.001f), label = "Zurück")
+                    val way = animateFloatAsState(if (inside) 1f else 0f, if (reduced) snap() else Motion.page(.001f), label = "Zurück")
                     val arrow by remember { derivedStateOf { way.value > 0f } }
                     if (inside || arrow) IconButton(onClick = { Haptics.play(Buzz.Tap); back?.invoke() },
                         Modifier.align(Alignment.CenterStart).offset(x = (-12).dp).graphicsLayer {
@@ -358,9 +363,12 @@ fun LiquidSheet(
                     }
                     AnimatedContent(title to inside, Modifier.align(Alignment.CenterStart).padding(end = 60.dp)
                         .graphicsLayer { translationX = 36.dp.toPx() * way.value }, transitionSpec = {
-                            val side = if (targetState.second == initialState.second) 0 else if (targetState.second) 1 else -1
-                            (slideInHorizontally(Motion.page()) { 40 * side } + fadeIn(tween(170, 60)))
-                                .togetherWith(slideOutHorizontally(Motion.page()) { -40 * side } + fadeOut(tween(90))).using(SizeTransform(clip = false))
+                            if (reduced) EnterTransition.None.togetherWith(ExitTransition.None).using(null)
+                            else {
+                                val side = if (targetState.second == initialState.second) 0 else if (targetState.second) 1 else -1
+                                (slideInHorizontally(Motion.page()) { 40 * side } + fadeIn(tween(170, 60)))
+                                    .togetherWith(slideOutHorizontally(Motion.page()) { -40 * side } + fadeOut(tween(90))).using(SizeTransform(clip = false))
+                            }
                         }, contentAlignment = Alignment.CenterStart, label = "Titel") { (name, _) ->
                         Text(
                             name,
@@ -394,12 +402,16 @@ fun LiquidSheet(
  */
 @Composable
 fun <T> SheetPages(page: T, deeper: Boolean, content: @Composable (T) -> Unit) {
+    val reduced = LocalReducedMotion.current
     AnimatedContent(page to deeper, transitionSpec = {
-        val side = if (targetState.second == initialState.second) 0 else if (targetState.second) 1 else -1
-        val moving = if (side == 0) fadeIn(tween(170, 50)) togetherWith fadeOut(tween(110))
-            else slideInHorizontally(Motion.page(IntOffset.VisibilityThreshold)) { it * side } togetherWith
-                slideOutHorizontally(Motion.page(IntOffset.VisibilityThreshold)) { -it * side }
-        moving.using(SizeTransform(clip = false) { _, _ -> Motion.page(IntSize.VisibilityThreshold) })
+        if (reduced) EnterTransition.None.togetherWith(ExitTransition.None).using(null)
+        else {
+            val side = if (targetState.second == initialState.second) 0 else if (targetState.second) 1 else -1
+            val moving = if (side == 0) fadeIn(tween(170, 50)) togetherWith fadeOut(tween(110))
+                else slideInHorizontally(Motion.page(IntOffset.VisibilityThreshold)) { it * side } togetherWith
+                    slideOutHorizontally(Motion.page(IntOffset.VisibilityThreshold)) { -it * side }
+            moving.using(SizeTransform(clip = false) { _, _ -> Motion.page(IntSize.VisibilityThreshold) })
+        }
     }, contentKey = { it.first }, label = "Seite") { (shown, _) -> content(shown) }
 }
 

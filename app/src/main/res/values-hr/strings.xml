@@ -171,6 +171,7 @@
     <string name="is_playing">Sada svira</string>
     <string name="now_queued">U redu</string>
     <string name="now_unqueued">Uklonjeno iz reda</string>
+    <string name="play_next">Pusti sljedeće</string>
     <string name="queue_add">Dodaj u red</string>
     <string name="queue_remove">Ukloni iz reda</string>
     <string name="queue_empty">Nema više epizoda</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Ukloniti snimku?</string>
     <string name="recording_remove_text">Transkript će se izbrisati. Izvorna datoteka ostaje.</string>
     <string name="show_notes">Bilješke</string>
+    <string name="chapters">Poglavlja</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Čeka preuzimanje</string>
+    <string name="download_waiting_wifi">Čeka Wi-Fi</string>
     <string name="download_running">Preuzimanje</string>
     <string name="download_checking">Provjera</string>
     <string name="download_failed">Preuzimanje nije uspjelo</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Sve offline</string>
     <string name="download_today_text">Hörraum preuzima epizode prikazane pod „Danas”, po potrebi mobilnim podacima. To može zauzeti puno prostora.</string>
     <string name="download_show_text">Hörraum preuzima ovdje navedene RSS epizode, po potrebi mobilnim podacima. To može zauzeti puno prostora.</string>
+    <string name="download_today_wifi_text">Hörraum preuzima epizode prikazane pod „Danas” samo putem Wi-Fi mreže. To može zauzeti puno prostora.</string>
+    <string name="download_show_wifi_text">Hörraum preuzima ovdje navedene RSS epizode samo putem Wi-Fi mreže. To može zauzeti puno prostora.</string>
 
     <!-- Player -->
     <string name="speed">Brzina</string>
     <string name="speed_is">Brzina %1$s</string>
     <string name="slower">Sporije</string>
     <string name="faster">Brže</string>
+    <string name="only_for_show">Samo za ovu emisiju</string>
+    <string name="speed_default">Zadano (%1$s)</string>
+    <string name="speed_custom">Vlastita</string>
     <string name="sleep_timer">Tajmer za spavanje</string>
     <string name="timer_end_short">Kraj</string>
     <string name="timer_plus_5">+ 5 min</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Sakrij odslušane u Danas</string>
     <string name="auto_heard">Označi starije kao odslušane</string>
     <string name="today_downloads">Gumb za preuzimanje u Danas</string>
+    <string name="wifi_only_downloads">Preuzimaj samo putem Wi-Fi-ja</string>
     <string name="swipes">Povlačenje prstom</string>
     <string name="swipe_right">Udesno</string>
     <string name="swipe_left">Ulijevo</string>

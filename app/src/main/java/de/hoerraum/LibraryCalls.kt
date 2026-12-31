@@ -28,6 +28,7 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.SettableFuture
 import kotlin.math.abs
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -51,7 +52,8 @@ internal class LibraryCalls(private val context: Context, private val archive: A
     fun buttons(player: Player?): List<CommandButton> {
         val id = player?.currentMediaItem?.mediaId
         val saved = id != null && id in archive.ids("saved")
-        val speed = archive.prefs.getFloat("speed", 1f)
+        val speeds = decodeShowSpeeds(archive.prefs.getString("showSpeeds", null))
+        val speed = effectiveSpeed(mediaItemShow(player?.currentMediaItem), archive.prefs.getFloat("speed", 1f), speeds)
         return listOf(
             CommandButton.Builder(CommandButton.ICON_SKIP_BACK_10).setDisplayName(tr(R.string.back_10))
                 .setPlayerCommand(Player.COMMAND_SEEK_BACK).setSlots(CommandButton.SLOT_BACK).build(),
@@ -96,9 +98,17 @@ internal class LibraryCalls(private val context: Context, private val archive: A
                 archive.save("saved", if (id in saved) saved - id else listOf(id) + saved)
             }
             rate.customAction -> {
-                val next = nextRate(archive.prefs.getFloat("speed", 1f))
+                val show = mediaItemShow(session.player.currentMediaItem)
+                val speeds = decodeShowSpeeds(archive.prefs.getString("showSpeeds", null))
+                val current = effectiveSpeed(show, archive.prefs.getFloat("speed", 1f), speeds)
+                val next = nextRate(current)
                 session.player.setPlaybackSpeed(next)
-                archive.prefs.edit().putFloat("speed", next).apply()
+                if (show != null && show in speeds) {
+                    val updated = updateShowSpeed(speeds, show, next)
+                    archive.prefs.edit().putString("showSpeeds", encodeShowSpeeds(updated)).apply()
+                } else {
+                    archive.prefs.edit().putFloat("speed", next).apply()
+                }
             }
             key.customAction -> if (controller.uid == Process.myUid())
                 return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS, Bundle().apply { putParcelable(KEY, session.platformToken) }))
@@ -174,7 +184,11 @@ internal class LibraryCalls(private val context: Context, private val archive: A
 
     private var refreshing: Job? = null
     @Synchronized private fun refresh(): Job = refreshing?.takeIf { it.isActive }
-        ?: scope.launch(Dispatchers.IO) { runCatching { CatalogRefresh.update(context) } }.also { refreshing = it }
+        ?: scope.launch(Dispatchers.IO) {
+            try { CatalogRefresh.update(context) }
+            catch (e: CancellationException) { throw e }
+            catch (_: Exception) { }
+        }.also { refreshing = it }
 
     /** Whoever only ever listens in the car gets new episodes too. */
     private fun freshen() {

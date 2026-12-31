@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import de.hoerraum.motion.LocalReducedMotion
 
 class LensShape(val rect: Rect, val radius: Float = rect.minDimension / 2f)
 
@@ -32,8 +33,13 @@ class LensShape(val rect: Rect, val radius: Float = rect.minDimension / 2f)
  */
 @Composable
 fun rememberLift(held: Boolean): () -> Float {
+    val reduced = LocalReducedMotion.current
     val lift = remember { Animatable(0f, 0.001f) }
-    LaunchedEffect(held) {
+    LaunchedEffect(held, reduced) {
+        if (reduced) {
+            lift.snapTo(0f)
+            return@LaunchedEffect
+        }
         if (held) {
             lift.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 380f))
         } else {

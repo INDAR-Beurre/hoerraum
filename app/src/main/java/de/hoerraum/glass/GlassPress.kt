@@ -13,6 +13,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import de.hoerraum.motion.LocalReducedMotion
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
@@ -41,8 +42,15 @@ class GlassPress internal constructor() {
 
 @Composable
 fun rememberGlassPress(source: InteractionSource): GlassPress {
+    val reduced = LocalReducedMotion.current
     val press = remember { GlassPress() }
-    LaunchedEffect(source, press) {
+    LaunchedEffect(source, press, reduced) {
+        if (reduced) {
+            press.size.snapTo(0f)
+            press.shape.snapTo(0f)
+            press.push.snapTo(0f)
+            return@LaunchedEffect
+        }
         // Set here and not read from the springs: press and release can arrive in the same frame.
         var began = false
         source.interactions.scan(emptySet<PressInteraction.Press>()) { held, now ->

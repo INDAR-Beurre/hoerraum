@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import de.hoerraum.glass.LocalGlassLook
 import de.hoerraum.glass.LocalGlassSource
 import de.hoerraum.glass.liquidGlass
+import de.hoerraum.motion.LocalReducedMotion
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,9 +39,11 @@ internal fun ListeningFeedback(lib: Library, modifier: Modifier = Modifier) {
             containsText = true, containsControls = true) ?: 3200)
         if (lib.lastChange === change) lib.lastChange = null
     }
+    val reduced = LocalReducedMotion.current
     AnimatedContent(change, modifier = modifier, contentAlignment = Alignment.Center,
         transitionSpec = {
-            (slideInVertically(spring(.82f, 460f)) { it / 2 } + scaleIn(initialScale = .87f) + fadeIn(tween(125)))
+            if (reduced) EnterTransition.None.togetherWith(ExitTransition.None).using(null)
+            else (slideInVertically(spring(.82f, 460f)) { it / 2 } + scaleIn(initialScale = .87f) + fadeIn(tween(125)))
                 .togetherWith(slideOutVertically(tween(145)) { it / 3 } + fadeOut(tween(120)))
                 .using(null)
         }, label = "Hörstatus") { event ->
@@ -60,9 +63,13 @@ internal fun ListeningFeedback(lib: Library, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ListeningGlyph(heard: Boolean) {
-    val progress = remember { Animatable(0f) }
+    val reduced = LocalReducedMotion.current
+    val progress = remember(reduced) { Animatable(if (reduced) 1f else 0f) }
     val color = ink.inversePrimary
-    LaunchedEffect(Unit) { progress.animateTo(1f, tween(440, easing = LinearOutSlowInEasing)) }
+    LaunchedEffect(reduced) {
+        if (reduced) progress.snapTo(1f)
+        else progress.animateTo(1f, tween(440, easing = LinearOutSlowInEasing))
+    }
     Canvas(Modifier.size(26.dp)) {
         val p = progress.value
         val w = size.width
@@ -86,6 +93,10 @@ private fun ListeningGlyph(heard: Boolean) {
 
 @Composable
 internal fun LazyItemScope.MovingRow(late: Boolean = false, content: @Composable () -> Unit) {
+    if (LocalReducedMotion.current) {
+        Column { content() }
+        return
+    }
     // [late] waits until what stood in the same place is gone.
     Column(Modifier.animateItem(fadeInSpec = tween(165, if (late) 150 else 0), placementSpec = spring(.9f, 450f),
         fadeOutSpec = tween(165))) { content() }

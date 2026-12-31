@@ -171,6 +171,7 @@
     <string name="is_playing">Şu anda çalıyor</string>
     <string name="now_queued">Sıraya eklendi</string>
     <string name="now_unqueued">Sıradan kaldırıldı</string>
+    <string name="play_next">Sonraki olarak oynat</string>
     <string name="queue_add">Sıraya ekle</string>
     <string name="queue_remove">Sıradan kaldır</string>
     <string name="queue_empty">Başka bölüm yok</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Kayıt kaldırılsın mı?</string>
     <string name="recording_remove_text">Transkript silinecek. Özgün dosya kalır.</string>
     <string name="show_notes">Bölüm notları</string>
+    <string name="chapters">Alt bölümler</string>
 
     <!-- Downloads -->
     <string name="download_waiting">İndirme bekliyor</string>
+    <string name="download_waiting_wifi">Wi-Fi bekleniyor</string>
     <string name="download_running">İndiriliyor</string>
     <string name="download_checking">Kontrol ediliyor</string>
     <string name="download_failed">İndirme başarısız</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Tümü çevrimdışı</string>
     <string name="download_today_text">Hörraum, “Bugün” sayfasındaki bölümleri mobil veriyle de indirir. Bu çok yer kaplayabilir.</string>
     <string name="download_show_text">Hörraum, buradaki RSS bölümlerini mobil veriyle de indirir. Bu çok yer kaplayabilir.</string>
+    <string name="download_today_wifi_text">Hörraum, “Bugün” sayfasındaki bölümleri yalnızca Wi-Fi ile indirir. Bu çok yer kaplayabilir.</string>
+    <string name="download_show_wifi_text">Hörraum, buradaki RSS bölümlerini yalnızca Wi-Fi ile indirir. Bu çok yer kaplayabilir.</string>
 
     <!-- Player -->
     <string name="speed">Hız</string>
     <string name="speed_is">Hız %1$s</string>
     <string name="slower">Daha yavaş</string>
     <string name="faster">Daha hızlı</string>
+    <string name="only_for_show">Yalnızca bu program için</string>
+    <string name="speed_default">Varsayılan (%1$s)</string>
+    <string name="speed_custom">Özel</string>
     <string name="sleep_timer">Uyku zamanlayıcısı</string>
     <string name="timer_end_short">Son</string>
     <string name="timer_plus_5">+ 5 dk.</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Dinlenenleri Bugün’de gizle</string>
     <string name="auto_heard">Eskileri dinlendi say</string>
     <string name="today_downloads">Bugün’de indirme düğmesi</string>
+    <string name="wifi_only_downloads">Yalnızca Wi-Fi ile indir</string>
     <string name="swipes">Kaydırma</string>
     <string name="swipe_right">Sağa</string>
     <string name="swipe_left">Sola</string>

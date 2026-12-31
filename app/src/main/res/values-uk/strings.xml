@@ -171,6 +171,7 @@
     <string name="is_playing">Зараз грає</string>
     <string name="now_queued">У черзі</string>
     <string name="now_unqueued">Прибрано з черги</string>
+    <string name="play_next">Слухати далі</string>
     <string name="queue_add">Додати до черги</string>
     <string name="queue_remove">Прибрати з черги</string>
     <string name="queue_empty">Більше випусків немає</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Прибрати запис?</string>
     <string name="recording_remove_text">Розшифровку буде видалено. Оригінальний файл залишиться.</string>
     <string name="show_notes">Нотатки</string>
+    <string name="chapters">Розділи</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Чекає на завантаження</string>
+    <string name="download_waiting_wifi">Чекає на Wi-Fi</string>
     <string name="download_running">Завантажується</string>
     <string name="download_checking">Перевірка</string>
     <string name="download_failed">Не вдалося завантажити</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Усі офлайн</string>
     <string name="download_today_text">Hörraum завантажить випуски з «Сьогодні», за потреби через мобільний інтернет. Це може зайняти багато пам’яті.</string>
     <string name="download_show_text">Hörraum завантажить випуски RSS із цього списку, за потреби через мобільний інтернет. Це може зайняти багато пам’яті.</string>
+    <string name="download_today_wifi_text">Hörraum завантажить випуски з «Сьогодні» лише через Wi-Fi. Це може зайняти багато пам’яті.</string>
+    <string name="download_show_wifi_text">Hörraum завантажить випуски RSS із цього списку лише через Wi-Fi. Це може зайняти багато пам’яті.</string>
 
     <!-- Player -->
     <string name="speed">Швидкість</string>
     <string name="speed_is">Швидкість %1$s</string>
     <string name="slower">Повільніше</string>
     <string name="faster">Швидше</string>
+    <string name="only_for_show">Лише для цієї передачі</string>
+    <string name="speed_default">За замовчуванням (%1$s)</string>
+    <string name="speed_custom">Власна</string>
     <string name="sleep_timer">Таймер сну</string>
     <string name="timer_end_short">Кінець</string>
     <string name="timer_plus_5">+ 5 хв</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Ховати прослухані в «Сьогодні»</string>
     <string name="auto_heard">Позначати старіші прослуханими</string>
     <string name="today_downloads">Кнопка завантаження в «Сьогодні»</string>
+    <string name="wifi_only_downloads">Завантажувати лише через Wi-Fi</string>
     <string name="swipes">Жести</string>
     <string name="swipe_right">Праворуч</string>
     <string name="swipe_left">Ліворуч</string>

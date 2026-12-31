@@ -66,6 +66,7 @@ val Episode.local: Boolean get() = audio.startsWith("content://")
 val Episode.origin: String get() = if (local) tr(R.string.own_recordings) else show
 
 private val sharedLink = Regex("""https://[^\s<>"]+""", RegexOption.IGNORE_CASE)
+private val trailingId = Regex("""-\d{6,}$""")
 
 /** Never persist query strings, login URLs, fragment tokens, or arbitrary shared sites. */
 fun publisherLink(text: String): String? {
@@ -82,7 +83,7 @@ fun publisherLink(text: String): String? {
 
 fun linkLabel(url: String): String {
     val words = url.trimEnd('/').substringAfterLast('/').substringBefore(".html")
-        .replace(Regex("""-\d{6,}$"""), "").replace('-', ' ')
+        .replace(trailingId, "").replace('-', ' ')
     return words.replaceFirstChar { it.uppercase() }.ifBlank { "FAZ.NET" }
 }
 

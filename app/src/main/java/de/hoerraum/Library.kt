@@ -103,6 +103,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     var todayDownloads by mutableStateOf(prefs.getBoolean("todayDownloads", true))
         private set
+    var wifiOnlyDownloads by mutableStateOf(prefs.getBoolean("wifiOnlyDownloads", false))
+        private set
     var following by mutableStateOf(store.ids("following"))
         private set
     var links by mutableStateOf(store.ids("links").mapNotNull(::publisherLink).distinct())
@@ -127,8 +129,18 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         prefs.edit().putInt("haptics", level).apply()
         Haptics.play(Buzz.On)
     }
+    var defaultSpeed by mutableFloatStateOf(prefs.getFloat("speed", 1f))
+        private set
+    var showSpeeds by mutableStateOf(decodeShowSpeeds(prefs.getString("showSpeeds", null)))
+        private set
     var speed by mutableFloatStateOf(prefs.getFloat("speed", 1f))
         private set
+    fun showSpeed(show: String): Float? = showSpeeds[show]
+    fun effectiveSpeedFor(show: String?): Float = effectiveSpeed(show, defaultSpeed, showSpeeds, casting = false)
+    private fun currentShowName(): String? = current?.takeUnless { it.local }?.show?.takeIf(::isValidShowKey)
+    private fun syncActiveSpeed() {
+        speed = effectiveSpeed(currentShowName(), defaultSpeed, showSpeeds, casting = false)
+    }
     var autoQueue by mutableStateOf(prefs.getBoolean("autoQueue", true))
         private set
     fun toggleAutoQueue() {
@@ -139,6 +151,13 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         private set
     var silence by mutableStateOf(prefs.getBoolean("silence", false))
         private set
+    var lastSleepTimer by mutableIntStateOf(prefs.getInt("sleep.last", 0))
+        private set
+    fun rememberSleepTimer(minutes: Int) {
+        if (minutes == 0) return
+        lastSleepTimer = minutes
+        prefs.edit().putInt("sleep.last", minutes).apply()
+    }
     var history by mutableStateOf(store.ids("history"))
         private set
     var offline by mutableStateOf<Set<String>>(emptySet())
@@ -194,7 +213,15 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         if (key?.startsWith("done.") == true) heardVersion++
         // The car and the notification change these too.
         if (key == "saved") saved = store.ids("saved")
-        if (key == "speed") speed = prefs.getFloat("speed", 1f)
+        if (key == "speed") {
+            defaultSpeed = prefs.getFloat("speed", 1f)
+            syncActiveSpeed()
+        }
+        if (key == "showSpeeds") {
+            showSpeeds = decodeShowSpeeds(prefs.getString("showSpeeds", null))
+            syncActiveSpeed()
+        }
+        if (key == "suggested") suggestedState = store.ids("suggested").toSet()
     }
 
     init {
@@ -250,7 +277,11 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         if (player.mediaItemCount == 0) {
             val playlist = store.ids("playlist").mapNotNull(::find).filter { it.audio.isNotBlank() }
             val first = playlist.firstOrNull()
-            if (first != null) player.setMediaItems(playlist.map(::item), 0, progress(first.id))
+            if (first != null) {
+                player.setMediaItems(playlist.map(::item), 0, progress(first.id))
+                val remote = player.deviceInfo.playbackType == DeviceInfo.PLAYBACK_TYPE_REMOTE
+                player.setPlaybackSpeed(effectiveSpeed(first.takeUnless { it.local }?.show, defaultSpeed, showSpeeds, remote))
+            }
         }
         if (player.mediaItemCount > 0) reflect(player)
         restored = true
@@ -484,6 +515,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         subscriptions = subscriptions - show
         following = following - show.name
         errors = errors - show.name
+        setShowRate(show.name, null)
         saveSubscriptions()
         val pinned = pinnedIds()
         episodes = episodes.filter { it.show != show.name || it.id in pinned }
@@ -567,6 +599,18 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun toggleTodayDownloads() {
         todayDownloads = !todayDownloads
         prefs.edit().putBoolean("todayDownloads", todayDownloads).apply()
+    }
+
+    fun toggleWifiOnlyDownloads() {
+        val on = !wifiOnlyDownloads
+        wifiOnlyDownloads = on
+        prefs.edit().putBoolean("wifiOnlyDownloads", on).apply()
+        val pending = (downloadProgress.keys - offline).toList()
+        if (pending.isNotEmpty()) {
+            viewModelScope.launch {
+                writes.withLock { withContext(Dispatchers.IO) { downloads.reapply(pending, on) } }
+            }
+        }
     }
 
     fun follow(show: Show) {
@@ -702,7 +746,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         playing = player.playWhenReady && player.playbackState != Player.STATE_ENDED && player.playerError == null
         buffering = player.playbackState == Player.STATE_BUFFERING
         // A speaker only knows speeds up to 2, and none while it loads. The choice itself stays.
-        if (!remote) speed = player.playbackParameters.speed
+        speed = if (!remote) player.playbackParameters.speed
+            else effectiveSpeed(currentShowName(), defaultSpeed, showSpeeds, casting = false)
         if (currentId != null) {
             val next = ((player.currentMediaItemIndex + 1) until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
             if (next != queue) { queue = next; store.save("upnext", next) }
@@ -740,6 +785,10 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         } else if (offset != null || player.playbackState == Player.STATE_ENDED) {
             player.seekTo(offset ?: 0)
         }
+        val epShow = ep.takeUnless { it.local }?.show
+        val applied = effectiveSpeed(epShow, defaultSpeed, showSpeeds, casting)
+        speed = if (casting) effectiveSpeed(epShow, defaultSpeed, showSpeeds, casting = false) else applied
+        player.setPlaybackSpeed(applied)
         player.prepare()
         player.play()
         reflect(player)
@@ -768,9 +817,30 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     fun setRate(rate: Float) {
-        speed = rate
-        controller?.setPlaybackSpeed(rate)
-        prefs.edit().putFloat("speed", rate).apply()
+        val clean = normalizeSpeed(rate)
+        defaultSpeed = clean
+        prefs.edit().putFloat("speed", clean).apply()
+        val activeShow = currentShowName()
+        if (activeShow == null || activeShow !in showSpeeds) {
+            val applied = effectiveSpeed(activeShow, clean, showSpeeds, casting)
+            speed = if (casting) clean else applied
+            controller?.setPlaybackSpeed(applied)
+        }
+    }
+
+    fun setShowRate(show: String, rate: Float?) {
+        val updated = updateShowSpeed(showSpeeds, show, rate)
+        if (updated == showSpeeds) return
+        showSpeeds = updated
+        val encoded = encodeShowSpeeds(updated)
+        prefs.edit().apply {
+            if (encoded.isEmpty()) remove("showSpeeds") else putString("showSpeeds", encoded)
+        }.apply()
+        if (currentShowName() == show) {
+            val applied = effectiveSpeed(show, defaultSpeed, updated, casting)
+            speed = if (casting) effectiveSpeed(show, defaultSpeed, updated, casting = false) else applied
+            controller?.setPlaybackSpeed(applied)
+        }
     }
 
     fun toggleVoiceBoost() {
@@ -783,6 +853,24 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         silence = !silence
         prefs.edit().putBoolean("silence", silence).apply()
         PlaybackService.skipSilence(silence)
+    }
+
+    fun canPlayNext(ep: Episode): Boolean =
+        ep.audio.isNotEmpty() && canPlayNext(ep.id, currentId, queue, suggested)
+
+    fun playNext(ep: Episode) {
+        if (currentId == ep.id || ep.audio.isEmpty()) return
+        if (casting && ep.local) return notice(tr(R.string.own_phone_only))
+        val at = queue.indexOf(ep.id)
+        suggested = suggested - ep.id
+        if (at == 0) return
+        queue = insertPlayNext(queue, ep.id)
+        store.save("upnext", queue)
+        controller?.takeIf { currentId != null }?.let {
+            val first = it.currentMediaItemIndex + 1
+            if (at > 0) it.moveMediaItem(first + at, first)
+            else it.addMediaItem(first, item(ep))
+        }
     }
 
     fun enqueue(ep: Episode) {
@@ -799,6 +887,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         val index = queue.indexOf(id)
         if (index < 0) return
         queue = queue - id
+        suggested = suggested - id
         store.save("upnext", queue)
         controller?.takeIf { currentId != null }?.let { it.removeMediaItem(it.currentMediaItemIndex + index + 1) }
     }
@@ -823,6 +912,7 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         if (queue.isEmpty()) return
         val count = queue.size
         queue = emptyList()
+        suggested = emptySet()
         store.save("upnext", queue)
         controller?.takeIf { currentId != null }?.let {
             val first = it.currentMediaItemIndex + 1
@@ -831,9 +921,14 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     }
 
     /** Queued by the app to keep playing, not by the listener. Only the ids still in the queue matter. */
+    private var suggestedState by mutableStateOf(store.ids("suggested").toSet())
     private var suggested: Set<String>
-        get() = store.ids("suggested").toSet()
-        set(value) { store.save("suggested", value) }
+        get() = suggestedState
+        set(value) {
+            if (suggestedState == value) return
+            suggestedState = value
+            store.save("suggested", value)
+        }
 
     private suspend fun observeDownloads() {
         var finished: Set<UUID>? = null
@@ -859,9 +954,10 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
     fun downloadAll(items: List<Episode>) {
         val batch = pendingEpisodes(items, offline, downloadProgress.keys)
         if (batch.isEmpty()) return
+        val wifiOnly = wifiOnlyDownloads
         viewModelScope.launch {
             // Wait for a newly subscribed or recently refreshed feed to reach the archive.
-            writes.withLock { withContext(Dispatchers.IO) { batch.forEach(downloads::enqueue) } }
+            writes.withLock { withContext(Dispatchers.IO) { batch.forEach { downloads.enqueue(it, wifiOnly) } } }
         }
     }
 
@@ -971,7 +1067,8 @@ class Library(private val app: Application) : AndroidViewModel(app), Player.List
         persist()
         viewModelScope.launch {
             runCatching { deleteTranscript(app, ep.id) }.onFailure { notice(tr(R.string.transcript_not_removed)) }
-            runCatching { app.contentResolver.releasePersistableUriPermission(Uri.parse(ep.audio), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            try { app.contentResolver.releasePersistableUriPermission(Uri.parse(ep.audio), Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            catch (_: Exception) { }
         }
     }
 

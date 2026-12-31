@@ -2,6 +2,7 @@ package de.hoerraum
 
 import de.hoerraum.glass.sheetEnd
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.*
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -23,6 +25,7 @@ import androidx.compose.foundation.selection.selectable
 import android.content.Intent
 import android.net.Uri
 import de.hoerraum.ai.Transcription
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.ui.*
 import de.hoerraum.glass.*
 
@@ -40,8 +43,9 @@ fun Panels(lib: Library, nav: Pages) {
         Panel.Details -> tr(R.string.episode)
         Panel.Transcript -> tr(R.string.transcript)
         Panel.Notes -> tr(R.string.show_notes)
+        Panel.Chapters -> tr(R.string.chapters)
         Panel.Timer -> tr(R.string.sleep_timer)
-        Panel.Speed -> tr(R.string.speed)
+        Panel.Speed, Panel.ShowSpeed -> tr(R.string.speed)
         Panel.Settings -> tr(R.string.settings)
         Panel.Swipe -> tr(R.string.swipes)
         Panel.Queue -> tr(R.string.queue)
@@ -53,7 +57,7 @@ fun Panels(lib: Library, nav: Pages) {
     LiquidSheet(nav.panel != Panel.None, dismiss, title,
         when (modal) {
             Panel.Notes, Panel.Transcript, Panel.Licenses, Panel.Settings -> SheetSize.Large
-            Panel.Timer, Panel.Speed, Panel.Glass, Panel.Swipe, Panel.Details, Panel.Speakers -> SheetSize.Fit
+            Panel.Timer, Panel.Speed, Panel.ShowSpeed, Panel.Glass, Panel.Swipe, Panel.Details, Panel.Speakers -> SheetSize.Fit
             else -> SheetSize.Medium
         }, onBack = if (nav.parent == Panel.None) null else nav::up) {
         SheetPages(modal, nav.parent != Panel.None) { current ->
@@ -62,6 +66,16 @@ fun Panels(lib: Library, nav: Pages) {
                 Panel.Details -> episode?.let { Details(lib, nav, it) }
                 Panel.Notes -> episode?.let { ep ->
                     ShowNotes(lib, ep, if (ep.audio.isBlank()) null else { time -> nav.listen(lib, ep, time) })
+                }
+                Panel.Chapters -> episode?.let { ep ->
+                    val total = episodeDuration(lib, ep)
+                    val chapters = remember(ep.id, ep.showNotes, total) { parseChapters(ep.showNotes, total) }
+                    val seek: (Long) -> Unit = { time ->
+                        if (lib.currentId == ep.id && lib.playing) lib.seek(time)
+                        else nav.listen(lib, ep, time)
+                    }
+                    val time = { if (lib.currentId == ep.id) lib.position else lib.progress(ep.id) }
+                    ChaptersPanel(chapters, time, seek)
                 }
                 Panel.Transcript -> episode?.let { ep ->
                     val seek: (Long) -> Unit = { time ->
@@ -74,8 +88,9 @@ fun Panels(lib: Library, nav: Pages) {
                     else PublisherTranscript(lib, ep, time, seek)
                 }
                 Panel.Queue -> QueuePanel(lib, nav)
-                Panel.Timer -> TimerPanel(dismiss)
-                Panel.Speed -> SpeedPanel(lib)
+                Panel.Timer -> TimerPanel(lib, dismiss)
+                Panel.Speed -> SpeedPanel(lib, allowShowOverride = nav.parent != Panel.Settings)
+                Panel.ShowSpeed -> if (nav.speedShow.isNotBlank()) ShowSpeedPanel(lib, nav.speedShow)
                 Panel.Settings -> SettingsPanel(lib, nav, dismiss)
                 Panel.Glass -> GlassPanel(lib)
                 Panel.Swipe -> SwipeSettings(lib)
@@ -133,6 +148,9 @@ fun OptionRow(icon: ImageVector, text: String, color: Color = ink.onSurface, act
     }
 }
 
+internal fun episodeDuration(lib: Library, ep: Episode): Long =
+    if (lib.currentId == ep.id && lib.duration > 0) lib.duration else ep.duration
+
 @Composable
 private fun Details(lib: Library, nav: Pages, ep: Episode) {
     val isCurrent = lib.currentId == ep.id
@@ -147,7 +165,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
     Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).sheetEnd(18.dp)) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Artwork(ep.art, ep.show, 56, 8)
+            Artwork(ep.artwork(lib), ep.show, 56, 8)
             Column(Modifier.weight(1f)) {
                 Text(ep.origin, style = type.titleMedium)
                 Text(fields(if (ep.preview) tr(R.string.preview) else "", published(ep.date), lengthLabel(ep.duration)),
@@ -169,12 +187,21 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             if (heard) tr(R.string.mark_unheard) else tr(R.string.mark_heard)) {
             if (heard) lib.markUnheard(ep.id) else lib.markHeard(ep.id)
         }
+        val total = episodeDuration(lib, ep)
+        val chapters = remember(ep.id, ep.showNotes, total) { parseChapters(ep.showNotes, total) }
+        if (chapters.isNotEmpty() && ep.audio.isNotBlank()) OptionRow(Icons.Rounded.Menu, tr(R.string.chapters)) { nav.deeper(Panel.Chapters) }
         if (ep.showNotes.isNotBlank()) OptionRow(Icons.Rounded.Info, tr(R.string.show_notes)) { nav.deeper(Panel.Notes) }
         if (ep.local || ep.transcript.isNotEmpty()) OptionRow(Icons.Rounded.Subtitles,
             if (ep.local) tr(R.string.transcript_ai) else tr(R.string.transcript)) { nav.deeper(Panel.Transcript) }
-        if (ep.audio.isNotEmpty()) Reveal(!isCurrent) {
-            OptionRow(if (queued) Icons.Rounded.PlaylistRemove else Icons.AutoMirrored.Rounded.PlaylistAdd,
-                if (queued) tr(R.string.queue_remove) else tr(R.string.queue_add)) { lib.enqueue(ep) }
+        if (ep.audio.isNotEmpty()) {
+            val canNext = lib.canPlayNext(ep)
+            Reveal(!isCurrent && canNext) {
+                OptionRow(Icons.AutoMirrored.Rounded.PlaylistPlay, tr(R.string.play_next)) { lib.playNext(ep) }
+            }
+            Reveal(!isCurrent) {
+                OptionRow(if (queued) Icons.Rounded.PlaylistRemove else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                    if (queued) tr(R.string.queue_remove) else tr(R.string.queue_add)) { lib.enqueue(ep) }
+            }
         }
         if (!ep.local && ep.audio.isNotEmpty()) {
             OptionRow(when {
@@ -191,11 +218,14 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             val last = remember { intArrayOf(WAITING) }
             if (progress != null) last[0] = progress
             Reveal(progress != null && !downloaded) {
-                val part = animateFloatAsState((progress ?: last[0]).coerceIn(0, 100) / 100f, spring(1f, 120f), label = "Fortschritt")
+                val shown = progress ?: last[0]
+                val targetProgress = shown.coerceIn(0, 100) / 100f
+                val part = animateFloatAsState(targetProgress, if (LocalReducedMotion.current) snap() else spring(1f, 120f), label = "Fortschritt")
                 Row(Modifier.fillMaxWidth().padding(start = Margin + 38.dp, end = Margin, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LinearProgressIndicator({ part.value }, Modifier.weight(1f).height(4.dp), gapSize = 0.dp, drawStopIndicator = {})
-                    Text(downloadLabel(progress ?: last[0]), style = type.labelMedium, color = ink.onSurfaceVariant)
+                    if (shown == UNKNOWN_LENGTH) LinearProgressIndicator(Modifier.weight(1f).height(4.dp))
+                    else LinearProgressIndicator({ part.value }, Modifier.weight(1f).height(4.dp), gapSize = 0.dp, drawStopIndicator = {})
+                    Text(downloadLabel(shown, lib.wifiOnlyDownloads), style = type.labelMedium.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant)
                 }
             }
         }
@@ -211,7 +241,7 @@ private fun Details(lib: Library, nav: Pages, ep: Episode) {
             }
             OptionRow(Icons.Rounded.Headphones, tr(R.string.faz_show_page)) { nav.openFaz(ep.page) }
         }
-        val marks = lib.marks.filter { it.id == ep.id }
+        val marks = remember(lib.marks, ep.id) { lib.marks.filter { it.id == ep.id } }
         Reveal(marks.isNotEmpty()) { Section(tr(R.string.marks)) }
         marks.forEach { mark -> key(mark) { Parting({ lib.removeMark(mark) }) { leave -> MarkRow(lib, nav, mark, leave) } } }
     }

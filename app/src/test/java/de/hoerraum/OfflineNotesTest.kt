@@ -45,6 +45,31 @@ class OfflineNotesTest {
         assertEquals(4, chapterTimes(text, 0).size)
     }
 
+    @Test fun parseChaptersExtractsTitlesFromPlainAndHtmlNotes() {
+        val html = "<p>Intro text</p><p>00:00 – Begrüßung &amp; Überblick<br>05:30: Hauptthema</p><ul><li>[12:15] Fazit</li><li>99:00 Out of range</li></ul>"
+        val chapters = parseChapters(html, 1_800_000L)
+        assertEquals(
+            listOf(
+                Chapter(0L, "Begrüßung & Überblick"),
+                Chapter(330_000L, "Hauptthema"),
+                Chapter(735_000L, "Fazit"),
+            ),
+            chapters,
+        )
+        assertEquals("Begrüßung & Überblick", currentChapter(chapters, 0L)?.title)
+        assertEquals("Begrüßung & Überblick", currentChapter(chapters, 329_999L)?.title)
+        assertEquals("Hauptthema", currentChapter(chapters, 330_000L)?.title)
+        assertEquals("Fazit", currentChapter(chapters, 1_000_000L)?.title)
+        assertNull(currentChapter(listOf(Chapter(60_000L, "Later")), 10_000L))
+    }
+
+    @Test fun timelineTicksCombineChaptersAndMarksWithinBounds() {
+        val chapters = listOf(Chapter(0L, "Start"), Chapter(300_000L, "Mid"), Chapter(600_000L, "End"))
+        val ticks = timelineTicks(chapters, listOf(150_000L, 300_000L, 1_000_000L), 1_000_000L)
+        assertEquals(listOf(0.3f, 0.6f, 0.15f), ticks)
+        assertTrue(timelineTicks(chapters, emptyList(), 0L).isEmpty())
+    }
+
     @Test fun batchSkipsDuplicatesLocalWebOnlyAndPending() {
         val items = listOf(original, original, original.copy(id = "saved"), original.copy(id = "working"),
             original.copy(id = "local", audio = "content://audio"), original.copy(id = "web", audio = ""))

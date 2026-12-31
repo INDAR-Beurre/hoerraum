@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import de.hoerraum.motion.Glide
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.motion.Motion
 import de.hoerraum.ui.Buzz
 import de.hoerraum.ui.Haptics
@@ -127,10 +128,11 @@ internal class PlayerStage(open: Boolean) {
         else { handoff = speed; Haptics.play(Buzz.Drop); setOpen(stay) }
     }
 
-    suspend fun settle(open: Boolean) {
+    suspend fun settle(open: Boolean, reduced: Boolean = false) {
         val speed = handoff
         handoff = 0f
-        glide.glideTo(if (open) 1f else 0f, Motion.player(), speed)
+        if (reduced) glide.jump(if (open) 1f else 0f)
+        else glide.glideTo(if (open) 1f else 0f, Motion.player(), speed)
     }
 }
 
@@ -195,13 +197,16 @@ internal fun PlayerHost(stage: PlayerStage, open: Boolean, art: String, show: St
     LaunchedEffect(Unit) { delay(1400); warm = true }
     // Turning the phone rebuilds the page under a finger that was pulling it, and nobody would let go.
     val screen = androidx.compose.ui.platform.LocalConfiguration.current
-    LaunchedEffect(open, screen.screenWidthDp, screen.screenHeightDp) {
+    val reduced = LocalReducedMotion.current
+    LaunchedEffect(open, screen.screenWidthDp, screen.screenHeightDp, reduced) {
         if (open && !warm) {
             warm = true
-            withFrameNanos { }
-            withFrameNanos { }
+            if (!reduced) {
+                withFrameNanos { }
+                withFrameNanos { }
+            }
         }
-        stage.settle(open)
+        stage.settle(open, reduced)
     }
     PredictiveBackHandler(enabled = open) { events ->
         try {

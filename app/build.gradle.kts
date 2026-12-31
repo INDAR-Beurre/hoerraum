@@ -9,8 +9,9 @@ android {
         applicationId = "de.hoerraum"
         minSdk = 26
         targetSdk = 37
-        versionCode = 24
-        versionName = "3.0"
+        versionCode = 25
+        versionName = "3.1"
+        manifestPlaceholders["appLabel"] = "Hörraum"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     buildTypes {
@@ -20,6 +21,15 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"),"proguard-rules.pro")
             signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += "release"
+        }
+        // Test version that installs next to the normal app. Signed after the build with its own key.
+        create("beta") {
+            initWith(getByName("sideload"))
+            applicationIdSuffix = ".beta"
+            versionNameSuffix = "-beta.1"
+            manifestPlaceholders["appLabel"] = "Hörraum Beta"
+            signingConfig = null
             matchingFallbacks += "release"
         }
         release {
@@ -61,6 +71,7 @@ dependencies {
     implementation("androidx.media3:media3-cast:1.11.2")
     implementation("androidx.car.app:app:1.8.0")
     "sideloadImplementation"("androidx.car.app:app-projected:1.8.0")
+    "betaImplementation"("androidx.car.app:app-projected:1.8.0")
     releaseImplementation("androidx.car.app:app-projected:1.8.0")
     // The window a car with Android inside opens. Only for looking at the pages in a simulated one.
     debugImplementation("androidx.car.app:app-automotive:1.8.0")

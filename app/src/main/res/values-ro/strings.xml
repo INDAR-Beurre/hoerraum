@@ -171,6 +171,7 @@
     <string name="is_playing">Se redă acum</string>
     <string name="now_queued">În listă</string>
     <string name="now_unqueued">Eliminat din listă</string>
+    <string name="play_next">Redă următorul</string>
     <string name="queue_add">Adaugă în listă</string>
     <string name="queue_remove">Elimină din listă</string>
     <string name="queue_empty">Nu mai sunt episoade</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Elimini înregistrarea?</string>
     <string name="recording_remove_text">Transcrierea va fi ștearsă. Fișierul original rămâne.</string>
     <string name="show_notes">Note episod</string>
+    <string name="chapters">Capitole</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Așteaptă descărcarea</string>
+    <string name="download_waiting_wifi">Așteaptă Wi-Fi</string>
     <string name="download_running">Se descarcă</string>
     <string name="download_checking">Se verifică</string>
     <string name="download_failed">Descărcarea a eșuat</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Toate offline</string>
     <string name="download_today_text">Hörraum descarcă episoadele afișate în „Azi”, la nevoie prin date mobile. Pot ocupa mult spațiu.</string>
     <string name="download_show_text">Hörraum descarcă episoadele RSS din listă, la nevoie prin date mobile. Pot ocupa mult spațiu.</string>
+    <string name="download_today_wifi_text">Hörraum descarcă episoadele afișate în „Azi” doar prin Wi-Fi. Pot ocupa mult spațiu.</string>
+    <string name="download_show_wifi_text">Hörraum descarcă episoadele RSS din listă doar prin Wi-Fi. Pot ocupa mult spațiu.</string>
 
     <!-- Player -->
     <string name="speed">Viteză</string>
     <string name="speed_is">Viteză %1$s</string>
     <string name="slower">Mai încet</string>
     <string name="faster">Mai repede</string>
+    <string name="only_for_show">Doar pentru această emisiune</string>
+    <string name="speed_default">Implicit (%1$s)</string>
+    <string name="speed_custom">Proprie</string>
     <string name="sleep_timer">Temporizator somn</string>
     <string name="timer_end_short">Final</string>
     <string name="timer_plus_5">+ 5 min</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Ascunde cele redate în Azi</string>
     <string name="auto_heard">Marchează cele vechi ca redate</string>
     <string name="today_downloads">Buton de descărcare în Azi</string>
+    <string name="wifi_only_downloads">Descarcă doar prin Wi-Fi</string>
     <string name="swipes">Gesturi de glisare</string>
     <string name="swipe_right">Spre dreapta</string>
     <string name="swipe_left">Spre stânga</string>

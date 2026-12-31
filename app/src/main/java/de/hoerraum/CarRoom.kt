@@ -53,6 +53,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -104,7 +105,7 @@ internal class CarVisit : Session(), DefaultLifecycleObserver {
         archive.prefs.registerOnSharedPreferenceChangeListener(changes)
         read()
         if (!isFresh(archive.prefs.getLong("refresh", 0), System.currentTimeMillis())) fetch()
-        scope.launch { runCatching { connect() } }
+        scope.launch { try { connect() } catch (e: CancellationException) { throw e } catch (_: Exception) { } }
         val home = CarHome(this)
         if (intent.action != PLAYING) return home
         screens.push(home)
@@ -128,7 +129,11 @@ internal class CarVisit : Session(), DefaultLifecycleObserver {
         if (fetching) return
         fetching = true
         scope.launch {
-            withContext(Dispatchers.IO) { runCatching { CatalogRefresh.update(carContext.applicationContext) }; Unit }
+            withContext(Dispatchers.IO) {
+                try { CatalogRefresh.update(carContext.applicationContext) }
+                catch (e: CancellationException) { throw e }
+                catch (_: Exception) { }
+            }
             fetching = false
             read()
         }

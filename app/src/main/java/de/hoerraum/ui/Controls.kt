@@ -7,6 +7,7 @@ import de.hoerraum.glass.isLightSurface
 import de.hoerraum.glass.stretchOf
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,6 +83,7 @@ import de.hoerraum.glass.GlassSource
 import de.hoerraum.glass.underLens
 import de.hoerraum.glass.fillOf
 import de.hoerraum.glass.rememberLift
+import de.hoerraum.motion.LocalReducedMotion
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
@@ -118,8 +120,10 @@ fun GlassSwitch(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: Str
     val dragged by source.collectIsDraggedAsState()
     // Where the finger has carried the thumb, 0 to 1; null when it is not being dragged.
     var finger by remember { mutableStateOf<Float?>(null) }
+    val reduced = LocalReducedMotion.current
     val at = animateFloatAsState(
-        finger ?: if (checked) 1f else 0f, spring(dampingRatio = 0.72f, stiffness = 420f), 0.001f, label = "at"
+        finger ?: if (checked) 1f else 0f,
+        if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 420f), 0.001f, label = "at"
     )
     val lift = rememberLift(pressed || dragged)
     // On dark, a white thumb would make what is off the brightest thing in the list.
@@ -193,6 +197,7 @@ fun GlassSlider(
     range: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     marks: Int = 20,
+    tickMarks: List<Float> = emptyList(),
     onFinished: () -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
@@ -234,12 +239,13 @@ fun GlassSlider(
             else if ((a * marks).toInt() != (b * marks).toInt()) Haptics.play(Buzz.Detent)
         }
         val lift = rememberLift(held)
+        val reduced = LocalReducedMotion.current
         // Where the thumb is drawn: on the tab bar's springs, close behind a finger and softer to rest.
         val at = remember { Animatable(share, 0.001f) }
         // Under a dragging finger it sits where the finger is: a spring restarted by every move never
         // gets under way, and the thumb would stand still until the finger did.
-        LaunchedEffect(share, held, dragging) {
-            if (dragging && steps == 0) at.snapTo(share)
+        LaunchedEffect(share, held, dragging, reduced) {
+            if (reduced || (dragging && steps == 0)) at.snapTo(share)
             else at.animateTo(share, spring(dampingRatio = 0.8f, stiffness = if (held) 700f else 300f))
         }
         fun Density.drop(): Size {
@@ -298,9 +304,24 @@ fun GlassSlider(
                     .background(scheme.onSurfaceVariant.copy(alpha = 0.32f))
             ) {
                 val fill = scheme.primary
+                val filledTick = scheme.onPrimary.copy(alpha = 0.55f)
+                val emptyTick = scheme.onSurfaceVariant.copy(alpha = 0.55f)
                 Box(
                     Modifier.fillMaxSize().drawBehind {
-                        drawRect(fill, size = Size(thumbWidth.toPx() / 2f + travelPx * at.value, size.height))
+                        val filledEnd = halfPx + travelPx * at.value
+                        drawRect(fill, size = Size(filledEnd, size.height))
+                        if (tickMarks.isNotEmpty()) {
+                            val tickWidth = 2.dp.toPx()
+                            for (tick in tickMarks) {
+                                if (tick <= 0f || tick >= 1f) continue
+                                val x = halfPx + travelPx * tick
+                                drawRect(
+                                    color = if (x <= filledEnd) filledTick else emptyTick,
+                                    topLeft = Offset(x - tickWidth / 2f, 0f),
+                                    size = Size(tickWidth, size.height),
+                                )
+                            }
+                        }
                     }
                 )
             }
@@ -334,12 +355,17 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
     val select by rememberUpdatedState(onSelect)
     val chosen by rememberUpdatedState(selected)
     val count = options.size
+    val reduced = LocalReducedMotion.current
+    val reducedNow by rememberUpdatedState(reduced)
     val at = remember { Animatable(selected.toFloat(), 0.001f) }
     var held by remember { mutableStateOf(false) }
     val lift = rememberLift(held)
     val pill = scheme.primary
-    LaunchedEffect(selected, held) {
-        if (!held) at.animateTo(selected.toFloat(), spring(dampingRatio = 0.8f, stiffness = 420f))
+    LaunchedEffect(selected, held, reduced) {
+        if (!held) {
+            if (reduced) at.snapTo(selected.toFloat())
+            else at.animateTo(selected.toFloat(), spring(dampingRatio = 0.8f, stiffness = 420f))
+        }
     }
     Box(
         modifier.fillMaxWidth().height(44.dp)
@@ -354,7 +380,10 @@ fun GlassSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit
                     var travelled = 0f
                     var passing = under(x).roundToInt()
                     fun follow() {
-                        scope.launch { at.animateTo(under(x), spring(dampingRatio = 0.8f, stiffness = 700f)) }
+                        scope.launch {
+                            if (reducedNow) at.snapTo(under(x))
+                            else at.animateTo(under(x), spring(dampingRatio = 0.8f, stiffness = 700f))
+                        }
                     }
                     val hold = scope.launch {
                         delay(100)

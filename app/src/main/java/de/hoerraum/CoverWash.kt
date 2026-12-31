@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntSize
+import de.hoerraum.motion.LocalReducedMotion
 import kotlin.math.abs
 
 internal const val WashSide = 16
@@ -84,14 +85,19 @@ internal fun rememberCoverWash(url: String, name: String): CoverWash {
     val even = if (!covers) ink.primaryContainer else CoverSeeds.scheme(context, "", name, !light)?.primaryContainer ?: ink.primaryContainer
     // There from the first frame if it can be, so a page does not change colour on its way in.
     val wash = remember { CoverWash().apply { now = if (!covers || url.isBlank()) plain(even) else known(context, url, light) } }
-    LaunchedEffect(url, light, covers, even) {
+    val reduced = LocalReducedMotion.current
+    LaunchedEffect(url, light, covers, even, reduced) {
         val image = if (!covers || url.isBlank()) plain(even) else known(context, url, light)
             ?: run { CoverSeeds.learn(context, url); known(context, url, light) } ?: plain(even)
         if (image === wash.now) return@LaunchedEffect
         wash.old = wash.now
         wash.now = image
-        wash.change.snapTo(0f)
-        wash.change.animateTo(1f, tween(320))
+        if (reduced) {
+            wash.change.snapTo(1f)
+        } else {
+            wash.change.snapTo(0f)
+            wash.change.animateTo(1f, tween(320))
+        }
         wash.old = null
     }
     return wash

@@ -171,6 +171,7 @@
     <string name="is_playing">Práve hrá</string>
     <string name="now_queued">V poradí</string>
     <string name="now_unqueued">Odstránené z poradia</string>
+    <string name="play_next">Prehrať ako ďalšiu</string>
     <string name="queue_add">Pridať do poradia</string>
     <string name="queue_remove">Odstrániť z poradia</string>
     <string name="queue_empty">Žiadne ďalšie epizódy</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Odstrániť nahrávku?</string>
     <string name="recording_remove_text">Prepis sa vymaže. Pôvodný súbor zostane.</string>
     <string name="show_notes">Poznámky</string>
+    <string name="chapters">Kapitoly</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Čaká na stiahnutie</string>
+    <string name="download_waiting_wifi">Čaká na Wi-Fi</string>
     <string name="download_running">Sťahuje sa</string>
     <string name="download_checking">Overuje sa</string>
     <string name="download_failed">Sťahovanie zlyhalo</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Všetko offline</string>
     <string name="download_today_text">Hörraum stiahne epizódy z časti „Dnes“, v prípade potreby cez mobilné dáta. Môžu zabrať veľa miesta.</string>
     <string name="download_show_text">Hörraum stiahne tu uvedené epizódy z RSS, v prípade potreby cez mobilné dáta. Môžu zabrať veľa miesta.</string>
+    <string name="download_today_wifi_text">Hörraum stiahne epizódy z časti „Dnes“ len cez Wi-Fi. Môžu zabrať veľa miesta.</string>
+    <string name="download_show_wifi_text">Hörraum stiahne tu uvedené epizódy z RSS len cez Wi-Fi. Môžu zabrať veľa miesta.</string>
 
     <!-- Player -->
     <string name="speed">Rýchlosť</string>
     <string name="speed_is">Rýchlosť %1$s</string>
     <string name="slower">Pomalšie</string>
     <string name="faster">Rýchlejšie</string>
+    <string name="only_for_show">Len pre túto reláciu</string>
+    <string name="speed_default">Predvolená (%1$s)</string>
+    <string name="speed_custom">Vlastná</string>
     <string name="sleep_timer">Časovač spánku</string>
     <string name="timer_end_short">Koniec</string>
     <string name="timer_plus_5">+ 5 min</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Skryť vypočuté v časti Dnes</string>
     <string name="auto_heard">Označiť staršie ako vypočuté</string>
     <string name="today_downloads">Tlačidlo sťahovania v časti Dnes</string>
+    <string name="wifi_only_downloads">Sťahovať len cez Wi-Fi</string>
     <string name="swipes">Potiahnutia prstom</string>
     <string name="swipe_right">Doprava</string>
     <string name="swipe_left">Doľava</string>

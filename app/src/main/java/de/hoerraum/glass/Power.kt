@@ -132,7 +132,7 @@ internal object Phone {
     }
 
     fun rest(activity: Activity) {
-        watch?.let { runCatching { activity.window.removeOnFrameMetricsAvailableListener(it) } }
+        watch?.let { try { activity.window.removeOnFrameMetricsAvailableListener(it) } catch (_: Exception) { } }
         watch = null
     }
 

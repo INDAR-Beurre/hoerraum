@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import de.hoerraum.motion.LocalReducedMotion
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
@@ -56,6 +57,7 @@ fun Modifier.liquidTug(
     maxY: Dp = 12.dp,
     grab: Boolean = false
 ): Modifier {
+    if (LocalReducedMotion.current) return this
     val scope = rememberCoroutineScope()
     val tug = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     // Not keys: the slider that sets the reach must not lose the finger while it does.
@@ -115,12 +117,13 @@ fun Modifier.liquidTug(
  */
 @Composable
 fun Modifier.liquidTouch(shape: Shape = CircleShape, pull: Boolean = true): Modifier {
+    val allowPull = pull && !LocalReducedMotion.current
     val scope = rememberCoroutineScope()
     val light = remember { Animatable(0f) }
     val offset = remember { Animatable(Offset.Zero, Offset.VectorConverter) }
     var finger by remember { mutableStateOf(Offset.Zero) }
     return this
-        .pointerInput(pull) {
+        .pointerInput(allowPull) {
             awaitEachGesture {
                 val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
                 finger = down.position
@@ -139,7 +142,7 @@ fun Modifier.liquidTouch(shape: Shape = CircleShape, pull: Boolean = true): Modi
                             held = change.uptimeMillis - down.uptimeMillis >= HoldMillis
                             if (!held && travel.getDistance() > viewConfiguration.touchSlop) break
                         }
-                        if (held && pull && travel.getDistance() > viewConfiguration.touchSlop) {
+                        if (held && allowPull && travel.getDistance() > viewConfiguration.touchSlop) {
                             change.consume()
                             val max = 12.dp.toPx()
                             scope.launch { offset.snapTo(Offset(rubber(travel.x, max), rubber(travel.y, max))) }
@@ -154,7 +157,7 @@ fun Modifier.liquidTouch(shape: Shape = CircleShape, pull: Boolean = true): Modi
         .graphicsLayer {
             translationX = offset.value.x
             translationY = offset.value.y
-            val swell = if (pull) 1f + 0.05f * light.value else 1f
+            val swell = if (allowPull) 1f + 0.05f * light.value else 1f
             scaleX = swell
             scaleY = swell
         }

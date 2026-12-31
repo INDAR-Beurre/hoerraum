@@ -2,8 +2,11 @@ package de.hoerraum
 
 import de.hoerraum.ui.pop
 import kotlinx.coroutines.launch
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.motion.Motion
 import de.hoerraum.motion.Glide
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.tween
@@ -92,6 +95,7 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
     }
     internal var sheet by mutableStateOf<PublisherSheet?>(null)
     var sleepUntil by mutableLongStateOf(0L)
+    var pausedByTimer by mutableStateOf(false)
     fun seek(ms: Long) {
         if (!playable || !started || durationMs <= 0) return
         seekMs = ms.coerceIn(0, durationMs)
@@ -110,6 +114,7 @@ class PublisherSession(val page: String, val episode: PublisherEpisode?) {
 
     fun request(play: Boolean) {
         if (!playable) return
+        if (play) pausedByTimer = false
         command = if (play) "play" else "pause"
         wakePlayer()
     }
@@ -215,6 +220,7 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
             delay((end - android.os.SystemClock.elapsedRealtime()).coerceAtLeast(0))
             if (session.sleepUntil == end) {
                 session.sleepUntil = 0L
+                session.pausedByTimer = session.playing
                 session.request(false)
             }
         }
@@ -526,7 +532,10 @@ fun PublisherPlayer(lib: Library, nav: Pages, session: PublisherSession) {
                         }
                         if (mini && view.hasFocus()) view.clearFocus()
                     })
-                    androidx.compose.animation.AnimatedVisibility(checking, enter = fadeIn(tween(160)), exit = fadeOut(tween(160))) {
+                    val reduced = LocalReducedMotion.current
+                    androidx.compose.animation.AnimatedVisibility(checking,
+                        enter = if (reduced) EnterTransition.None else fadeIn(tween(160)),
+                        exit = if (reduced) ExitTransition.None else fadeOut(tween(160))) {
                         Surface(Modifier.fillMaxSize(), color = ink.background) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 CircularProgressIndicator(Modifier.size(28.dp))

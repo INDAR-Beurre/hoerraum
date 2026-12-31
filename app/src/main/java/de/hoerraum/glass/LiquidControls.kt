@@ -4,6 +4,7 @@ package de.hoerraum.glass
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -37,6 +38,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.ui.Buzz
 import de.hoerraum.ui.Haptics
 import androidx.compose.ui.Alignment
@@ -205,16 +207,21 @@ fun LiquidSwitcher(
     val scope = rememberCoroutineScope()
     val select by rememberUpdatedState(onSelect)
     val current by rememberUpdatedState(selectedIndex)
+    val reduced = LocalReducedMotion.current
+    val reducedNow by rememberUpdatedState(reduced)
     val at = remember { Animatable(selectedIndex.toFloat(), 0.001f) }
     var held by remember { mutableStateOf(false) }
     val lift by animateFloatAsState(
-        if (held) 1f else 0f,
-        if (held) spring(dampingRatio = 0.6f, stiffness = 380f) else spring(dampingRatio = 1f, stiffness = 700f),
+        if (held && !reduced) 1f else 0f,
+        if (reduced) snap() else if (held) spring(dampingRatio = 0.6f, stiffness = 380f) else spring(dampingRatio = 1f, stiffness = 700f),
         visibilityThreshold = 0.001f,
         label = "lift"
     )
-    LaunchedEffect(selectedIndex, held) {
-        if (!held) at.animateTo(selectedIndex.toFloat(), spring(dampingRatio = 0.8f, stiffness = 300f))
+    LaunchedEffect(selectedIndex, held, reduced) {
+        if (!held) {
+            if (reduced) at.snapTo(selectedIndex.toFloat())
+            else at.animateTo(selectedIndex.toFloat(), spring(dampingRatio = 0.8f, stiffness = 300f))
+        }
     }
 
     val place by rememberUpdatedState(position)
@@ -310,7 +317,10 @@ fun LiquidSwitcher(
                     // Pick the droplet up where the pages have it, which may be part way across.
                     place?.let { here -> scope.launch { at.snapTo(here()) } }
                     fun follow() {
-                        scope.launch { at.animateTo(under(x), spring(dampingRatio = 0.8f, stiffness = 700f)) }
+                        scope.launch {
+                            if (reducedNow) at.snapTo(under(x))
+                            else at.animateTo(under(x), spring(dampingRatio = 0.8f, stiffness = 700f))
+                        }
                     }
                     val lifting = scope.launch {
                         delay(150)

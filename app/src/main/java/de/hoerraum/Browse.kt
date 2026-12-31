@@ -3,6 +3,7 @@ package de.hoerraum
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.Dispatchers
@@ -10,10 +11,16 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.maxLengthTrim
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import kotlinx.coroutines.withContext
 import de.hoerraum.ui.*
 import de.hoerraum.glass.*
+import de.hoerraum.motion.LocalReducedMotion
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -36,45 +43,41 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
     var query by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableIntStateOf(0) }
     val term = query.trim()
-    val shows = remember(term, lib.shows) { lib.shows.filter { it.name.contains(term, true) } }
     val browsing = mode == 0 && term.isEmpty()
+    val shows = if (browsing || mode != 0 || term.isEmpty()) emptyList() else remember(term, lib.shows) {
+        filterShows(lib.shows, term)
+    }
     LaunchedEffect(browsing, mode) { if (!browsing && mode == 0) lib.loadPublisherAll() }
     val episodes = lib.episodes
     val offline = lib.offline
+    val index = remember(episodes) { EpisodeSearchIndex(episodes) }
     // Null until the first answer is there: nothing found is only said once that is known.
-    val results by produceState<List<Episode>?>(null, term, episodes, mode, offline) {
+    val results by produceState<List<Episode>?>(null, term, index, mode, offline) {
         if (browsing) { value = null; return@produceState }
-        if (term.isNotEmpty()) delay(100)
-        value = withContext(Dispatchers.Default) {
-            episodes.filter { ep ->
-                val category = when (mode) {
-                    1 -> ep.transcript.isNotBlank()
-                    2 -> ep.duration in 1..900_000L
-                    3 -> ep.id in offline || ep.local
-                    else -> true
-                }
-                category && (ep.title.contains(term, true) || ep.show.contains(term, true) || ep.description.contains(term, true) || ep.notes.contains(term, true))
-            }
-        }
+        if (term.isNotEmpty()) delay(80)
+        value = withContext(Dispatchers.Default) { index.search(term, mode, offline) }
     }
     val plus = if (browsing || mode != 0 || term.isEmpty()) emptyList() else remember(term, lib.publisherEpisodes) {
-        lib.publisherEpisodes.values.asSequence().flatten().filter { it.title.contains(term, true) || it.show.contains(term, true) }
-            .distinctBy { it.page }.toList()
+        filterPublisherEpisodes(lib.publisherEpisodes, term)
     }
     val list = rememberLazyListState()
     val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 480) 3 else 4
     val rows = remember(columns, lib.shows) { lib.shows.chunked(columns) }
     val active = LocalPageActive.current
+    val reduced = LocalReducedMotion.current
     // Back first undoes the search, then leaves the page.
     BackHandler(enabled = (mode != 0 || query.isNotEmpty()) && active() && !(nav.player && lib.current != null) &&
         nav.publisher?.showControls != true) { mode = 0; query = "" }
     // Covers and results rise in place of each other instead of flipping over.
     val first = remember { booleanArrayOf(true) }
-    val arrival = remember(browsing, mode) { Animatable(if (first[0]) 1f else 0f).also { first[0] = false } }
-    LaunchedEffect(arrival) { arrival.animateTo(1f, tween(260, easing = LinearOutSlowInEasing)) }
+    val arrival = remember(browsing, mode) { Animatable(if (first[0] || reduced) 1f else 0f).also { first[0] = false } }
+    LaunchedEffect(arrival, reduced) {
+        if (reduced) arrival.snapTo(1f)
+        else arrival.animateTo(1f, tween(260, easing = LinearOutSlowInEasing))
+    }
     val arriving = Modifier.graphicsLayer {
         alpha = arrival.value
-        translationY = (1f - arrival.value) * 18.dp.toPx()
+        translationY = if (reduced) 0f else (1f - arrival.value) * 18.dp.toPx()
     }
     LazyColumn(Modifier.fillMaxSize().imePadding(), state = list, contentPadding = pad) {
         item {
@@ -96,18 +99,18 @@ fun SearchPage(lib: Library, nav: Pages, pad: PaddingValues) {
             }
         } else {
             if (mode == 0 && shows.isNotEmpty()) {
-                item(key = "shows") { MovingRow { Section(tr(R.string.shows)) } }
+                item(key = "shows") { MovingRow { Section(tr(R.string.shows), count = shows.size) } }
                 items(shows, key = { "show " + it.name }) {
                     MovingRow { Box(arriving) { ShowRow(it, if (it.name in lib.following) tr(R.string.subscribed) else "") { nav.show = it.name } } }
                 }
             }
             if (plus.isNotEmpty()) {
-                item(key = "plus") { MovingRow { Section("FAZ+") } }
+                item(key = "plus") { MovingRow { Section("FAZ+", count = plus.size) } }
                 items(plus, key = { it.page }) { MovingRow { Box(arriving) { PublisherEpisodeRow(lib, nav, it) } } }
             }
             val found = results
             if (!found.isNullOrEmpty()) {
-                item(key = "episodes") { MovingRow { Section(tr(R.string.episodes)) } }
+                item(key = "episodes") { MovingRow { Section(tr(R.string.episodes), count = found.size) } }
                 items(found, key = { it.id }) { MovingRow { Box(arriving) { EpisodeRow(lib, nav, it) } } }
             } else if (plus.isEmpty() && lib.syncing) {
                 item(key = "loading") { MovingRow { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(top = 20.dp)) } }
@@ -238,33 +241,43 @@ internal fun rememberFeedImport(lib: Library, nav: Pages): () -> Unit {
 internal fun ShelfPage(lib: Library, nav: Pages, pad: PaddingValues, mode: Int) {
     val selectFile = rememberFileImport(lib, nav)
     val addFeed = rememberFeedImport(lib, nav)
+    val activeDownloads by remember(lib, mode) {
+        derivedStateOf { if (mode == 1) lib.downloadProgress.keys.toSet() else emptySet() }
+    }
     val episodes = when (mode) {
-        0 -> lib.byId(lib.saved)
-        1 -> lib.byId(lib.downloadProgress.keys + lib.failedDownloads + lib.offline)
-        2 -> lib.byId(lib.history)
-        5 -> lib.episodes.filter { it.local }
+        0 -> remember(lib.saved, lib.episodes) { lib.byId(lib.saved) }
+        1 -> remember(activeDownloads, lib.failedDownloads, lib.offline, lib.episodes) {
+            lib.byId(activeDownloads + lib.failedDownloads + lib.offline)
+        }
+        2 -> remember(lib.history, lib.episodes) { lib.byId(lib.history) }
+        5 -> remember(lib.episodes) { lib.episodes.filter { it.local } }
         else -> emptyList()
     }
+    val markGroups = if (mode == 3) remember(lib.marks, lib.episodes) {
+        lib.marks.groupBy { it.id }.mapNotNull { (id, marks) -> lib.find(id)?.let { it to marks.sortedBy(Mark::time) } }
+    } else emptyList()
+    val followedRows = if (mode == 4) remember(lib.shows, lib.following) {
+        lib.shows.filter { it.name in lib.following }.sortedBy { !it.custom }.chunked(2)
+    } else emptyList()
+    val newestByShow = if (mode == 4) remember(lib.episodes) { newestEpisodeDates(lib.episodes) } else emptyMap()
     Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(listOf(ToolbarAction(Icons.Rounded.Tune, tr(R.string.settings)) { nav.panel = Panel.Settings }),
         { nav.shelf = -1 }) { LazyColumn(Modifier.fillMaxSize(), contentPadding = pad) {
         item { TitleRow(tr(shelves[mode]), nav) { nav.shelf = -1 } }
         if (mode == 5 && episodes.isNotEmpty()) item(key = "import") { MovingRow { OptionRow(Icons.Rounded.Add, tr(R.string.import_audio), ink.primary, selectFile) } }
         when (mode) {
             3 -> {
-                val groups = lib.marks.groupBy { it.id }.mapNotNull { (id, marks) -> lib.find(id)?.let { it to marks.sortedBy(Mark::time) } }
-                if (groups.isEmpty()) item(key = "none") { MovingRow {
+                if (markGroups.isEmpty()) item(key = "none") { MovingRow {
                     EmptyShelf(3, tr(R.string.no_marks), tr(R.string.no_marks_text))
                 } }
-                items(groups, key = { it.first.id }) { (ep, marks) -> MovingRow { MarkCard(lib, nav, ep, marks) } }
+                items(markGroups, key = { it.first.id }) { (ep, marks) -> MovingRow { MarkCard(lib, nav, ep, marks) } }
             }
             4 -> {
-                val shows = lib.shows.filter { it.name in lib.following }.sortedBy { !it.custom }
-                if (shows.isEmpty()) item(key = "none") { MovingRow {
+                if (followedRows.isEmpty()) item(key = "none") { MovingRow {
                     EmptyShelf(4, tr(R.string.no_subscriptions), tr(R.string.no_subscriptions_text), tr(R.string.discover_shows)) { nav.show = "*" }
                 } }
-                items(shows.chunked(2), key = { it.first().name }) { row -> MovingRow {
+                items(followedRows, key = { it.first().name }) { row -> MovingRow {
                     Row(Modifier.gutter().padding(bottom = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        row.forEach { show -> ShowTile(lib, show, Modifier.weight(1f)) { nav.show = show.name } }
+                        row.forEach { show -> ShowTile(show, newestByShow[show.name] ?: 0L, lib.showSpeed(show.name), Modifier.weight(1f)) { nav.show = show.name } }
                         if (row.size == 1) Spacer(Modifier.weight(1f))
                     }
                 } }
@@ -291,13 +304,12 @@ internal fun ShelfPage(lib: Library, nav: Pages, pad: PaddingValues, mode: Int) 
 }
 
 @Composable
-private fun ShowTile(lib: Library, show: Show, modifier: Modifier, click: () -> Unit) {
-    val newest = remember(lib.episodes, show) { lib.episodes.filter { it.show == show.name }.maxOfOrNull { it.date } ?: 0L }
+private fun ShowTile(show: Show, newest: Long, customSpeed: Float?, modifier: Modifier, click: () -> Unit) {
     Column(modifier.clip(RoundedCornerShape(14.dp)).clickable { Haptics.play(Buzz.Tap); click() }.padding(bottom = 4.dp)) {
         Artwork(show.art, show.name, 260, 14, Modifier.fillMaxWidth().aspectRatio(1f))
         Text(show.name, Modifier.padding(start = 4.dp, top = 8.dp), style = type.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        val facts = fields(published(newest), if (show.custom) "RSS" else "")
-        if (facts.isNotEmpty()) Text(facts, Modifier.padding(start = 4.dp, top = 1.dp), style = type.bodySmall, color = ink.onSurfaceVariant)
+        val facts = fields(published(newest), customSpeed?.let(::rateLabel).orEmpty(), if (show.custom) "RSS" else "")
+        if (facts.isNotEmpty()) Text(facts, Modifier.padding(start = 4.dp, top = 1.dp), style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant)
     }
 }
 
@@ -309,7 +321,7 @@ private fun WeekCard() {
     val shape = RoundedCornerShape(16.dp)
     Column(Modifier.fillMaxWidth().gutter().padding(bottom = 10.dp).clip(shape).background(ink.primaryContainer).glassEdge(shape)
         .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 14.dp)) {
-        Text(lengthLabel(days.sum()), style = type.headlineSmall, color = ink.onPrimaryContainer)
+        Text(lengthLabel(days.sum()), style = type.headlineSmall.copy(fontFeatureSettings = "tnum"), color = ink.onPrimaryContainer)
         Text(tr(R.string.in_last_7_days), style = type.bodySmall, color = ink.onPrimaryContainer.copy(alpha = .78f))
         WeekBars(days, Modifier.fillMaxWidth().padding(top = 14.dp).height(112.dp))
     }
@@ -322,7 +334,7 @@ private fun StorageLine(lib: Library) {
     val line = fields(sizeLabel(bytes), if (time > 0) tr(R.string.offline_time, lengthLabel(time)) else "")
     val last = remember { arrayOf(line) }
     if (bytes > 0) last[0] = line
-    Reveal(bytes > 0) { SwapText(last[0], Modifier.gutter().padding(bottom = 8.dp), style = type.bodyMedium, color = ink.onSurfaceVariant) }
+    Reveal(bytes > 0) { SwapText(last[0], Modifier.gutter().padding(bottom = 8.dp), style = type.bodyMedium.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant) }
 }
 
 /** An episode with every place that was marked in it, on a line as long as the episode. */
@@ -360,7 +372,7 @@ private fun MarkCard(lib: Library, nav: Pages, ep: Episode, marks: List<Mark>) =
             for (mark in marks) key(mark) { Parting({ lib.removeMark(mark) }) { leave -> Row(Modifier.padding(end = 8.dp).padding(vertical = 4.dp).clip(androidx.compose.foundation.shape.CircleShape).background(ink.surface.copy(alpha = .72f)),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(clock(mark.time), Modifier.clickable(onClickLabel = tr(R.string.play_from_here)) { Haptics.play(Buzz.Play); nav.listen(lib, ep, mark.time) }
-                    .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), color = ink.primary, style = type.titleSmall)
+                    .padding(start = 16.dp, end = 4.dp, top = 12.dp, bottom = 12.dp), color = ink.primary, style = type.titleSmall.copy(fontFeatureSettings = "tnum"))
                 Box(Modifier.size(44.dp).clickable { Haptics.play(Buzz.Tap)
                     // The last one leaves together with its card.
                     if (marks.size == 1) lib.removeMark(mark) else leave() }, contentAlignment = Alignment.Center) {
@@ -375,7 +387,7 @@ fun MarkRow(lib: Library, nav: Pages, mark: Mark, remove: () -> Unit) {
     val ep = lib.find(mark.id) ?: return
     Row(Modifier.fillMaxWidth().clickable { Haptics.play(Buzz.Tap); nav.listen(lib, ep, mark.time) }.padding(start = Margin, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(clock(mark.time), color = ink.primary, style = type.titleSmall)
+        Text(clock(mark.time), color = ink.primary, style = type.titleSmall.copy(fontFeatureSettings = "tnum"))
         Text(ep.title, Modifier.weight(1f).padding(horizontal = 12.dp), style = type.bodyMedium,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         Action(Icons.Rounded.Close, tr(R.string.remove_mark), click = remove)
@@ -384,13 +396,15 @@ fun MarkRow(lib: Library, nav: Pages, mark: Mark, remove: () -> Unit) {
 
 @Composable
 private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
-    var url by remember { mutableStateOf("") }
+    val url = rememberTextFieldState()
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    LaunchedEffect(url.text) { error = null }
     fun submit() {
         if (busy) return
-        if (rssUrl(url).isEmpty()) {
+        val raw = url.text.toString()
+        if (rssUrl(raw).isEmpty()) {
             error = tr(R.string.rss_need_https)
             return
         }
@@ -398,7 +412,7 @@ private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
         error = null
         scope.launch {
             try {
-                added(lib.subscribe(url))
+                added(lib.subscribe(raw))
             } catch (e: CancellationException) {
                 throw e
             } catch (_: java.io.IOException) {
@@ -414,18 +428,29 @@ private fun RssDialog(lib: Library, close: () -> Unit, added: (Show) -> Unit) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(tr(R.string.rss_add_text), style = type.bodyMedium)
-                OutlinedTextField(value = url, onValueChange = { url = it.take(8192); error = null },
-                    singleLine = true, enabled = !busy, isError = error != null,
-                    label = { Text(tr(R.string.rss_address)) }, placeholder = { Text("https://…") },
-                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))
+                OutlinedSecureTextField(
+                    state = url,
+                    enabled = !busy,
+                    isError = error != null,
+                    label = { Text(tr(R.string.rss_address)) },
+                    placeholder = { Text("https://…") },
+                    inputTransformation = InputTransformation.maxLengthTrim(8192),
+                    textObfuscationMode = TextObfuscationMode.Hidden,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                        imeAction = ImeAction.Done,
+                    ),
+                    onKeyboardAction = { submit() },
+                )
                 // Both have their room from the start: a window that changes its height jumps.
                 Box(Modifier.fillMaxWidth().heightIn(min = 36.dp)) {
                     Box(Modifier.pop(busy)) { if (busy) LinearProgressIndicator(Modifier.fillMaxWidth()) }
-                    androidx.compose.animation.Crossfade(error.orEmpty(), label = "Fehler") { Text(it, color = ink.error, style = type.bodySmall) }
+                    androidx.compose.animation.Crossfade(error.orEmpty(),
+                        animationSpec = if (LocalReducedMotion.current) snap() else tween(), label = "Fehler") { Text(it, color = ink.error, style = type.bodySmall) }
                 }
             }
         },
-        confirmButton = { QuietButton(enabled = url.isNotBlank() && !busy, onClick = ::submit) { Text(tr(R.string.subscribe)) } },
+        confirmButton = { QuietButton(enabled = url.text.isNotBlank() && !busy, onClick = ::submit) { Text(tr(R.string.subscribe)) } },
         dismissButton = { QuietButton(onClick = close) { Text(tr(R.string.cancel)) } })
 }

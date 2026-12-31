@@ -171,6 +171,7 @@
     <string name="is_playing">In riproduzione</string>
     <string name="now_queued">In coda</string>
     <string name="now_unqueued">Rimosso dalla coda</string>
+    <string name="play_next">Riproduci dopo</string>
     <string name="queue_add">Aggiungi alla coda</string>
     <string name="queue_remove">Rimuovi dalla coda</string>
     <string name="queue_empty">Nessun altro episodio</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Rimuovere la registrazione?</string>
     <string name="recording_remove_text">La trascrizione verrà eliminata. Il file originale resta.</string>
     <string name="show_notes">Note dell’episodio</string>
+    <string name="chapters">Capitoli</string>
 
     <!-- Downloads -->
     <string name="download_waiting">In attesa</string>
+    <string name="download_waiting_wifi">In attesa del Wi-Fi</string>
     <string name="download_running">Download in corso</string>
     <string name="download_checking">Verifica in corso</string>
     <string name="download_failed">Download non riuscito</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Tutti offline</string>
     <string name="download_today_text">Hörraum scarica gli episodi mostrati in “Oggi”, anche con i dati mobili. Può occupare molto spazio.</string>
     <string name="download_show_text">Hörraum scarica gli episodi RSS elencati qui, anche con i dati mobili. Può occupare molto spazio.</string>
+    <string name="download_today_wifi_text">Hörraum scarica gli episodi mostrati in “Oggi” solo tramite Wi-Fi. Può occupare molto spazio.</string>
+    <string name="download_show_wifi_text">Hörraum scarica gli episodi RSS elencati qui solo tramite Wi-Fi. Può occupare molto spazio.</string>
 
     <!-- Player -->
     <string name="speed">Velocità</string>
     <string name="speed_is">Velocità %1$s</string>
     <string name="slower">Più lento</string>
     <string name="faster">Più veloce</string>
+    <string name="only_for_show">Solo per questo programma</string>
+    <string name="speed_default">Predefinita (%1$s)</string>
+    <string name="speed_custom">Personalizzata</string>
     <string name="sleep_timer">Timer di spegnimento</string>
     <string name="timer_end_short">Fine</string>
     <string name="timer_plus_5">+ 5 min</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Nascondi gli ascoltati in Oggi</string>
     <string name="auto_heard">Segna i vecchi come ascoltati</string>
     <string name="today_downloads">Pulsante download in Oggi</string>
+    <string name="wifi_only_downloads">Scarica solo tramite Wi-Fi</string>
     <string name="swipes">Gesti</string>
     <string name="swipe_right">Verso destra</string>
     <string name="swipe_left">Verso sinistra</string>

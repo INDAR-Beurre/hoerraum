@@ -1,6 +1,7 @@
 package de.hoerraum.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -25,6 +26,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import de.hoerraum.motion.LocalReducedMotion
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -59,6 +61,7 @@ fun SwipeRow(
     val endVisual by rememberUpdatedState(end)
     val startAction by rememberUpdatedState(onStart)
     val endAction by rememberUpdatedState(onEnd)
+    val reducedNow by rememberUpdatedState(LocalReducedMotion.current)
 
     LaunchedEffect(key, enabled) {
         settling?.cancel()
@@ -72,6 +75,14 @@ fun SwipeRow(
         val visual = if (direction > 0f) startVisual else endVisual
         val commit = released && visual != null && abs(at) >= threshold
         settling?.cancel()
+        if (reducedNow) {
+            if (commit) {
+                if (direction > 0f) startAction() else endAction()
+            }
+            passed = false
+            offset = 0f
+            return
+        }
         settling = scope.launch {
             val motion = Animatable(at)
             if (commit) {
@@ -130,7 +141,8 @@ private val RowShape = RoundedCornerShape(12.dp)
 @Composable
 private fun BoxScope.SwipeReveal(visual: SwipeVisual, reverse: Boolean, distance: () -> Float,
     passed: Boolean, threshold: Float, maximum: Float) {
-    val pop = animateFloatAsState(if (passed) 1f else 0f, spring(.52f, 530f), label = "Wischschwelle")
+    val reduced = LocalReducedMotion.current
+    val pop = animateFloatAsState(if (passed) 1f else 0f, if (reduced) snap() else spring(.52f, 530f), label = "Wischschwelle")
     // Draw the reveal at the row's actual height, without remeasuring text on each drag.
     Canvas(Modifier.matchParentSize()) {
         val reveal = distance()
@@ -145,9 +157,11 @@ private fun BoxScope.SwipeReveal(visual: SwipeVisual, reverse: Boolean, distance
         }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
         val icon: @Composable () -> Unit = {
             Icon(visual.icon, null, tint = visual.foreground, modifier = Modifier.size(22.dp).graphicsLayer {
-                scaleX = .76f + .36f * pop.value
-                scaleY = scaleX
-                rotationZ = (if (reverse) 1f else -1f) * 26f * (1f - pop.value)
+                if (!reduced) {
+                    scaleX = .76f + .36f * pop.value
+                    scaleY = scaleX
+                    rotationZ = (if (reverse) 1f else -1f) * 26f * (1f - pop.value)
+                }
             })
         }
         if (!reverse) icon()

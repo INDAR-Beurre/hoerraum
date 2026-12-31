@@ -171,6 +171,7 @@
     <string name="is_playing">正在播放</string>
     <string name="now_queued">已在清單中</string>
     <string name="now_unqueued">已移出清單</string>
+    <string name="play_next">接下來播放</string>
     <string name="queue_add">加入待播清單</string>
     <string name="queue_remove">移出待播清單</string>
     <string name="queue_empty">沒有更多單集</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">要移除錄音嗎？</string>
     <string name="recording_remove_text">文字稿將被刪除。原始檔案會保留。</string>
     <string name="show_notes">節目筆記</string>
+    <string name="chapters">章節</string>
 
     <!-- Downloads -->
     <string name="download_waiting">等待下載</string>
+    <string name="download_waiting_wifi">等待 Wi-Fi</string>
     <string name="download_running">正在下載</string>
     <string name="download_checking">正在檢查</string>
     <string name="download_failed">下載失敗</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">全部已離線</string>
     <string name="download_today_text">Hörraum 會下載「今天」中的單集，必要時使用行動數據。這可能佔用大量儲存空間。</string>
     <string name="download_show_text">Hörraum 會下載此處列出的 RSS 單集，必要時使用行動數據。這可能佔用大量儲存空間。</string>
+    <string name="download_today_wifi_text">Hörraum 僅透過 Wi-Fi 下載「今天」中的單集。這可能佔用大量儲存空間。</string>
+    <string name="download_show_wifi_text">Hörraum 僅透過 Wi-Fi 下載此處列出的 RSS 單集。這可能佔用大量儲存空間。</string>
 
     <!-- Player -->
     <string name="speed">速度</string>
     <string name="speed_is">速度 %1$s</string>
     <string name="slower">放慢</string>
     <string name="faster">加快</string>
+    <string name="only_for_show">僅用於此節目</string>
+    <string name="speed_default">預設 (%1$s)</string>
+    <string name="speed_custom">自訂</string>
     <string name="sleep_timer">睡眠計時器</string>
     <string name="timer_end_short">播完</string>
     <string name="timer_plus_5">+ 5 分鐘</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">在「今天」隱藏已聽</string>
     <string name="auto_heard">將較早的標示為已聽</string>
     <string name="today_downloads">「今天」的下載按鈕</string>
+    <string name="wifi_only_downloads">僅在 Wi-Fi 下下載</string>
     <string name="swipes">滑動手勢</string>
     <string name="swipe_right">向右</string>
     <string name="swipe_left">向左</string>

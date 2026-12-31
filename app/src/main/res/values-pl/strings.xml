@@ -171,6 +171,7 @@
     <string name="is_playing">Teraz odtwarzany</string>
     <string name="now_queued">W kolejce</string>
     <string name="now_unqueued">Usunięto z kolejki</string>
+    <string name="play_next">Odtwórz jako następny</string>
     <string name="queue_add">Dodaj do kolejki</string>
     <string name="queue_remove">Usuń z kolejki</string>
     <string name="queue_empty">Brak kolejnych odcinków</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Usunąć nagranie?</string>
     <string name="recording_remove_text">Transkrypcja zostanie usunięta. Plik oryginalny pozostanie.</string>
     <string name="show_notes">Notatki do odcinka</string>
+    <string name="chapters">Rozdziały</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Oczekuje na pobranie</string>
+    <string name="download_waiting_wifi">Czeka na Wi-Fi</string>
     <string name="download_running">Pobieranie</string>
     <string name="download_checking">Sprawdzanie</string>
     <string name="download_failed">Pobieranie nie powiodło się</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Wszystkie offline</string>
     <string name="download_today_text">Hörraum pobierze odcinki widoczne na karcie „Dziś”, także przez dane komórkowe. Może to zająć dużo miejsca.</string>
     <string name="download_show_text">Hörraum pobierze odcinki RSS z tej listy, także przez dane komórkowe. Może to zająć dużo miejsca.</string>
+    <string name="download_today_wifi_text">Hörraum pobierze odcinki widoczne na karcie „Dziś” tylko przez Wi-Fi. Może to zająć dużo miejsca.</string>
+    <string name="download_show_wifi_text">Hörraum pobierze odcinki RSS z tej listy tylko przez Wi-Fi. Może to zająć dużo miejsca.</string>
 
     <!-- Player -->
     <string name="speed">Prędkość</string>
     <string name="speed_is">Prędkość %1$s</string>
     <string name="slower">Wolniej</string>
     <string name="faster">Szybciej</string>
+    <string name="only_for_show">Tylko dla tego programu</string>
+    <string name="speed_default">Domyślna (%1$s)</string>
+    <string name="speed_custom">Własna</string>
     <string name="sleep_timer">Wyłącznik czasowy</string>
     <string name="timer_end_short">Koniec</string>
     <string name="timer_plus_5">+ 5 min</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Ukryj odsłuchane na karcie Dziś</string>
     <string name="auto_heard">Oznaczaj starsze jako odsłuchane</string>
     <string name="today_downloads">Przycisk pobierania na karcie Dziś</string>
+    <string name="wifi_only_downloads">Pobieraj tylko przez Wi-Fi</string>
     <string name="swipes">Gesty</string>
     <string name="swipe_right">W prawo</string>
     <string name="swipe_left">W lewo</string>

@@ -15,6 +15,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.MotionDurationScale
+import de.hoerraum.motion.LocalReducedMotion
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
@@ -22,7 +24,6 @@ import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.animation.core.*
@@ -46,8 +47,27 @@ fun Modifier.gutter() = padding(horizontal = Margin)
 
 fun clock(ms: Long): String {
     val total = ms.coerceAtLeast(0) / 1000
-    return if (total >= 3600) String.format(Locale.ROOT, "%d:%02d:%02d", total / 3600, total / 60 % 60, total % 60)
-        else String.format(Locale.ROOT, "%02d:%02d", total / 60, total % 60)
+    val sec = (total % 60).toInt()
+    val min = ((total / 60) % 60).toInt()
+    val hours = total / 3600
+    if (hours == 0L) {
+        return String(charArrayOf(
+            ('0'.code + min / 10).toChar(),
+            ('0'.code + min % 10).toChar(),
+            ':',
+            ('0'.code + sec / 10).toChar(),
+            ('0'.code + sec % 10).toChar(),
+        ))
+    }
+    return StringBuilder(8)
+        .append(hours)
+        .append(':')
+        .append(('0'.code + min / 10).toChar())
+        .append(('0'.code + min % 10).toChar())
+        .append(':')
+        .append(('0'.code + sec / 10).toChar())
+        .append(('0'.code + sec % 10).toChar())
+        .toString()
 }
 
 fun lengthLabel(ms: Long): String {
@@ -61,21 +81,44 @@ fun lengthLabel(ms: Long): String {
 }
 
 
+private data class DateCacheKey(val epochDay: Long, val todayEpochDay: Long, val locale: Locale)
+private val publishedCache = java.util.concurrent.ConcurrentHashMap<DateCacheKey, String>()
+
 fun published(ms: Long): String {
     if (ms <= 0) return ""
-    val day = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toLocalDate()
-    val now = LocalDate.now()
-    return when (day) {
-        now -> tr(R.string.date_today)
-        now.minusDays(1) -> tr(R.string.date_yesterday)
-        else -> Words.date(day, day.year != now.year)
+    val zone = ZoneId.systemDefault()
+    val day = Instant.ofEpochMilli(ms).atZone(zone).toLocalDate()
+    val now = LocalDate.now(zone)
+    val epochDay = day.toEpochDay()
+    val todayDay = now.toEpochDay()
+    return when {
+        epochDay == todayDay -> tr(R.string.date_today)
+        epochDay == todayDay - 1L -> tr(R.string.date_yesterday)
+        else -> {
+            val key = DateCacheKey(epochDay, todayDay, Words.locale)
+            if (publishedCache.size > 512) publishedCache.clear()
+            publishedCache.getOrPut(key) { Words.date(day, day.year != now.year) }
+        }
     }
 }
 
 /** The show's cover stands in for an episode without its own. */
 internal fun Episode.artwork(lib: Library): String = art.ifBlank { lib.showArt(show) }
 
-fun fields(vararg parts: String) = parts.filter { it.isNotBlank() }.joinToString("  ·  ")
+fun fields(vararg parts: String): String {
+    var first: String? = null
+    var sb: StringBuilder? = null
+    for (part in parts) {
+        if (part.isBlank()) continue
+        if (first == null) {
+            first = part
+        } else {
+            val out = sb ?: StringBuilder(first.length + part.length + 5).append(first).also { sb = it }
+            out.append("  ·  ").append(part)
+        }
+    }
+    return sb?.toString() ?: first ?: ""
+}
 
 /** False for a page that is composed but not in front: nothing on it needs to move. */
 internal val LocalPageActive = compositionLocalOf<() -> Boolean> { { true } }
@@ -83,12 +126,14 @@ internal val LocalPageActive = compositionLocalOf<() -> Boolean> { { true } }
 @Composable
 fun Wave(color: Color, modifier: Modifier, playing: Boolean = false) {
     val inView = LocalPageActive.current
-    val moving by remember(playing, inView) { derivedStateOf { playing && inView() } }
+    val reduced = LocalReducedMotion.current
+    val moving by remember(playing, inView, reduced) { derivedStateOf { playing && inView() && !reduced } }
     val phase = remember { mutableFloatStateOf(-1f) }
     // A dozen steps a second are enough for six short bars. At full rate the glass over the list would be
     // refracted anew for every frame of an hour-long episode.
     LaunchedEffect(moving) {
-        if (!moving) { phase.floatValue = -1f; return@LaunchedEffect }
+        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+        if (!moving || scale == 0f) { phase.floatValue = -1f; return@LaunchedEffect }
         var at = 0f
         while (true) {
             phase.floatValue = at
@@ -146,10 +191,9 @@ fun Artwork(url: String, description: String, side: Int, radius: Int = 10, modif
 fun Action(icon: ImageVector, label: String, color: Color = ink.onSurface, click: () -> Unit) {
     val confirmation = rememberAcknowledgement(icon == Icons.Rounded.Bookmark)
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val settle = animateFloatAsState(if (pressed) .86f else 1f,
-        spring(dampingRatio = .58f, stiffness = 540f), label = "action press")
-    Box(Modifier.size(48.dp).graphicsLayer { scaleX = settle.value * confirmation.value; scaleY = scaleX }
+    Box(Modifier.size(48.dp)
+        .gives(source, .86f)
+        .graphicsLayer { scaleX = confirmation.value; scaleY = scaleX }
         .clickable(source, null, role = Role.Button) {
             Haptics.play(when (icon) {
                 Icons.Rounded.BookmarkBorder -> Buzz.On
@@ -166,13 +210,19 @@ fun Action(icon: ImageVector, label: String, color: Color = ink.onSurface, click
 }
 
 @Composable
-fun Section(label: String, more: String? = null, click: () -> Unit = {}) {
+fun Section(label: String, more: String? = null, count: Int? = null, click: () -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = Margin, end = if (more == null) Margin else 8.dp, top = 10.dp)
         .heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), style = type.titleMedium, fontSize = 19.sp, letterSpacing = (-.4).sp)
         if (more != null) QuietButton(onClick = click) {
             Text(more, style = type.labelLarge)
             Icon(Icons.Rounded.ChevronRight, null, Modifier.size(18.dp))
+        } else if (count != null) {
+            Text(
+                count.toString(),
+                style = type.labelMedium.copy(fontFeatureSettings = "tnum"),
+                color = ink.onSurfaceVariant,
+            )
         }
     }
 }
@@ -191,9 +241,19 @@ fun TitleRow(text: String, nav: Pages, back: (() -> Unit)? = null) {
     }
 }
 
+internal fun hasLongWord(text: String, from: Int = 15): Boolean {
+    var run = 0
+    for (i in text.indices) {
+        val c = text[i]
+        if (c == ' ' || c == '-') run = 0
+        else if (++run >= from) return true
+    }
+    return false
+}
+
 /** German titles with a word of at least [from] letters are divided where a dictionary would, not wherever the line ends. */
 internal fun TextStyle.dividing(text: String, from: Int = 15) =
-    if (text.split(' ', '-').any { it.length >= from }) copy(hyphens = Hyphens.Auto, localeList = LocaleList("de")) else this
+    if (hasLongWord(text, from)) copy(hyphens = Hyphens.Auto, localeList = LocaleList("de")) else this
 
 @Composable
 fun Note(icon: ImageVector, title: String, detail: String = "", action: String? = null, click: () -> Unit = {}) {
@@ -237,7 +297,7 @@ private fun rowStatus(lib: Library, ep: Episode): RowStatus {
     val failed = ep.id in lib.failedDownloads
     val left = ep.duration - if (current) lib.position else lib.progress(ep.id)
     val label = when {
-        transfer != null -> downloadLabel(transfer)
+        transfer != null -> downloadLabel(transfer, lib.wifiOnlyDownloads)
         failed -> tr(R.string.download_failed)
         ep.preview -> tr(R.string.preview)
         left in 1 until ep.duration - 1000 -> tr(R.string.time_left, lengthLabel(left))
@@ -251,9 +311,10 @@ private fun rowStatus(lib: Library, ep: Episode): RowStatus {
 fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null) {
     val status by remember(lib, ep) { derivedStateOf { rowStatus(lib, ep) } }
-    val start = episodeSwipeVisual(lib, lib.swipeStart, ep.id, status.saved, status.queued)
-    val end = episodeSwipeVisual(lib, lib.swipeEnd, ep.id, status.saved, status.queued)
-    SwipeRow(ep.id, lib.swipeEnabled && trailing == null && (start != null || end != null), start, end,
+    val swipeable = lib.swipeEnabled && trailing == null
+    val start = if (swipeable) episodeSwipeVisual(lib.swipeStart, status.saved, status.queued) else null
+    val end = if (swipeable) episodeSwipeVisual(lib.swipeEnd, status.saved, status.queued) else null
+    SwipeRow(ep.id, swipeable && (start != null || end != null), start, end,
         onStart = { performEpisodeSwipe(lib, lib.swipeStart, ep) },
         onEnd = { performEpisodeSwipe(lib, lib.swipeEnd, ep) }, modifier) {
         Row(Modifier.fillMaxWidth().combinedClickable(
@@ -273,7 +334,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, m
                         Appear(status.saved, 5.dp) { Icon(Icons.Rounded.Bookmark, tr(R.string.now_saved), Modifier.size(14.dp), ink.primary) }
                         Swap(status.heard, Modifier.weight(1f, fill = false)) { heard ->
                             Text(fields(published(ep.date), if (heard) tr(R.string.heard) else status.label),
-                                style = type.bodySmall, color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (ep.transcript.isNotEmpty()) Icon(Icons.Rounded.Subtitles, tr(R.string.transcript), Modifier.size(15.dp),
@@ -290,9 +351,7 @@ fun EpisodeRow(lib: Library, nav: Pages, ep: Episode, showArt: Boolean = true, m
 
 @Composable
 internal fun episodeSwipeVisual(
-    lib: Library,
     action: SwipeAction,
-    id: String,
     saved: Boolean,
     queued: Boolean,
     queueAvailable: Boolean = true,
@@ -344,10 +403,7 @@ internal fun performPublisherSwipe(lib: Library, action: SwipeAction, ep: Publis
 @Composable
 fun ShowRow(show: Show, subtitle: String, icon: ImageVector = Icons.Rounded.ChevronRight, click: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val give = animateFloatAsState(if (pressed) .978f else 1f,
-        spring(dampingRatio = .75f, stiffness = 430f), label = "row press")
-    Row(Modifier.fillMaxWidth().graphicsLayer { scaleX = give.value; scaleY = give.value }
+    Row(Modifier.fillMaxWidth().gives(source, .978f)
         .clickable(source, null, onClick = Haptics.with(action = click)).gutter().padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Artwork(show.art, show.name, 48, 7)

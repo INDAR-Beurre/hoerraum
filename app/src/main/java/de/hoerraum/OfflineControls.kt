@@ -9,13 +9,17 @@ import de.hoerraum.ui.QuietIcon
 import de.hoerraum.ui.QuietButton
 import de.hoerraum.ui.GlassDialog
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
+import de.hoerraum.motion.LocalReducedMotion
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -26,8 +30,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-internal fun downloadLabel(progress: Int) = when (progress) {
-    WAITING -> tr(R.string.download_waiting)
+internal fun downloadLabel(progress: Int, wifiOnly: Boolean = false) = when (progress) {
+    WAITING -> tr(if (wifiOnly) R.string.download_waiting_wifi else R.string.download_waiting)
     UNKNOWN_LENGTH -> tr(R.string.download_running)
     100 -> tr(R.string.download_checking)
     else -> "$progress %"
@@ -49,7 +53,7 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
     var confirm by remember(ep.id) { mutableStateOf(false) }
     val label = when (state) {
         Transfer.Saved -> tr(R.string.download_saved)
-        Transfer.Active -> tr(R.string.download_cancel_state, downloadLabel(progress ?: WAITING))
+        Transfer.Active -> tr(R.string.download_cancel_state, downloadLabel(progress ?: WAITING, lib.wifiOnlyDownloads))
         Transfer.Failed -> tr(R.string.download_retry)
         Transfer.Ready -> if (publicEdition) tr(R.string.download_public) else tr(R.string.download)
     }
@@ -64,7 +68,8 @@ internal fun DownloadButton(lib: Library, ep: Episode, publicEdition: Boolean = 
         Swap(state) { target ->
             when (target) {
                 Transfer.Active -> Box(contentAlignment = Alignment.Center) {
-                    val amount by animateFloatAsState((progress ?: 0).coerceAtLeast(0) / 100f, label = "Fortschritt")
+                    val targetProgress = (progress ?: 0).coerceAtLeast(0) / 100f
+                    val amount by animateFloatAsState(targetProgress, if (LocalReducedMotion.current) snap() else spring(), label = "Fortschritt")
                     if (progress == UNKNOWN_LENGTH) CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.dp)
                     else CircularProgressIndicator(progress = { amount }, modifier = Modifier.size(26.dp),
                         trackColor = ink.surfaceVariant, strokeWidth = 2.dp)
@@ -109,11 +114,13 @@ internal fun ShowDownloads(lib: Library, episodes: List<Episode>, today: Boolean
     Row(Modifier.fillMaxWidth().then(padding).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         if (today) Text(tr(R.string.new_episodes), Modifier.weight(1f), style = type.titleMedium,
             fontSize = 19.sp, letterSpacing = (-.4).sp)
-        else Text(tr(R.string.offline_of, saved, available.size), Modifier.weight(1f), style = type.bodySmall,
+        else Text(tr(R.string.offline_of, saved, available.size), Modifier.weight(1f), style = type.bodySmall.copy(fontFeatureSettings = "tnum"),
             color = ink.onSurfaceVariant)
+        val reduced = LocalReducedMotion.current
         AnimatedContent(if (pending.isNotEmpty()) Transfer.Ready else if (active.isNotEmpty()) Transfer.Active else Transfer.Saved,
             transitionSpec = {
-                (fadeIn(tween(170, 50)) + scaleIn(spring(.66f, 460f), .7f)).togetherWith(fadeOut(tween(100)) + scaleOut(tween(130), .8f))
+                if (reduced) EnterTransition.None.togetherWith(ExitTransition.None).using(null)
+                else (fadeIn(tween(170, 50)) + scaleIn(spring(.66f, 460f), .7f)).togetherWith(fadeOut(tween(100)) + scaleOut(tween(130), .8f))
                     .using(SizeTransform(clip = false) { _, _ -> spring(.9f, 500f) })
             }, contentAlignment = Alignment.CenterEnd, label = "Alle laden") { state ->
             when (state) {
@@ -133,7 +140,15 @@ internal fun ShowDownloads(lib: Library, episodes: List<Episode>, today: Boolean
     confirm?.let { batch ->
         GlassDialog(onDismissRequest = { confirm = null }, title = {
             Text(trCount(R.plurals.download_episodes_title, batch.size))
-        }, text = { Text(tr(if (today) R.string.download_today_text else R.string.download_show_text)) },
+        }, text = {
+            val prompt = when {
+                today && lib.wifiOnlyDownloads -> R.string.download_today_wifi_text
+                today -> R.string.download_today_text
+                lib.wifiOnlyDownloads -> R.string.download_show_wifi_text
+                else -> R.string.download_show_text
+            }
+            Text(tr(prompt))
+        },
             confirmButton = { QuietButton(onClick = {
                 confirm = null
                 // New arrivals during confirmation were never part of the agreed batch.
@@ -149,5 +164,7 @@ private fun CancelBatch(lib: Library, ids: List<String>) {
     // While it fades away there is nothing left to count.
     val last = remember { intArrayOf(ids.size) }
     if (ids.isNotEmpty()) last[0] = ids.size
-    QuietButton(onClick = { lib.cancelDownloads(ids) }) { SwapText(tr(R.string.cancel_count, last[0])) }
+    QuietButton(onClick = { lib.cancelDownloads(ids) }) {
+        SwapText(tr(R.string.cancel_count, last[0]), style = LocalTextStyle.current.copy(fontFeatureSettings = "tnum"))
+    }
 }

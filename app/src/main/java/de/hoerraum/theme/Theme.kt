@@ -39,6 +39,7 @@ import de.hoerraum.R
 import de.hoerraum.tr
 import de.hoerraum.CoverSeeds
 import de.hoerraum.LocalCoverColours
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.wearing
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -199,13 +200,15 @@ private fun ColorScheme.animated(): ColorScheme {
     val fade = remember { Fade(target) }
     val steps = when (Phone.power) { Power.Full -> 12; Power.Light -> 6; Power.Plain -> 4 }
     val window = LocalActivity.current?.window
-    LaunchedEffect(target) {
+    val reduced = LocalReducedMotion.current
+    LaunchedEffect(target, reduced) {
         if (fade.shown === target) return@LaunchedEffect
+        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
+        if (reduced || scale <= 0f) { fade.shown = target; return@LaunchedEffect }
         if (window != null && (target.background.luminance() > .5f) != (fade.shown.background.luminance() > .5f))
             return@LaunchedEffect Veil.over(window) { fade.shown = target }
         val from = fade.shown
-        val scale = coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-        var share = if (scale == 0f) 1f else 0f
+        var share = 0f
         var step = 0
         // A slow frame holds the fade up instead of jumping over the rest of it.
         var last = withFrameNanos { it }

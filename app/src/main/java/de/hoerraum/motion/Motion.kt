@@ -3,6 +3,12 @@ package de.hoerraum.motion
 
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
+import androidx.compose.runtime.staticCompositionLocalOf
+
+/** True when the user asked Android to turn off animations (Settings → Accessibility → Remove animations). */
+val LocalReducedMotion = staticCompositionLocalOf { false }
+
+internal fun isReducedMotion(animatorScale: Float): Boolean = animatorScale <= 0f
 
 /**
  * Two motion families, each with its own job.

@@ -171,6 +171,7 @@
     <string name="is_playing">Most szól</string>
     <string name="now_queued">A sorban</string>
     <string name="now_unqueued">Eltávolítva a sorból</string>
+    <string name="play_next">Lejátszás következőként</string>
     <string name="queue_add">Hozzáadás a sorhoz</string>
     <string name="queue_remove">Eltávolítás a sorból</string>
     <string name="queue_empty">Nincs több epizód</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Eltávolítod a felvételt?</string>
     <string name="recording_remove_text">Az átirat törlődik. Az eredeti fájl megmarad.</string>
     <string name="show_notes">Műsorjegyzetek</string>
+    <string name="chapters">Fejezetek</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Letöltésre vár</string>
+    <string name="download_waiting_wifi">Wi-Fi-re vár</string>
     <string name="download_running">Letöltés</string>
     <string name="download_checking">Ellenőrzés</string>
     <string name="download_failed">A letöltés nem sikerült</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Mind offline</string>
     <string name="download_today_text">A Hörraum letölti a „Ma” oldalon látható epizódokat, szükség esetén mobiladattal. Ez sok tárhelyet foglalhat.</string>
     <string name="download_show_text">A Hörraum letölti az itt felsorolt RSS-epizódokat, szükség esetén mobiladattal. Ez sok tárhelyet foglalhat.</string>
+    <string name="download_today_wifi_text">A Hörraum csak Wi-Fi-n tölti le a „Ma” oldalon látható epizódokat. Ez sok tárhelyet foglalhat.</string>
+    <string name="download_show_wifi_text">A Hörraum csak Wi-Fi-n tölti le az itt felsorolt RSS-epizódokat. Ez sok tárhelyet foglalhat.</string>
 
     <!-- Player -->
     <string name="speed">Sebesség</string>
     <string name="speed_is">Sebesség: %1$s</string>
     <string name="slower">Lassabban</string>
     <string name="faster">Gyorsabban</string>
+    <string name="only_for_show">Csak ehhez a műsorhoz</string>
+    <string name="speed_default">Alapértelmezett (%1$s)</string>
+    <string name="speed_custom">Egyéni</string>
     <string name="sleep_timer">Elalvási időzítő</string>
     <string name="timer_end_short">Vége</string>
     <string name="timer_plus_5">+ 5 perc</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Lejátszottak elrejtése a Ma oldalon</string>
     <string name="auto_heard">Régebbiek megjelölése lejátszottként</string>
     <string name="today_downloads">Letöltés gomb a Ma oldalon</string>
+    <string name="wifi_only_downloads">Letöltés csak Wi-Fi-n</string>
     <string name="swipes">Húzó mozdulatok</string>
     <string name="swipe_right">Jobbra</string>
     <string name="swipe_left">Balra</string>

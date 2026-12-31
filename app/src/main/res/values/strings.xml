@@ -171,6 +171,7 @@
     <string name="is_playing">Playing now</string>
     <string name="now_queued">In the queue</string>
     <string name="now_unqueued">Removed from queue</string>
+    <string name="play_next">Play next</string>
     <string name="queue_add">Add to queue</string>
     <string name="queue_remove">Remove from queue</string>
     <string name="queue_empty">No more episodes</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Remove recording?</string>
     <string name="recording_remove_text">The transcript will be deleted. The original file stays.</string>
     <string name="show_notes">Show notes</string>
+    <string name="chapters">Chapters</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Waiting to download</string>
+    <string name="download_waiting_wifi">Waiting for Wi-Fi</string>
     <string name="download_running">Downloading</string>
     <string name="download_checking">Checking</string>
     <string name="download_failed">Download failed</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">All offline</string>
     <string name="download_today_text">Hörraum downloads the episodes shown on “Today”, using mobile data if needed. This can take up a lot of storage.</string>
     <string name="download_show_text">Hörraum downloads the RSS episodes listed here, using mobile data if needed. This can take up a lot of storage.</string>
+    <string name="download_today_wifi_text">Hörraum downloads the episodes shown on “Today” over Wi-Fi. This can take up a lot of storage.</string>
+    <string name="download_show_wifi_text">Hörraum downloads the RSS episodes listed here over Wi-Fi. This can take up a lot of storage.</string>
 
     <!-- Player -->
     <string name="speed">Speed</string>
     <string name="speed_is">Speed %1$s</string>
     <string name="slower">Slower</string>
     <string name="faster">Faster</string>
+    <string name="only_for_show">Only for this show</string>
+    <string name="speed_default">Default (%1$s)</string>
+    <string name="speed_custom">Custom</string>
     <string name="sleep_timer">Sleep timer</string>
     <string name="timer_end_short">End</string>
     <string name="timer_plus_5">+ 5 min</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Hide played on Today</string>
     <string name="auto_heard">Mark older ones as played</string>
     <string name="today_downloads">Download button on Today</string>
+    <string name="wifi_only_downloads">Download over Wi-Fi only</string>
     <string name="swipes">Swipe gestures</string>
     <string name="swipe_right">To the right</string>
     <string name="swipe_left">To the left</string>

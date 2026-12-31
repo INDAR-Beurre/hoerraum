@@ -2,9 +2,10 @@ package de.hoerraum
 
 import android.os.SystemClock
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -14,11 +15,9 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -29,7 +28,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
@@ -40,6 +38,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.fillOf
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.ui.*
 import kotlinx.coroutines.delay
 
@@ -61,18 +60,18 @@ internal fun SpeakerButton(open: () -> Unit) {
     var name by remember { mutableStateOf("") }
     if (active != null) SideEffect { name = active.name }
     val source = remember { MutableInteractionSource() }
-    val pressed by source.collectIsPressedAsState()
-    val give = animateFloatAsState(if (pressed) .92f else 1f, spring(.6f, 560f), label = "Lautsprecher")
     val color = fading(if (on) ink.onPrimaryContainer else ink.onSurface.copy(alpha = .72f), on)
     val ground = fading(if (on) ink.primaryContainer else ink.primaryContainer.copy(alpha = 0f), on)
     val label = if (active != null) tr(R.string.playing_on, active.name) else tr(R.string.play_on_speaker)
+    val reduced = LocalReducedMotion.current
     Box(Modifier.heightIn(min = 48.dp).clickable(source, null, role = Role.Button) { Haptics.play(Buzz.Tap); open() }
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        Row(Modifier.graphicsLayer { scaleX = give.value; scaleY = scaleX }.clip(CircleShape).background(ground).height(36.dp)
+        Row(Modifier.gives(source, .92f).clip(CircleShape).background(ground).height(36.dp)
             .padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically) {
             SwapIcon(if (on) SpeakerIcons.Casting else SpeakerIcons.Cast, null, Modifier.size(20.dp), color)
-            AnimatedVisibility(on, enter = expandHorizontally(spring(.85f, 420f, IntSize(1, 1))) + fadeIn(),
-                exit = shrinkHorizontally(spring(1f, 520f, IntSize(1, 1))) + fadeOut()) {
+            AnimatedVisibility(on,
+                enter = if (reduced) EnterTransition.None else expandHorizontally(spring(.85f, 420f, IntSize(1, 1))) + fadeIn(),
+                exit = if (reduced) ExitTransition.None else shrinkHorizontally(spring(1f, 520f, IntSize(1, 1))) + fadeOut()) {
                 Text(name, Modifier.padding(start = 6.dp, end = 3.dp), color = color, style = type.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -94,14 +93,16 @@ internal fun SpeakerPanel() {
     LaunchedEffect(all) { all.forEach { seen[it.id] = it } }
     var patient by remember { mutableStateOf(true) }
     LaunchedEffect(Unit) { delay(7_000); patient = false }
+    val reduced = LocalReducedMotion.current
     PanelColumn {
         Group("") {
             PlaceRow(SpeakerIcons.Phone, tr(R.string.this_phone), "", if (active == null) SpeakerState.Connected else SpeakerState.Free) { Speakers.choose(null) }
             seen.values.sortedBy { it.name.lowercase() }.forEach { known -> key(known.id) {
                 val there = all.any { it.id == known.id }
                 val shown = remember { MutableTransitionState(known.id in first) }.apply { targetState = there }
-                AnimatedVisibility(shown, enter = expandVertically(spring(.9f, 420f, IntSize(1, 1)), Alignment.Top) + fadeIn(),
-                    exit = shrinkVertically(spring(1f, 520f, IntSize(1, 1)), Alignment.Top) + fadeOut()) {
+                AnimatedVisibility(shown,
+                    enter = if (reduced) EnterTransition.None else expandVertically(spring(.9f, 420f, IntSize(1, 1)), Alignment.Top) + fadeIn(),
+                    exit = if (reduced) ExitTransition.None else shrinkVertically(spring(1f, 520f, IntSize(1, 1)), Alignment.Top) + fadeOut()) {
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         val now = all.firstOrNull { it.id == known.id } ?: known
                         PlaceRow(now.kind.icon, now.name, when (now.state) {
@@ -113,7 +114,7 @@ internal fun SpeakerPanel() {
                 }
             } }
             Reveal(all.isEmpty()) {
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(fillOf(ink.surfaceContainerHigh))
+                Row(Modifier.fillMaxWidth().clip(SheetRowShape).background(fillOf(ink.surfaceContainerHigh))
                     .padding(horizontal = 16.dp).heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     val able = remember { Speakers.available(context) }
@@ -148,7 +149,7 @@ private val SpeakerKind.icon: ImageVector get() = when (this) {
 private fun PlaceRow(icon: ImageVector, name: String, detail: String, state: SpeakerState, choose: () -> Unit) {
     val chosen = state != SpeakerState.Free
     val source = remember { MutableInteractionSource() }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(fading(if (chosen) ink.primaryContainer else fillOf(ink.surfaceContainerHigh), chosen))
+    Row(Modifier.fillMaxWidth().clip(SheetRowShape).background(fading(if (chosen) ink.primaryContainer else fillOf(ink.surfaceContainerHigh), chosen))
         .selectable(chosen, source, LocalIndication.current, role = Role.RadioButton) { Haptics.play(Buzz.On); choose() }
         .semantics { if (state == SpeakerState.Connecting) stateDescription = tr(R.string.connecting_state) }
         .padding(horizontal = 16.dp).heightIn(min = 60.dp),
@@ -181,7 +182,7 @@ private fun VolumeRow(speaker: Speaker) {
         sent = step; at = now
         Speakers.volume(step)
     }
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(4.dp)).background(fillOf(ink.surfaceContainerHigh)).padding(horizontal = 16.dp, vertical = 6.dp),
+    Row(Modifier.fillMaxWidth().clip(SheetRowShape).background(fillOf(ink.surfaceContainerHigh)).padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically) {
         GlassSlider(held ?: (speaker.volume.toFloat() / speaker.steps), { held = it; send(it, false) }, tr(R.string.volume), Modifier.weight(1f)) {
             held?.let { send(it, true) }

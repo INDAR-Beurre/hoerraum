@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.*
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.ui.*
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -48,6 +49,8 @@ internal val shelves = listOf(R.string.saved, R.string.downloads, R.string.histo
 /** How far a tile is stirred: up while a finger is on it, and once by itself when the page comes into view. */
 @Composable
 private fun rememberStir(source: MutableInteractionSource, delay: Int): () -> Float {
+    val reduced = LocalReducedMotion.current
+    if (reduced) return { 0f }
     val pressed by source.collectIsPressedAsState()
     val press = animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = .42f, stiffness = 420f), label = "tile press")
     val hello = remember { Animatable(0f) }
@@ -75,7 +78,7 @@ private fun Tile(title: String, detail: String, modifier: Modifier, order: Int, 
     val words: @Composable (Modifier) -> Unit = { place ->
         Column(place, verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = type.titleMedium, color = ink.onPrimaryContainer, maxLines = if (wide) 2 else 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, style = type.bodySmall, color = ink.onPrimaryContainer.copy(alpha = .78f), maxLines = 2,
+            Text(detail, style = type.bodySmall.copy(fontFeatureSettings = "tnum"), color = ink.onPrimaryContainer.copy(alpha = .78f), maxLines = 2,
                 overflow = TextOverflow.Ellipsis)
         }
     }
@@ -90,8 +93,11 @@ private fun Tile(title: String, detail: String, modifier: Modifier, order: Int, 
 
 internal fun sizeLabel(bytes: Long): String = when {
     bytes < 1_000_000L -> "< 1 MB"
-    bytes < 1_000_000_000L -> "${(bytes + 500_000L) / 1_000_000L} MB"
-    else -> String.format(Words.locale, "%.1f GB", bytes / 1e9)
+    bytes < 999_500_000L -> "${(bytes + 500_000L) / 1_000_000L} MB"
+    else -> {
+        val tenths = (bytes + 50_000_000L) / 100_000_000L
+        "${tenths / 10}${Words.comma}${tenths % 10} GB"
+    }
 }
 
 @Composable
@@ -214,11 +220,11 @@ private fun BoxScope.RibbonArt(alone: Boolean, stir: () -> Float) {
 @Composable
 private fun Offline(lib: Library, nav: Pages, modifier: Modifier) {
     val bytes by produceState(0L, lib.offline) { value = lib.offlineBytes() }
-    val active = lib.downloadProgress.isNotEmpty()
+    val activeCount by remember(lib) { derivedStateOf { lib.downloadProgress.size } }
     val number = lib.offline.size
     ShadeTheme(Shade.Lagoon) {
         Tile(tr(R.string.downloads), when {
-            active -> trCount(R.plurals.episodes_loading, lib.downloadProgress.size)
+            activeCount > 0 -> trCount(R.plurals.episodes_loading, activeCount)
             number == 0 -> tr(R.string.listen_offline)
             else -> "$number · " + sizeLabel(bytes)
         }, modifier, 2, { nav.shelf = 1 }, artHeight = 62.dp) { stir ->
@@ -235,8 +241,10 @@ private fun Offline(lib: Library, nav: Pages, modifier: Modifier) {
 internal fun BoxScope.TankArt(level: () -> Float, stir: () -> Float) {
     val back = ink.primary.copy(alpha = .28f)
     val front = ink.primary
+    val reduced = LocalReducedMotion.current
     val target by remember { derivedStateOf { level() } }
-    val height = animateFloatAsState(target, spring(dampingRatio = .7f, stiffness = 90f), label = "Füllstand")
+    val height = if (reduced) rememberUpdatedState(target)
+        else animateFloatAsState(target, spring(dampingRatio = .7f, stiffness = 90f), label = "Füllstand")
     val path = remember { Path() }
     Canvas(Modifier.matchParentSize().padding(start = 18.dp, end = 18.dp, top = 16.dp).clip(RoundedCornerShape(8.dp))
         .background(ink.primary.copy(alpha = .13f))) {
@@ -261,8 +269,8 @@ private fun DrawScope.wave(path: Path, level: Float, swell: Float, shift: Float,
 
 @Composable
 private fun Next(lib: Library, nav: Pages, modifier: Modifier) {
-    val queued = lib.byId(lib.queue)
-    val time = queued.sumOf { it.duration }
+    val queued = remember(lib.queue, lib.episodes) { lib.byId(lib.queue) }
+    val time = remember(queued, lib.heardVersion, lib.currentId) { queueRemainingMs(queued, lib::progress) }
     Tile(tr(R.string.queue), if (queued.isEmpty()) tr(R.string.nothing_queued) else lengthLabel(time).ifEmpty { trCount(R.plurals.episodes_count, queued.size) }, modifier, 3, { nav.panel = Panel.Queue }, artHeight = 62.dp) { stir ->
         Row(Modifier.align(Alignment.BottomStart).padding(start = 18.dp)) {
             if (queued.isEmpty()) repeat(3) { index ->

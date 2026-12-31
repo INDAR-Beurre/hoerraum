@@ -12,6 +12,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import de.hoerraum.glass.*
+import de.hoerraum.motion.LocalReducedMotion
 import kotlinx.coroutines.launch
 
 internal val TransportHeight = 88.dp
@@ -90,17 +92,20 @@ internal fun GlassTransport(playing: Boolean, buffering: Boolean, canSkip: Boole
         }
     }
     // Starting and stopping draws the skip buttons in for a moment and lets them spring out again.
+    val reduced = LocalReducedMotion.current
     val out = remember { Animatable(if (canSkip) 1f else 0f, .0005f) }
     var last by remember { mutableStateOf(playing) }
-    LaunchedEffect(playing, canSkip) {
-        if (!canSkip) out.animateTo(0f, spring(1f, 160f))
+    LaunchedEffect(playing, canSkip, reduced) {
+        if (reduced) {
+            out.snapTo(if (canSkip) 1f else 0f)
+        } else if (!canSkip) out.animateTo(0f, spring(1f, 160f))
         else {
             if (last != playing) out.animateTo(.42f, tween(130))
             out.animateTo(1f, spring(.58f, 210f))
         }
         last = playing
     }
-    val state = animateFloatAsState(if (playing) 1f else 0f, spring(.7f, 420f), label = "Form")
+    val state = animateFloatAsState(if (playing) 1f else 0f, if (reduced) snap() else spring(.7f, 420f), label = "Form")
     val look = LocalGlassLook.current
     val density = if (look.refracts) .30f + .45f * look.tint else 1f
     val sideTint = scheme.primaryContainer.copy(alpha = density)
@@ -144,9 +149,12 @@ internal fun GlassTransport(playing: Boolean, buffering: Boolean, canSkip: Boole
         }
         val scope = rememberCoroutineScope()
         val turns = remember { List(2) { Animatable(0f) } }
-        fun turn(which: Int) = scope.launch {
-            turns[which].snapTo(1f)
-            turns[which].animateTo(0f, spring(dampingRatio = .54f, stiffness = 420f))
+        fun turn(which: Int) {
+            if (reduced) return
+            scope.launch {
+                turns[which].snapTo(1f)
+                turns[which].animateTo(0f, spring(dampingRatio = .54f, stiffness = 420f))
+            }
         }
         Key(0, 0.dp, Side.dp, canSkip && apart, tr(R.string.back_10), { turn(0); back() }) {
             Glyph(Icons.Rounded.Replay10, tr(R.string.back_10), 32.dp, scheme.onPrimaryContainer, Modifier.graphicsLayer { rotationZ = -42f * turns[0].value })
@@ -183,12 +191,16 @@ private fun ClassicTransport(playing: Boolean, buffering: Boolean, canSkip: Bool
     val low = LocalLowPlayer.current
     val sources = remember { List(3) { MutableInteractionSource() } }
     val presses = sources.map { rememberGlassPress(it) }
+    val reduced = LocalReducedMotion.current
     val turns = remember { List(2) { Animatable(0f) } }
     // 0 is the pill, 1 the block. It overshoots a little on the way, which is what makes it feel soft.
-    val form = animateFloatAsState(if (playing) 1f else 0f, spring(dampingRatio = .5f, stiffness = 380f), label = "Form")
-    fun turn(which: Int) = scope.launch {
-        turns[which].snapTo(1f)
-        turns[which].animateTo(0f, spring(dampingRatio = .5f, stiffness = 380f))
+    val form = animateFloatAsState(if (playing) 1f else 0f, if (reduced) snap() else spring(dampingRatio = .5f, stiffness = 380f), label = "Form")
+    fun turn(which: Int) {
+        if (reduced) return
+        scope.launch {
+            turns[which].snapTo(1f)
+            turns[which].animateTo(0f, spring(dampingRatio = .5f, stiffness = 380f))
+        }
     }
 
     @Composable
@@ -248,6 +260,12 @@ private fun Loading(on: Boolean, color: androidx.compose.ui.graphics.Color) =
 
 @Composable
 private fun BufferingRing(color: androidx.compose.ui.graphics.Color) {
+    if (LocalReducedMotion.current) {
+        Canvas(Modifier.size(64.dp)) {
+            drawArc(color.copy(alpha = .8f), -90f, 120f, false, style = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round))
+        }
+        return
+    }
     val turn = rememberInfiniteTransition(label = "Laden").animateFloat(0f, 360f,
         infiniteRepeatable(tween(900, easing = LinearEasing)), label = "Laden")
     Canvas(Modifier.size(64.dp)) {

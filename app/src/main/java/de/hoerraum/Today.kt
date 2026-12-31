@@ -1,5 +1,7 @@
 package de.hoerraum
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
@@ -9,6 +11,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
+import de.hoerraum.motion.LocalReducedMotion
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -37,6 +40,28 @@ internal fun todayEpisodes(episodes: List<Episode>, following: List<String>): Li
     episodes.filter { !it.preview && it.downloadable && (following.isEmpty() || it.show in following) }
         .distinctBy { it.id }
 
+internal fun leadEpisode(
+    remaining: List<Episode>,
+    currentId: String?,
+    history: List<String>,
+    isHeard: (String) -> Boolean,
+    progress: (String) -> Long,
+): Episode? {
+    if (remaining.isEmpty()) return null
+    if (currentId != null) {
+        val current = remaining.firstOrNull { it.id == currentId }
+        if (current != null && !isHeard(current.id)) return current
+    }
+    if (history.isNotEmpty()) {
+        val byId = remaining.associateBy { it.id }
+        for (id in history) {
+            val ep = byId[id]
+            if (ep != null && progress(id) > 0 && !isHeard(id)) return ep
+        }
+    }
+    return remaining.firstOrNull { !isHeard(it.id) }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
@@ -44,13 +69,11 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
         todayEpisodes(lib.episodes, lib.following)
     }
     val remaining = remember(all, lib.heardVersion, lib.hideHeard, lib.playing) {
-        all.filter { !lib.hideHeard || !lib.isHeard(it.id) }
+        if (!lib.hideHeard) all else all.filter { !lib.isHeard(it.id) }
     }
     val hiddenHeard = all.size - remaining.size
     val lead = remember(remaining, lib.currentId, lib.history, lib.playing, lib.heardVersion) {
-        val open = remaining.filterNot { lib.isHeard(it.id) }.associateBy { it.id }
-        open[lib.currentId] ?: lib.history.firstNotNullOfOrNull { id -> open[id]?.takeIf { lib.progress(id) > 0 } }
-            ?: open.values.firstOrNull()
+        leadEpisode(remaining, lib.currentId, lib.history, lib::isHeard, lib::progress)
     }
     val latest = remember(remaining, lead) { remaining.filterNot { it.id == lead?.id } }
     val shows = remember(lib.shows, lib.following) { lib.shows.sortedBy { it.name !in lib.following } }
@@ -71,11 +94,15 @@ fun Today(lib: Library, nav: Pages, pad: PaddingValues) {
                 }
             }
             item(key = "lead", contentType = "lead") {
+                val reduced = LocalReducedMotion.current
                 AnimatedContent(lead, transitionSpec = {
                     // Another episode takes its place. The card finds its new height, and what is below goes along.
-                    if (initialState == null || targetState == null) fadeIn(tween(220)).togetherWith(fadeOut(tween(120))).using(null)
-                    else (fadeIn(tween(240, 70)) + scaleIn(spring(.8f, 380f), .94f)).togetherWith(fadeOut(tween(130)) + scaleOut(tween(180), .97f))
-                        .using(SizeTransform(clip = false) { _, _ -> spring(1f, 420f) })
+                    when {
+                        reduced -> EnterTransition.None.togetherWith(ExitTransition.None).using(null)
+                        initialState == null || targetState == null -> fadeIn(tween(220)).togetherWith(fadeOut(tween(120))).using(null)
+                        else -> (fadeIn(tween(240, 70)) + scaleIn(spring(.8f, 380f), .94f)).togetherWith(fadeOut(tween(130)) + scaleOut(tween(180), .97f))
+                            .using(SizeTransform(clip = false) { _, _ -> spring(1f, 420f) })
+                    }
                 }, contentKey = { it?.id }, label = "Weiterhören") { ContinueRow(lib, nav, it) }
             }
             item(key = "shows", contentType = "shows") {
@@ -204,22 +231,31 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
         }) { Text(tr(R.string.remove), color = ink.error) } },
         dismissButton = { QuietButton(onClick = { removing = false }) { Text(tr(R.string.cancel)) } })
     LaunchedEffect(show?.page) { show?.let { lib.loadPublisher(it) } }
+    val customSpeed = show?.let { lib.showSpeed(it.name) }
+    val speedLabel = show?.let { tr(R.string.speed_is, rateLabel(lib.effectiveSpeedFor(it.name))) }.orEmpty()
     val actions = when {
         show == null -> listOf(ToolbarAction(Icons.Rounded.Tune, tr(R.string.settings)) { nav.panel = Panel.Settings })
-        !show.custom && show.page != FAZ_PODCASTS -> listOf(ToolbarAction(Icons.Rounded.Headphones, "FAZ+") { nav.openFaz(show.page) })
-        else -> emptyList()
+        else -> buildList {
+            if (!show.custom && show.page != FAZ_PODCASTS) add(ToolbarAction(Icons.Rounded.Headphones, "FAZ+") { nav.openFaz(show.page) })
+            add(ToolbarAction(Icons.Rounded.Speed, speedLabel, on = customSpeed != null) { nav.openShowSpeed(show.name) })
+        }
     }
     Box(Modifier.widthIn(max = 700.dp)) { GlassChrome(actions, nav::closeShow) { key(name) {
         LazyColumn(Modifier.widthIn(max = 700.dp).fillMaxSize(), contentPadding = pad) {
             if (show == null) {
                 item { TitleRow(tr(R.string.shows), nav, nav::closeShow) }
-                items(lib.shows) {
-                    ShowRow(it, if (it.name in lib.following) tr(R.string.subscribed) else "",
+                items(lib.shows, key = { it.name }) {
+                    val subtitle = fields(
+                        if (it.name in lib.following) tr(R.string.subscribed) else "",
+                        lib.showSpeed(it.name)?.let(::rateLabel).orEmpty(),
+                    )
+                    ShowRow(it, subtitle,
                         if (it.name in lib.following) Icons.Rounded.CheckCircle else Icons.Rounded.ChevronRight) { nav.show = it.name }
                 }
             } else {
                 item {
-                    if (LocalFloatingChrome.current) Spacer(Modifier.height(22.dp))
+                    // Two floating buttons reach over the centred cover, so it starts below them.
+                    if (LocalFloatingChrome.current) Spacer(Modifier.height(if (actions.size > 1) 66.dp else 22.dp))
                     else Row(Modifier.fillMaxWidth().padding(start = 6.dp, end = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Action(Icons.AutoMirrored.Rounded.ArrowBack, tr(R.string.back), click = nav::closeShow)
                         Spacer(Modifier.weight(1f))
@@ -227,6 +263,9 @@ fun ShowsPage(lib: Library, nav: Pages, pad: PaddingValues, name: String) {
                             Text("FAZ+")
                             Spacer(Modifier.width(6.dp))
                             Icon(Icons.Rounded.Headphones, null, Modifier.size(18.dp))
+                        }
+                        Action(Icons.Rounded.Speed, speedLabel, if (customSpeed != null) ink.primary else ink.onSurface) {
+                            nav.openShowSpeed(show.name)
                         }
                     }
                     ShowHead(lib, nav, show, episodes.firstOrNull { it.audio.isNotBlank() }) { removing = true }
@@ -269,9 +308,9 @@ fun PublisherEpisodeRow(lib: Library, nav: Pages, episode: PublisherEpisode,
     val public = remember(episode, lib.episodes) { matchingFeedEpisode(episode, lib.episodes)?.takeIf { it.downloadable } }
     val active = nav.publisher?.takeIf { it.page == episode.page }
     val heard = lib.isHeard(episode.id, episode.page)
-    val start = episodeSwipeVisual(lib, lib.swipeStart, episode.id, saved, false, queueAvailable = false)
-    val end = episodeSwipeVisual(lib, lib.swipeEnd, episode.id, saved, false, queueAvailable = false)
-    SwipeRow(episode.id, lib.swipeEnabled && (start != null || end != null), start, end,
+    val start = if (lib.swipeEnabled) episodeSwipeVisual(lib.swipeStart, saved, false, queueAvailable = false) else null
+    val end = if (lib.swipeEnabled) episodeSwipeVisual(lib.swipeEnd, saved, false, queueAvailable = false) else null
+    SwipeRow(episode.id, start != null || end != null, start, end,
         onStart = { performPublisherSwipe(lib, lib.swipeStart, episode) },
         onEnd = { performPublisherSwipe(lib, lib.swipeEnd, episode) }) {
         Row(Modifier.fillMaxWidth().clickable(onClickLabel = tr(R.string.plus_play)) { Haptics.play(Buzz.Tap); nav.openFaz(episode.page, episode) }

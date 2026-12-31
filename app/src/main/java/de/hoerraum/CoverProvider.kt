@@ -24,9 +24,18 @@ import kotlinx.coroutines.withTimeoutOrNull
 /** Covers get an address of this app, because a car's screen loads nothing from the internet itself. */
 internal object Covers {
     private val known = ConcurrentHashMap<String, String>()
+    private val HexDigits = "0123456789abcdef".toCharArray()
 
-    fun name(url: String) = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
-        .take(16).joinToString("") { "%02x".format(it) }
+    fun name(url: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(url.toByteArray())
+        val hex = CharArray(32)
+        for (i in 0 until 16) {
+            val b = digest[i].toInt() and 0xFF
+            hex[i * 2] = HexDigits[b ushr 4]
+            hex[i * 2 + 1] = HexDigits[b and 0x0F]
+        }
+        return String(hex)
+    }
 
     /** With [at], a percentage, the cover carries a bar that shows how far the episode was heard. */
     fun uri(context: Context, url: String, at: Int = 0): Uri? {
@@ -50,7 +59,7 @@ class CoverProvider : ContentProvider() {
     override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
         val context = context ?: throw FileNotFoundException()
         val asked = uri.lastPathSegment.orEmpty()
-        if (mode != "r" || uri.pathSegments.size != 1 || !Regex("[0-9a-f]{32}(-[1-9]?[05])?").matches(asked)) throw FileNotFoundException()
+        if (mode != "r" || uri.pathSegments.size != 1 || !validCoverName.matches(asked)) throw FileNotFoundException()
         val name = asked.take(32)
         val at = asked.drop(33).toIntOrNull() ?: 0
         val folder = File(context.cacheDir, "covers")
@@ -91,5 +100,8 @@ class CoverProvider : ContentProvider() {
     override fun delete(uri: Uri, where: String?, args: Array<String>?) = 0
     override fun update(uri: Uri, values: ContentValues?, where: String?, args: Array<String>?) = 0
 
-    private companion object { const val SIDE = 640 }
+    private companion object {
+        const val SIDE = 640
+        val validCoverName = Regex("[0-9a-f]{32}(-[1-9]?[05])?")
+    }
 }

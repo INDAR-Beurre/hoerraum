@@ -1,5 +1,6 @@
 package de.hoerraum
 
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.ui.fading
 import de.hoerraum.glass.sheetEnd
 import de.hoerraum.ui.Reveal
@@ -82,6 +83,7 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: () -> Long, seek: (
     var query by rememberSaveable { mutableStateOf("") }
     val focus = LocalFocusManager.current
     val list = rememberLazyListState()
+    val reduced = LocalReducedMotion.current
     LaunchedEffect(ep.id, attempt) {
         captions = null
         captions = try { lib.captions(ep) }
@@ -101,8 +103,8 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: () -> Long, seek: (
     var follow by remember(ep.id) { mutableStateOf(true) }
     val dragged by list.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(dragged) { if (dragged) follow = false }
-    LaunchedEffect(current, follow) {
-        if (follow && query.isBlank() && rows.isNotEmpty() && !list.isScrollInProgress) list.readTo(current)
+    LaunchedEffect(current, follow, reduced) {
+        if (follow && query.isBlank() && rows.isNotEmpty() && !list.isScrollInProgress) list.readTo(current, reduced)
     }
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically) {
@@ -117,7 +119,8 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: () -> Long, seek: (
             }
         }
         AnimatedContent(if (captions == null) 0 else if (all.isEmpty()) 1 else 2, Modifier.fillMaxWidth().weight(1f), transitionSpec = {
-            (fadeIn(tween(220, 60)) + slideInVertically(spring(1f, 380f)) { it / 24 }).togetherWith(fadeOut(tween(110))).using(null)
+            if (reduced) EnterTransition.None.togetherWith(ExitTransition.None).using(null)
+            else (fadeIn(tween(220, 60)) + slideInVertically(spring(1f, 380f)) { it / 24 }).togetherWith(fadeOut(tween(110))).using(null)
         }, label = "Transkript") { state -> when (state) {
             0 -> Box(Modifier.fillMaxSize()) { LinearProgressIndicator(Modifier.fillMaxWidth().gutter().padding(vertical = 30.dp)) }
             1 -> Note(Icons.Rounded.CloudOff, tr(R.string.transcript_missing), tr(R.string.check_connection),
@@ -128,8 +131,9 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: () -> Long, seek: (
                 LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, contentPadding = sheetEnd(14.dp)) {
                     items(rows, key = { it.index }) { (_, cue) ->
                         val active by remember(cue) { derivedStateOf { now() in cue.start until cue.end } }
-                        CueRow(clock(cue.start), cue.text, active, Modifier.padding(horizontal = 10.dp).animateItem(fadeInSpec = tween(140),
-                            placementSpec = null, fadeOutSpec = tween(100))) { focus.clearFocus(); seek(cue.start) }
+                        val itemMotion = if (reduced) Modifier else Modifier.animateItem(fadeInSpec = tween(140),
+                            placementSpec = null, fadeOutSpec = tween(100))
+                        CueRow(clock(cue.start), cue.text, active, Modifier.padding(horizontal = 10.dp).then(itemMotion)) { focus.clearFocus(); seek(cue.start) }
                     }
                 }
             }
@@ -140,22 +144,30 @@ fun PublisherTranscript(lib: Library, ep: Episode, position: () -> Long, seek: (
 /** A line of spoken text. The one being said is lit, and the light moves on softly to the next. */
 @Composable
 internal fun CueRow(time: String, text: String, active: Boolean, modifier: Modifier, click: () -> Unit) {
+    val reduced = LocalReducedMotion.current
     val lit = animateFloatAsState(if (active) 1f else 0f, tween(if (active) 260 else 420), label = "Zeile")
     val ground = ink.primaryContainer
     val quiet = ink.onSurface.copy(alpha = .82f)
     val loud = ink.onSurface
-    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).drawBehind { drawRect(ground, alpha = lit.value) }
+    Row(modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).drawBehind {
+        val alpha = if (reduced) (if (active) 1f else 0f) else lit.value
+        if (alpha > 0f) drawRect(ground, alpha = alpha)
+    }
         .clickable { Haptics.play(Buzz.Tap); click() }.padding(horizontal = 10.dp, vertical = 13.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(time, color = ink.primary, style = type.labelMedium)
+        Text(time, color = ink.primary, style = type.labelMedium.copy(fontFeatureSettings = "tnum"))
         // Its weight stays the same: heavier letters would break the lines anew under the eye.
         Text(text, Modifier.weight(1f), style = type.bodyMedium, color = fading(if (active) loud else quiet, active, tween(260)))
     }
 }
 
 /** Brings line [index] to where it is read, a quarter down. A near one glides there, a far one is gone to at once and then settles. */
-internal suspend fun LazyListState.readTo(index: Int) {
+internal suspend fun LazyListState.readTo(index: Int, reduced: Boolean = false) {
     val quarter = layoutInfo.viewportSize.height / 4
+    if (reduced) {
+        scrollToItem(index, -quarter)
+        return
+    }
     val near = layoutInfo.visibleItemsInfo.firstOrNull { it.index == index }
     if (near != null) animateScrollBy((near.offset - quarter).toFloat(), spring(dampingRatio = 1f, stiffness = 90f))
     else animateScrollToItem(index, -quarter)

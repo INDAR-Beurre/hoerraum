@@ -171,6 +171,7 @@
     <string name="is_playing">Spilles nå</string>
     <string name="now_queued">I køen</string>
     <string name="now_unqueued">Fjernet fra køen</string>
+    <string name="play_next">Spill av neste</string>
     <string name="queue_add">Legg til i køen</string>
     <string name="queue_remove">Fjern fra køen</string>
     <string name="queue_empty">Ingen flere episoder</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Fjerne opptaket?</string>
     <string name="recording_remove_text">Transkripsjonen slettes. Originalfilen beholdes.</string>
     <string name="show_notes">Programnotater</string>
+    <string name="chapters">Kapitler</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Venter på nedlasting</string>
+    <string name="download_waiting_wifi">Venter på Wi-Fi</string>
     <string name="download_running">Laster ned</string>
     <string name="download_checking">Kontrollerer</string>
     <string name="download_failed">Nedlastingen mislyktes</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Alle frakoblet</string>
     <string name="download_today_text">Hörraum laster ned episodene på «I dag», om nødvendig med mobildata. Det kan ta mye lagringsplass.</string>
     <string name="download_show_text">Hörraum laster ned RSS-episodene på listen, om nødvendig med mobildata. Det kan ta mye lagringsplass.</string>
+    <string name="download_today_wifi_text">Hörraum laster ned episodene på «I dag» bare over Wi-Fi. Det kan ta mye lagringsplass.</string>
+    <string name="download_show_wifi_text">Hörraum laster ned RSS-episodene på listen bare over Wi-Fi. Det kan ta mye lagringsplass.</string>
 
     <!-- Player -->
     <string name="speed">Hastighet</string>
     <string name="speed_is">Hastighet %1$s</string>
     <string name="slower">Saktere</string>
     <string name="faster">Raskere</string>
+    <string name="only_for_show">Bare for dette programmet</string>
+    <string name="speed_default">Standard (%1$s)</string>
+    <string name="speed_custom">Egen</string>
     <string name="sleep_timer">Innsovningstimer</string>
     <string name="timer_end_short">Slutt</string>
     <string name="timer_plus_5">+ 5 min</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Skjul spilte på I dag</string>
     <string name="auto_heard">Merk eldre som spilt</string>
     <string name="today_downloads">Nedlastingsknapp på I dag</string>
+    <string name="wifi_only_downloads">Last ned bare over Wi-Fi</string>
     <string name="swipes">Sveipebevegelser</string>
     <string name="swipe_right">Mot høyre</string>
     <string name="swipe_left">Mot venstre</string>

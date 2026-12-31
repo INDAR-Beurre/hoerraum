@@ -171,6 +171,7 @@
     <string name="is_playing">Läuft gerade</string>
     <string name="now_queued">In der Warteschlange</string>
     <string name="now_unqueued">Aus Warteschlange entfernt</string>
+    <string name="play_next">Als Nächstes abspielen</string>
     <string name="queue_add">Zur Warteschlange</string>
     <string name="queue_remove">Aus Warteschlange entfernen</string>
     <string name="queue_empty">Keine weiteren Folgen</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Aufnahme entfernen?</string>
     <string name="recording_remove_text">Das Transkript wird gelöscht. Die Originaldatei bleibt erhalten.</string>
     <string name="show_notes">Shownotes</string>
+    <string name="chapters">Kapitel</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Wartet auf Download</string>
+    <string name="download_waiting_wifi">Wartet auf WLAN</string>
     <string name="download_running">Wird geladen</string>
     <string name="download_checking">Wird geprüft</string>
     <string name="download_failed">Download fehlgeschlagen</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Alle offline</string>
     <string name="download_today_text">Hörraum lädt die angezeigten Folgen auf „Heute“ auch über mobile Daten. Das kann viel Speicher belegen.</string>
     <string name="download_show_text">Hörraum lädt die hier gelisteten RSS-Folgen auch über mobile Daten. Das kann viel Speicher belegen.</string>
+    <string name="download_today_wifi_text">Hörraum lädt die angezeigten Folgen auf „Heute“ nur über WLAN. Das kann viel Speicher belegen.</string>
+    <string name="download_show_wifi_text">Hörraum lädt die hier gelisteten RSS-Folgen nur über WLAN. Das kann viel Speicher belegen.</string>
 
     <!-- Player -->
     <string name="speed">Geschwindigkeit</string>
     <string name="speed_is">Geschwindigkeit %1$s</string>
     <string name="slower">Langsamer</string>
     <string name="faster">Schneller</string>
+    <string name="only_for_show">Nur für diese Sendung</string>
+    <string name="speed_default">Standard (%1$s)</string>
+    <string name="speed_custom">Eigene</string>
     <string name="sleep_timer">Schlaftimer</string>
     <string name="timer_end_short">Ende</string>
     <string name="timer_plus_5">+ 5 Min.</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Gehörte auf Heute ausblenden</string>
     <string name="auto_heard">Ältere automatisch als gehört</string>
     <string name="today_downloads">Download-Knopf auf Heute</string>
+    <string name="wifi_only_downloads">Downloads nur über WLAN</string>
     <string name="swipes">Wischgesten</string>
     <string name="swipe_right">Nach rechts</string>
     <string name="swipe_left">Nach links</string>

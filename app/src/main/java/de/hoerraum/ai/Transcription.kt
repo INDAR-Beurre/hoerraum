@@ -14,15 +14,19 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.AnimatedContent
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.ui.QuietIcon
 import de.hoerraum.ui.QuietButton
 import de.hoerraum.ui.GlassDialog
@@ -62,7 +66,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -116,8 +119,10 @@ fun Transcription(audio: Uri, id: String, positionMs: () -> Long, seek: (Long) -
             // What was being said last is still there while it fades.
             val job = remember { arrayOf<Pair<String, Int?>>("" to null) }
             if (busy) job[0] = active.message to active.percent
+            val reduced = LocalReducedMotion.current
             AnimatedContent(stage, Modifier.fillMaxWidth(), transitionSpec = {
-                (fadeIn(tween(220, 60)) + slideInVertically(spring(1f, 380f)) { it / 20 }).togetherWith(fadeOut(tween(110)))
+                if (reduced) EnterTransition.None.togetherWith(ExitTransition.None).using(null)
+                else (fadeIn(tween(220, 60)) + slideInVertically(spring(1f, 380f)) { it / 20 }).togetherWith(fadeOut(tween(110)))
                     .using(SizeTransform(clip = false) { _, _ -> spring(1f, 420f) })
             }, label = "KI-Transkript") { now ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -128,7 +133,7 @@ fun Transcription(audio: Uri, id: String, positionMs: () -> Long, seek: (Long) -
                                 SwapText(message, Modifier.weight(1f), maxLines = 2)
                                 if (percent != null) Rolling("$percent %", percent.toFloat(), MaterialTheme.typography.titleSmall)
                             }
-                            val done = animateFloatAsState((percent ?: 0) / 100f, spring(1f, 90f), label = "Fortschritt")
+                            val done = animateFloatAsState((percent ?: 0) / 100f, if (reduced) snap() else spring(1f, 90f), label = "Fortschritt")
                             if (percent == null) LinearProgressIndicator(Modifier.fillMaxWidth())
                             else LinearProgressIndicator(progress = { done.value }, modifier = Modifier.fillMaxWidth())
                             Text(
@@ -192,20 +197,22 @@ private fun TranscriptList(cues: List<Cue>, position: () -> Long, seek: (Long) -
     }
     val list = rememberLazyListState(initialFirstVisibleItemIndex = place())
     val scope = rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
     Row(verticalAlignment = Alignment.CenterVertically) {
         LiquidSearchField(query, { query = it }, Modifier.weight(1f), tr(R.string.search_text))
         QuietIcon(onClick = {
             query = ""
             focus.clearFocus()
-            scope.launch { withFrameNanos { }; list.readTo(place()) }
+            scope.launch { withFrameNanos { }; list.readTo(place(), reduced) }
         }) { Icon(Icons.Rounded.MyLocation, tr(R.string.to_position)) }
     }
     Reveal(results.isEmpty()) { Text(tr(R.string.no_matches)) }
     LazyColumn(Modifier.fillMaxWidth().heightIn(max = 400.dp), state = list) {
         items(results, key = { it.index }) { (_, cue) ->
             val active by remember(cue) { derivedStateOf { now() in cue.startMs..cue.endMs } }
-            CueRow(timestamp(cue.startMs), cue.text, active, Modifier.animateItem(fadeInSpec = tween(140), placementSpec = null,
-                fadeOutSpec = tween(100))) { focus.clearFocus(); seek(cue.startMs) }
+            val itemMotion = if (reduced) Modifier else Modifier.animateItem(fadeInSpec = tween(140), placementSpec = null,
+                fadeOutSpec = tween(100))
+            CueRow(timestamp(cue.startMs), cue.text, active, itemMotion) { focus.clearFocus(); seek(cue.startMs) }
         }
     }
 }
@@ -243,9 +250,50 @@ private fun Export(cues: List<Cue>) {
 }
 
 internal fun timestamp(ms: Long, vtt: Boolean = false): String {
-    val hours = ms / 3_600_000
-    val clock = String.format(Locale.ROOT, "%02d:%02d", ms / 60_000 % 60, ms / 1_000 % 60)
-    val prefix = if (vtt || hours > 0) String.format(Locale.ROOT, "%02d:", hours) else ""
-    val fraction = if (vtt) String.format(Locale.ROOT, ".%03d", ms % 1_000) else ""
-    return prefix + clock + fraction
+    val safe = ms.coerceAtLeast(0L)
+    val hours = safe / 3_600_000L
+    val minutes = ((safe / 60_000L) % 60L).toInt()
+    val seconds = ((safe / 1_000L) % 60L).toInt()
+    val millis = (safe % 1_000L).toInt()
+    if (!vtt && hours == 0L) {
+        return String(charArrayOf(
+            ('0'.code + minutes / 10).toChar(),
+            ('0'.code + minutes % 10).toChar(),
+            ':',
+            ('0'.code + seconds / 10).toChar(),
+            ('0'.code + seconds % 10).toChar(),
+        ))
+    }
+    if (vtt && hours < 100L) {
+        val h = hours.toInt()
+        return String(charArrayOf(
+            ('0'.code + h / 10).toChar(),
+            ('0'.code + h % 10).toChar(),
+            ':',
+            ('0'.code + minutes / 10).toChar(),
+            ('0'.code + minutes % 10).toChar(),
+            ':',
+            ('0'.code + seconds / 10).toChar(),
+            ('0'.code + seconds % 10).toChar(),
+            '.',
+            ('0'.code + millis / 100).toChar(),
+            ('0'.code + (millis / 10) % 10).toChar(),
+            ('0'.code + millis % 10).toChar(),
+        ))
+    }
+    val sb = StringBuilder(if (vtt) 13 else 9)
+    if (hours < 10L) sb.append('0')
+    sb.append(hours).append(':')
+        .append(('0'.code + minutes / 10).toChar())
+        .append(('0'.code + minutes % 10).toChar())
+        .append(':')
+        .append(('0'.code + seconds / 10).toChar())
+        .append(('0'.code + seconds % 10).toChar())
+    if (vtt) {
+        sb.append('.')
+            .append(('0'.code + millis / 100).toChar())
+            .append(('0'.code + (millis / 10) % 10).toChar())
+            .append(('0'.code + millis % 10).toChar())
+    }
+    return sb.toString()
 }

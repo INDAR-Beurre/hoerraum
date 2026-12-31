@@ -171,6 +171,7 @@
     <string name="is_playing">Právě hraje</string>
     <string name="now_queued">Ve frontě</string>
     <string name="now_unqueued">Odebráno z fronty</string>
+    <string name="play_next">Přehrát jako další</string>
     <string name="queue_add">Přidat do fronty</string>
     <string name="queue_remove">Odebrat z fronty</string>
     <string name="queue_empty">Žádné další epizody</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Odebrat nahrávku?</string>
     <string name="recording_remove_text">Přepis bude smazán. Původní soubor zůstane.</string>
     <string name="show_notes">Poznámky k epizodě</string>
+    <string name="chapters">Kapitoly</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Čeká na stažení</string>
+    <string name="download_waiting_wifi">Čeká na Wi-Fi</string>
     <string name="download_running">Stahuje se</string>
     <string name="download_checking">Kontroluje se</string>
     <string name="download_failed">Stažení se nezdařilo</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Vše offline</string>
     <string name="download_today_text">Hörraum stáhne epizody zobrazené na stránce „Dnes“, i přes mobilní data. Může to zabrat hodně místa.</string>
     <string name="download_show_text">Hörraum stáhne zde uvedené epizody z RSS, i přes mobilní data. Může to zabrat hodně místa.</string>
+    <string name="download_today_wifi_text">Hörraum stáhne epizody zobrazené na stránce „Dnes“ jen přes Wi-Fi. Může to zabrat hodně místa.</string>
+    <string name="download_show_wifi_text">Hörraum stáhne zde uvedené epizody z RSS jen přes Wi-Fi. Může to zabrat hodně místa.</string>
 
     <!-- Player -->
     <string name="speed">Rychlost</string>
     <string name="speed_is">Rychlost %1$s</string>
     <string name="slower">Pomaleji</string>
     <string name="faster">Rychleji</string>
+    <string name="only_for_show">Jen pro tento pořad</string>
+    <string name="speed_default">Výchozí (%1$s)</string>
+    <string name="speed_custom">Vlastní</string>
     <string name="sleep_timer">Časovač vypnutí</string>
     <string name="timer_end_short">Konec</string>
     <string name="timer_plus_5">+ 5 min</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Skrýt poslechnuté na stránce Dnes</string>
     <string name="auto_heard">Starší označit jako poslechnuté</string>
     <string name="today_downloads">Tlačítko stahování na stránce Dnes</string>
+    <string name="wifi_only_downloads">Stahovat jen přes Wi-Fi</string>
     <string name="swipes">Gesta</string>
     <string name="swipe_right">Doprava</string>
     <string name="swipe_left">Doleva</string>

@@ -20,18 +20,24 @@ import com.google.android.gms.cast.MediaQueueItem
 import java.util.concurrent.ConcurrentHashMap
 
 private const val COVER = "cover"
+internal const val EXTRA_SHOW = "de.hoerraum.SHOW"
 
 /** An episode for the player. Where it comes from travels in the request, and [Origins] takes it out again. */
 internal fun playItem(context: Context, ep: Episode, at: Uri, cover: String): MediaItem {
+    val showName = if (ep.local) "" else ep.show
     val meta = MediaMetadata.Builder().setTitle(ep.title).setArtist(ep.origin)
         // Or the file fills in its own, which is the name of the show once more.
         .setAlbumTitle("")
         .setMediaType(MediaMetadata.MEDIA_TYPE_PODCAST_EPISODE)
+        .setExtras(Bundle().apply { putString(EXTRA_SHOW, showName) })
     // Not the address on the web: a car cannot open it, and a private feed's should not get around.
     Covers.uri(context, cover)?.let(meta::setArtworkUri)
     return MediaItem.Builder().setMediaId(ep.id).setUri(at).setMediaMetadata(meta.build())
         .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse(ep.audio))
-            .setExtras(Bundle().apply { putString(COVER, cover) }).build()).build()
+            .setExtras(Bundle().apply {
+                putString(COVER, cover)
+                putString(EXTRA_SHOW, showName)
+            }).build()).build()
 }
 
 /**
@@ -39,15 +45,28 @@ internal fun playItem(context: Context, ep: Episode, at: Uri, cover: String): Me
  * Kept out of the session: a private feed's address can carry a token, and other apps can read the session.
  */
 internal object Origins {
-    class Origin(val audio: String, val cover: String)
+    class Origin(val audio: String, val cover: String, val show: String = "")
     private val known = ConcurrentHashMap<String, Origin>()
     operator fun get(id: String) = known[id]
 
     fun take(item: MediaItem): MediaItem {
         val audio = item.requestMetadata.mediaUri ?: return item
-        known[item.mediaId] = Origin(audio.toString(), item.requestMetadata.extras?.getString(COVER).orEmpty())
+        val extras = item.requestMetadata.extras
+        known[item.mediaId] = Origin(
+            audio.toString(),
+            extras?.getString(COVER).orEmpty(),
+            extras?.getString(EXTRA_SHOW).orEmpty(),
+        )
         return item.buildUpon().setRequestMetadata(MediaItem.RequestMetadata.EMPTY).build()
     }
+}
+
+/** Show name of a playing [MediaItem], or null for local recordings or unknown items. */
+internal fun mediaItemShow(item: MediaItem?): String? {
+    if (item == null) return null
+    val extra = item.mediaMetadata.extras?.getString(EXTRA_SHOW)
+    if (extra != null) return extra.takeIf { it.isNotBlank() }
+    return Origins[item.mediaId]?.show?.takeIf { it.isNotBlank() }
 }
 
 internal fun audioType(address: String) = when (address.substringBefore('?').substringAfterLast('.').lowercase()) {

@@ -171,6 +171,7 @@
     <string name="is_playing">Đang phát</string>
     <string name="now_queued">Trong hàng chờ</string>
     <string name="now_unqueued">Đã xóa khỏi hàng chờ</string>
+    <string name="play_next">Phát tiếp theo</string>
     <string name="queue_add">Thêm vào hàng chờ</string>
     <string name="queue_remove">Xóa khỏi hàng chờ</string>
     <string name="queue_empty">Không còn tập nào</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Xóa bản ghi?</string>
     <string name="recording_remove_text">Bản chép lời sẽ bị xóa. Tệp gốc vẫn còn.</string>
     <string name="show_notes">Ghi chú</string>
+    <string name="chapters">Chương</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Đang chờ tải</string>
+    <string name="download_waiting_wifi">Đang chờ Wi-Fi</string>
     <string name="download_running">Đang tải</string>
     <string name="download_checking">Đang kiểm tra</string>
     <string name="download_failed">Tải không thành công</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Đã tải tất cả</string>
     <string name="download_today_text">Hörraum tải các tập trong “Hôm nay”, dùng dữ liệu di động nếu cần. Việc này có thể tốn nhiều dung lượng.</string>
     <string name="download_show_text">Hörraum tải các tập RSS trong danh sách này, dùng dữ liệu di động nếu cần. Việc này có thể tốn nhiều dung lượng.</string>
+    <string name="download_today_wifi_text">Hörraum chỉ tải các tập trong “Hôm nay” qua Wi-Fi. Việc này có thể tốn nhiều dung lượng.</string>
+    <string name="download_show_wifi_text">Hörraum chỉ tải các tập RSS trong danh sách này qua Wi-Fi. Việc này có thể tốn nhiều dung lượng.</string>
 
     <!-- Player -->
     <string name="speed">Tốc độ</string>
     <string name="speed_is">Tốc độ %1$s</string>
     <string name="slower">Chậm hơn</string>
     <string name="faster">Nhanh hơn</string>
+    <string name="only_for_show">Chỉ cho chương trình này</string>
+    <string name="speed_default">Mặc định (%1$s)</string>
+    <string name="speed_custom">Riêng</string>
     <string name="sleep_timer">Hẹn giờ ngủ</string>
     <string name="timer_end_short">Hết tập</string>
     <string name="timer_plus_5">+ 5 phút</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Ẩn tập đã nghe ở Hôm nay</string>
     <string name="auto_heard">Đánh dấu tập cũ là đã nghe</string>
     <string name="today_downloads">Nút tải ở Hôm nay</string>
+    <string name="wifi_only_downloads">Chỉ tải qua Wi-Fi</string>
     <string name="swipes">Cử chỉ vuốt</string>
     <string name="swipe_right">Sang phải</string>
     <string name="swipe_left">Sang trái</string>

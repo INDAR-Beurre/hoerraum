@@ -40,18 +40,28 @@ object Words {
         return Locale.getDefault().takeIf { it.language == language } ?: Locale.forLanguageTag(language)
     }
 
-    val comma: Char get() = DecimalFormatSymbols.getInstance(locale).decimalSeparator
+    private class LocaleCache(
+        val locale: Locale,
+        val comma: Char,
+        val short: DateTimeFormatter,
+        val long: DateTimeFormatter,
+    )
+    @Volatile private var cached: LocaleCache? = null
 
-    private class Dates(val locale: Locale, val short: DateTimeFormatter, val long: DateTimeFormatter)
-    @Volatile private var dates: Dates? = null
-
-    fun date(day: LocalDate, withYear: Boolean): String {
+    private fun cache(): LocaleCache {
         val now = locale
-        val known = dates?.takeIf { it.locale == now } ?: Dates(now,
+        return cached?.takeIf { it.locale == now } ?: LocaleCache(
+            now,
+            DecimalFormatSymbols.getInstance(now).decimalSeparator,
             DateTimeFormatter.ofPattern(source.pattern(now, false), now),
-            DateTimeFormatter.ofPattern(source.pattern(now, true), now)).also { dates = it }
-        return day.format(if (withYear) known.long else known.short)
+            DateTimeFormatter.ofPattern(source.pattern(now, true), now),
+        ).also { cached = it }
     }
+
+    val comma: Char get() = cache().comma
+
+    fun date(day: LocalDate, withYear: Boolean): String =
+        day.format(if (withYear) cache().long else cache().short)
 }
 
 fun tr(@StringRes id: Int, vararg values: Any): String = Words.source.text(id, *values)

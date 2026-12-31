@@ -171,6 +171,7 @@
     <string name="is_playing">Speelt nu</string>
     <string name="now_queued">In de wachtrij</string>
     <string name="now_unqueued">Uit de wachtrij verwijderd</string>
+    <string name="play_next">Hierna afspelen</string>
     <string name="queue_add">Aan wachtrij toevoegen</string>
     <string name="queue_remove">Uit wachtrij verwijderen</string>
     <string name="queue_empty">Geen afleveringen meer</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Opname verwijderen?</string>
     <string name="recording_remove_text">Het transcript wordt verwijderd. Het originele bestand blijft.</string>
     <string name="show_notes">Shownotes</string>
+    <string name="chapters">Hoofdstukken</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Wacht op download</string>
+    <string name="download_waiting_wifi">Wacht op wifi</string>
     <string name="download_running">Wordt gedownload</string>
     <string name="download_checking">Wordt gecontroleerd</string>
     <string name="download_failed">Download mislukt</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Alles offline</string>
     <string name="download_today_text">Hörraum downloadt de afleveringen op ‘Vandaag’, ook via mobiele data. Dat kan veel opslagruimte kosten.</string>
     <string name="download_show_text">Hörraum downloadt de RSS-afleveringen in deze lijst, ook via mobiele data. Dat kan veel opslagruimte kosten.</string>
+    <string name="download_today_wifi_text">Hörraum downloadt de afleveringen op ‘Vandaag’ alleen via wifi. Dat kan veel opslagruimte kosten.</string>
+    <string name="download_show_wifi_text">Hörraum downloadt de RSS-afleveringen in deze lijst alleen via wifi. Dat kan veel opslagruimte kosten.</string>
 
     <!-- Player -->
     <string name="speed">Snelheid</string>
     <string name="speed_is">Snelheid %1$s</string>
     <string name="slower">Langzamer</string>
     <string name="faster">Sneller</string>
+    <string name="only_for_show">Alleen voor dit programma</string>
+    <string name="speed_default">Standaard (%1$s)</string>
+    <string name="speed_custom">Aangepast</string>
     <string name="sleep_timer">Slaaptimer</string>
     <string name="timer_end_short">Einde</string>
     <string name="timer_plus_5">+ 5 min.</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Beluisterde verbergen op Vandaag</string>
     <string name="auto_heard">Oudere als beluisterd markeren</string>
     <string name="today_downloads">Downloadknop op Vandaag</string>
+    <string name="wifi_only_downloads">Alleen via wifi downloaden</string>
     <string name="swipes">Vegen</string>
     <string name="swipe_right">Naar rechts</string>
     <string name="swipe_left">Naar links</string>

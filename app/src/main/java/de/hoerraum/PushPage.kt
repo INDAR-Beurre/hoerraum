@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import de.hoerraum.motion.Glide
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.motion.Motion
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -47,8 +48,14 @@ internal fun <T : Any> PushPage(push: Push, page: T?, onTop: Boolean, back: () -
     val open = page != null
     val close by rememberUpdatedState(back)
     val scope = rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
     if (page != null) SideEffect { last = page }
-    LaunchedEffect(open) {
+    LaunchedEffect(open, reduced) {
+        if (reduced) {
+            push.glide.jump(if (open) 1f else 0f)
+            if (!open) last = null
+            return@LaunchedEffect
+        }
         if (open) {
             // Built first, then moved, so the first frames have nothing else to do.
             withFrameNanos { }

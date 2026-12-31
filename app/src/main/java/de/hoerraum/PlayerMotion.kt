@@ -21,7 +21,10 @@ import de.hoerraum.ui.Transport
 import de.hoerraum.ui.TransportHeight
 import de.hoerraum.ui.GlassSlider
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import de.hoerraum.motion.LocalReducedMotion
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
@@ -32,6 +35,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -75,7 +79,8 @@ internal fun CoverStage(art: String, show: String, side: Int, stage: PlayerStage
                 translate(-at.x, -at.y) { drawWash(wash, ground, Size(page.width.toFloat(), page.height.toFloat())) }
             }.padding(horizontal = 4.dp, vertical = 12.dp), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.onSizeChanged { stage.coverMeasured(it.width) }.onGloballyPositioned(stage::coverAt)) {
-                androidx.compose.animation.Crossfade(art to show, label = "Cover") { (url, name) ->
+                androidx.compose.animation.Crossfade(art to show,
+                    animationSpec = if (LocalReducedMotion.current) snap() else tween(), label = "Cover") { (url, name) ->
                     Artwork(url, name, side, CoverRadius, Modifier.graphicsLayer {
                         shadowElevation = CoverShadow.toPx()
                         shape = androidx.compose.foundation.shape.RoundedCornerShape(CoverRadius.dp)
@@ -117,8 +122,15 @@ internal fun PublisherControls(lib: Library, session: PublisherSession, stage: P
             PublisherSheet.Notes -> if (feed != null) ShowNotes(lib, feed, if (session.durationMs > 0) session::seek else null)
             PublisherSheet.Transcript -> if (transcript != null) PublisherTranscript(lib, transcript, { session.positionMs }, session::seek, session)
             PublisherSheet.Speed -> PublisherSpeed(session)
-            PublisherSheet.Timer -> TimerChoices(session.sleepUntil, null, { session.sleepUntil += it * 60_000L }) { minutes ->
+            PublisherSheet.Timer -> TimerChoices(session.sleepUntil, null, lib.lastSleepTimer.takeIf { it > 0 } ?: 0, {
+                session.pausedByTimer = false
+                session.sleepUntil += it * 60_000L
+            }) { minutes ->
+                lib.rememberSleepTimer(minutes)
+                val resume = minutes > 0 && session.pausedByTimer
+                session.pausedByTimer = false
                 session.sleepUntil = if (minutes == 0) 0L else SystemClock.elapsedRealtime() + minutes * 60_000L
+                if (resume && !session.playing) session.request(true)
                 close()
             }
         } }
@@ -136,7 +148,7 @@ private fun PublisherBody(lib: Library, session: PublisherSession, episode: Publ
         CoverStage(episode.art, episode.show, side, stage, wash, keys.takeIf { !lib.classicPlayer })
     }, {
         Tool({ session.sheet = PublisherSheet.Speed }, tr(R.string.speed_is, rateLabel(session.rate)), active = session.rate != 1f) {
-            SwapText(rateLabel(session.rate), style = type.titleMedium)
+            SwapText(rateLabel(session.rate), style = type.titleMedium.copy(fontFeatureSettings = "tnum"))
         }
         TimerTool(session.sleepUntil) { session.sheet = PublisherSheet.Timer }
         if (session.durationMs > 0) Tool({ session.seek(0) }, tr(R.string.from_start)) { Icon(Icons.Rounded.Refresh, null) }
@@ -154,7 +166,7 @@ private fun PublisherBody(lib: Library, session: PublisherSession, episode: Publ
                     if (saved) ink.primary else ink.onSurfaceVariant) { lib.toggleLink(episode) }
             }
         }
-        if (session.durationMs > 0) PublisherTimeline(session)
+        if (session.durationMs > 0) PublisherTimeline(session, feed)
         if (lib.classicPlayer) keys()
     }
 }
@@ -175,12 +187,41 @@ internal fun ToolRow(content: @Composable RowScope.() -> Unit) =
     }.padding(top = 4.dp), Arrangement.SpaceBetween, Alignment.CenterVertically, content)
 
 @Composable
-private fun PublisherTimeline(session: PublisherSession) =
-    SeekRow({ session.positionMs }, session.durationMs, session) { session.seek(it) }
+private fun PublisherTimeline(session: PublisherSession, feed: Episode?) {
+    val chapters = remember(feed?.id, feed?.showNotes, session.durationMs) {
+        if (feed == null) emptyList() else parseChapters(feed.showNotes, session.durationMs)
+    }
+    SeekRow(
+        position = { session.positionMs },
+        durationMs = session.durationMs,
+        key = session,
+        chapters = chapters,
+        onChapters = if (chapters.isNotEmpty()) ({ session.sheet = PublisherSheet.Notes }) else null,
+        seek = { session.seek(it) },
+    )
+}
+
+/** Normalized 0..1 positions for chapter starts and user time marks along an episode timeline. */
+internal fun timelineTicks(chapters: List<Chapter>, markTimes: List<Long>, durationMs: Long): List<Float> {
+    if (durationMs <= 0L) return emptyList()
+    val total = durationMs.toFloat()
+    val times = LinkedHashSet<Long>(chapters.size + markTimes.size)
+    for (c in chapters) if (c.startMs in 1L until durationMs) times += c.startMs
+    for (m in markTimes) if (m in 1L until durationMs) times += m
+    return times.map { (it / total).coerceIn(0f, 1f) }
+}
 
 /** The glass slider with the time gone and the time left. The handle follows the finger until it is let go. */
 @Composable
-internal fun SeekRow(position: () -> Long, durationMs: Long, key: Any, seek: (Long) -> Unit) {
+internal fun SeekRow(
+    position: () -> Long,
+    durationMs: Long,
+    key: Any,
+    chapters: List<Chapter> = emptyList(),
+    markTimes: List<Long> = emptyList(),
+    onChapters: (() -> Unit)? = null,
+    seek: (Long) -> Unit,
+) {
     var drag by remember(key) { mutableStateOf<Float?>(null) }
     // Read here, so a tick of the clock redraws this row and not the whole page.
     val positionMs = position()
@@ -189,14 +230,37 @@ internal fun SeekRow(position: () -> Long, durationMs: Long, key: Any, seek: (Lo
     val at = drag?.let { (it * total).toLong() } ?: positionMs
     val latest by rememberUpdatedState(seek)
     val length by rememberUpdatedState(total)
+    val ticks = remember(chapters, markTimes, total) { timelineTicks(chapters, markTimes, total) }
+    val activeChapter = if (chapters.isNotEmpty()) currentChapter(chapters, at) else null
     Column(Modifier.fillMaxWidth()) {
-        GlassSlider(ratio, { drag = it }, tr(R.string.position), onFinished = {
+        GlassSlider(ratio, { drag = it }, tr(R.string.position), tickMarks = ticks, onFinished = {
             drag?.let { latest((it * length).toLong()) }
             drag = null
         })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             val figures = type.labelMedium.copy(fontFeatureSettings = "tnum")
             Text(clock(at), style = figures, color = ink.onSurfaceVariant)
+            if (activeChapter != null) {
+                Text(
+                    activeChapter.title,
+                    Modifier.weight(1f).padding(horizontal = 12.dp).then(
+                        if (onChapters != null) Modifier.clickable(
+                            remember { MutableInteractionSource() }, null,
+                            onClickLabel = tr(R.string.chapters), role = Role.Button
+                        ) { Haptics.play(Buzz.Tap); onChapters() }
+                        else Modifier
+                    ),
+                    style = type.labelMedium,
+                    color = ink.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
+            }
             Text("−" + clock(total - at), style = figures, color = ink.onSurfaceVariant)
         }
     }
@@ -257,8 +321,9 @@ internal fun coverSide(width: Dp, height: Dp) =
 internal fun PlayerBar(handle: Modifier, stage: PlayerStage, minimize: () -> Unit, beside: (@Composable () -> Unit)? = null) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val reduced = LocalReducedMotion.current
     // Bends downwards while it is touched or pulled, pointing where the player goes.
-    val bend = animateFloatAsState(if (pressed) 1f else 0f, spring(.5f, 420f), label = "grip")
+    val bend = animateFloatAsState(if (pressed && !reduced) 1f else 0f, if (reduced) snap() else spring(.5f, 420f), label = "grip")
     val color = ink.onSurface.copy(alpha = .38f)
     Box(handle.fillMaxWidth().goneBy(stage, .9f, .78f), contentAlignment = Alignment.TopCenter) {
         Canvas(Modifier.clickable(source, null, onClickLabel = tr(R.string.close), role = Role.Button) { Haptics.play(Buzz.Tap); minimize() }

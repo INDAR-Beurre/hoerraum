@@ -166,6 +166,12 @@ internal class BoundedStream(input: InputStream) : FilterInputStream(input) {
 
 private class PageComplete : SAXException()
 
+private val saxFeatures = listOf(
+    "http://apache.org/xml/features/disallow-doctype-decl" to true,
+    "http://xml.org/sax/features/external-general-entities" to false,
+    "http://xml.org/sax/features/external-parameter-entities" to false,
+)
+
 internal fun parseFeed(show: Show, input: InputStream): List<Episode> {
     return parsePodcast(show, input).episodes
 }
@@ -175,9 +181,9 @@ internal fun parsePodcast(show: Show, input: InputStream, base: String = show.fe
     val factory = SAXParserFactory.newInstance().apply {
         isNamespaceAware = true
         // Android's Expat and the JVM expose different subsets of SAX features.
-        runCatching { setFeature("http://apache.org/xml/features/disallow-doctype-decl", true) }
-        runCatching { setFeature("http://xml.org/sax/features/external-general-entities", false) }
-        runCatching { setFeature("http://xml.org/sax/features/external-parameter-entities", false) }
+        for ((feature, value) in saxFeatures) {
+            try { setFeature(feature, value) } catch (_: Exception) { }
+        }
     }
     try {
         factory.newSAXParser().parse(input, handler)

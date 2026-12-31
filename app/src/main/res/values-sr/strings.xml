@@ -171,6 +171,7 @@
     <string name="is_playing">Сада свира</string>
     <string name="now_queued">У реду</string>
     <string name="now_unqueued">Уклоњено из реда</string>
+    <string name="play_next">Пусти следеће</string>
     <string name="queue_add">Додај у ред</string>
     <string name="queue_remove">Уклони из реда</string>
     <string name="queue_empty">Нема више епизода</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Уклонити снимак?</string>
     <string name="recording_remove_text">Транскрипт ће бити избрисан. Изворна датотека остаје.</string>
     <string name="show_notes">Белешке</string>
+    <string name="chapters">Поглавља</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Чека преузимање</string>
+    <string name="download_waiting_wifi">Чека Wi-Fi</string>
     <string name="download_running">Преузима се</string>
     <string name="download_checking">Провера</string>
     <string name="download_failed">Преузимање није успело</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Све офлајн</string>
     <string name="download_today_text">Hörraum преузима епизоде из „Данас“, по потреби преко мобилних података. То може заузети много простора.</string>
     <string name="download_show_text">Hörraum преузима овде наведене RSS епизоде, по потреби преко мобилних података. То може заузети много простора.</string>
+    <string name="download_today_wifi_text">Hörraum преузима епизоде из „Данас“ само преко Wi-Fi мреже. То може заузети много простора.</string>
+    <string name="download_show_wifi_text">Hörraum преузима овде наведене RSS епизоде само преко Wi-Fi мреже. То може заузети много простора.</string>
 
     <!-- Player -->
     <string name="speed">Брзина</string>
     <string name="speed_is">Брзина %1$s</string>
     <string name="slower">Спорије</string>
     <string name="faster">Брже</string>
+    <string name="only_for_show">Само за ову емисију</string>
+    <string name="speed_default">Подразумевано (%1$s)</string>
+    <string name="speed_custom">Прилагођено</string>
     <string name="sleep_timer">Тајмер за спавање</string>
     <string name="timer_end_short">Крај</string>
     <string name="timer_plus_5">+ 5 мин</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Сакриј одслушане у Данас</string>
     <string name="auto_heard">Означи старије као одслушане</string>
     <string name="today_downloads">Дугме за преузимање у Данас</string>
+    <string name="wifi_only_downloads">Преузимање само преко Wi-Fi-ја</string>
     <string name="swipes">Превлачење прстом</string>
     <string name="swipe_right">Удесно</string>
     <string name="swipe_left">Улево</string>

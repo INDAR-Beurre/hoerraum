@@ -38,13 +38,14 @@ import de.hoerraum.glass.*
 import de.hoerraum.theme.Wallpaper
 import de.hoerraum.theme.accents
 import de.hoerraum.theme.CoverColours
-import de.hoerraum.theme.Wallpaper
 import de.hoerraum.theme.accentColor
+import de.hoerraum.motion.LocalReducedMotion
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -71,7 +72,7 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
             LinkRow(tr(R.string.glass), if (LocalGlassLook.current.refracts) "Liquid Glass" else tr(R.string.glass_plain)) { nav.deeper(Panel.Glass) }
         }
         Group(tr(R.string.playback)) {
-            LinkRow(tr(R.string.speed), rateLabel(lib.speed)) { nav.deeper(Panel.Speed) }
+            LinkRow(tr(R.string.speed), rateLabel(lib.defaultSpeed)) { nav.deeper(Panel.Speed) }
             SwitchRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
             SwitchRow(tr(R.string.skip_silence), lib.silence, lib::toggleSilence)
             SwitchRow(tr(R.string.auto_continue), lib.autoQueue, lib::toggleAutoQueue)
@@ -86,6 +87,7 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
             SwitchRow(tr(R.string.hide_heard), lib.hideHeard, lib::toggleHideHeard)
             SwitchRow(tr(R.string.auto_heard), lib.autoHeard, lib::toggleAutoHeard)
             SwitchRow(tr(R.string.today_downloads), lib.todayDownloads, lib::toggleTodayDownloads)
+            SwitchRow(tr(R.string.wifi_only_downloads), lib.wifiOnlyDownloads, lib::toggleWifiOnlyDownloads)
             LinkRow(tr(R.string.swipes), if (lib.swipeEnabled) "${tr(lib.swipeStart.label)} · ${tr(lib.swipeEnd.label)}" else tr(R.string.off)) { nav.deeper(Panel.Swipe) }
         }
         Group("Hörraum") {
@@ -96,7 +98,8 @@ internal fun SettingsPanel(lib: Library, nav: Pages, dismiss: () -> Unit) {
                 val context = LocalContext.current
                 val own = Words.locale
                 LinkRow(tr(R.string.app_language), own.getDisplayLanguage(own).replaceFirstChar { it.titlecase(own) }) {
-                    runCatching { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
+                    try { context.startActivity(Intent(Settings.ACTION_APP_LOCALE_SETTINGS, Uri.fromParts("package", context.packageName, null))) }
+                    catch (_: Exception) { }
                 }
             }
             val app = LocalContext.current.applicationContext
@@ -287,7 +290,8 @@ private fun Measure(name: String, value: Float, enabled: Boolean, change: (Float
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 10.dp, bottom = 2.dp)) {
             Row { Text(name, Modifier.weight(1f), style = type.titleSmall)
                 // Counts along when the slider is sent back to where it began.
-                val shown by animateIntAsState((value * 100).toInt(), spring(1f, 900f), label = name)
+                val shown by animateIntAsState((value * 100).toInt(),
+                    if (LocalReducedMotion.current) snap() else spring(1f, 900f), label = name)
                 Text("$shown %", style = type.labelMedium.copy(fontFeatureSettings = "tnum"), color = ink.onSurfaceVariant) }
             GlassSlider(value, change, name, onFinished = finish)
         }
@@ -329,15 +333,15 @@ internal fun Group(name: String, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxWidth().gutter().clip(RoundedCornerShape(14.dp)).glassEdge(RoundedCornerShape(14.dp)), Arrangement.spacedBy(2.dp), content = content)
 }
 
-private val RowShape = RoundedCornerShape(4.dp)
+internal val SheetRowShape = RoundedCornerShape(4.dp)
 
 @Composable
 internal fun Card(content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxWidth().clip(RowShape).background(fillOf(ink.surfaceContainerHigh)).padding(vertical = 4.dp), content = content)
+    Column(Modifier.fillMaxWidth().clip(SheetRowShape).background(fillOf(ink.surfaceContainerHigh)).padding(vertical = 4.dp), content = content)
 
 @Composable
 internal fun SwitchRow(text: String, checked: Boolean, change: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RowShape).background(fillOf(ink.surfaceContainerHigh))
+    Row(Modifier.fillMaxWidth().clip(SheetRowShape).background(fillOf(ink.surfaceContainerHigh))
         .toggleable(checked, role = Role.Switch) { Haptics.play(if (it) Buzz.On else Buzz.Off); change() }.padding(start = 16.dp, end = 10.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(text, Modifier.weight(1f).padding(end = 12.dp, top = 8.dp, bottom = 8.dp), style = type.titleSmall)
@@ -349,40 +353,59 @@ internal fun SwitchRow(text: String, checked: Boolean, change: () -> Unit) {
 @Composable
 internal fun LinkRow(text: String, value: String, click: () -> Unit) {
     val source = remember { MutableInteractionSource() }
-    Row(Modifier.fillMaxWidth().clip(RowShape).background(fillOf(ink.surfaceContainerHigh))
+    Row(Modifier.fillMaxWidth().clip(SheetRowShape).background(fillOf(ink.surfaceContainerHigh))
         .clickable(source, LocalIndication.current, role = Role.Button, onClick = Haptics.with(action = click)).padding(start = 16.dp, end = 12.dp).heightIn(min = 56.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         SwapText(text, Modifier.weight(1f).padding(vertical = 8.dp), style = type.titleSmall, maxLines = 2)
         if (value.isNotEmpty()) SwapText(value, Modifier.widthIn(max = 170.dp), style = type.bodyMedium, color = ink.onSurfaceVariant)
         // Leans towards the page it leads to.
         val pressed by source.collectIsPressedAsState()
-        val lean = animateFloatAsState(if (pressed) 1f else 0f, spring(dampingRatio = .5f, stiffness = 500f), label = "Pfeil")
-        Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp).graphicsLayer { translationX = 5.dp.toPx() * lean.value }, tint = ink.onSurfaceVariant)
+        val reduced = LocalReducedMotion.current
+        val lean = animateFloatAsState(if (pressed && !reduced) 1f else 0f, spring(dampingRatio = .5f, stiffness = 500f), label = "Pfeil")
+        Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp).graphicsLayer { translationX = if (reduced) 0f else 5.dp.toPx() * lean.value }, tint = ink.onSurfaceVariant)
     }
 }
 
 @Composable
-internal fun SpeedPanel(lib: Library) {
+private fun SpeedControls(rate: Float, top: Float, onRate: (Float) -> Unit) {
+    var moving by remember(rate) { mutableStateOf<Float?>(null) }
+    val shown = (moving ?: rate).coerceAtMost(top)
+    val casting = top <= CAST_MAX_SPEED + 0.01f
+    fun step(value: Float) = normalizeSpeed(value, casting)
+    Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween) {
+        SoftIconButton(MinusIcon, tr(R.string.slower), style = SoftButtonStyle.Tonal) { onRate(step(rate - .05f)) }
+        Rolling(rateLabel(shown), shown, type.displaySmall)
+        SoftIconButton(Icons.Rounded.Add, tr(R.string.faster), style = SoftButtonStyle.Tonal) { onRate(step(rate + .05f)) }
+    }
+    GlassSlider(shown, { moving = step(it) }, tr(R.string.speed), Modifier.gutter().padding(top = 6.dp), range = MIN_SPEED..top, marks = ((top - MIN_SPEED) * 10).toInt()) {
+        moving?.let(onRate)
+        moving = null
+    }
+    Row(Modifier.fillMaxWidth().gutter().padding(top = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (preset in quickRates) Choice(rateLabel(preset), kotlin.math.abs(shown - preset) < .01f, Modifier.weight(1f)) { onRate(preset) }
+    }
+}
+
+@Composable
+internal fun SpeedPanel(lib: Library, allowShowOverride: Boolean = false) {
     PanelColumn {
-        var moving by remember { mutableStateOf<Float?>(null) }
         // Speakers go no faster than twice.
-        val top = if (lib.casting) 2f else 3f
-        val shown = (moving ?: lib.speed).coerceAtMost(top)
-        fun step(value: Float) = (Math.round(value * 20) / 20f).coerceIn(.5f, top)
-        Row(Modifier.fillMaxWidth().gutter(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            SoftIconButton(MinusIcon, tr(R.string.slower), style = SoftButtonStyle.Tonal) { lib.setRate(step(lib.speed - .05f)) }
-            Rolling(rateLabel(shown), shown, type.displaySmall)
-            SoftIconButton(Icons.Rounded.Add, tr(R.string.faster), style = SoftButtonStyle.Tonal) { lib.setRate(step(lib.speed + .05f)) }
-        }
-        GlassSlider(shown, { moving = step(it) }, tr(R.string.speed), Modifier.gutter().padding(top = 6.dp), range = .5f..top, marks = ((top - .5f) * 10).toInt()) {
-            moving?.let(lib::setRate)
-            moving = null
-        }
-        Row(Modifier.fillMaxWidth().gutter().padding(top = 4.dp, bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            for (rate in listOf(1f, 1.2f, 1.5f, 1.8f, 2f)) Choice(rateLabel(rate), kotlin.math.abs(shown - rate) < .01f, Modifier.weight(1f)) { lib.setRate(rate) }
+        val top = if (lib.casting) CAST_MAX_SPEED else MAX_SPEED
+        val activeShow = if (allowShowOverride) lib.current?.takeUnless { it.local }?.show?.takeIf(::isValidShowKey) else null
+        val hasOverride = activeShow != null && lib.showSpeed(activeShow) != null
+        val rate = if (activeShow != null) lib.effectiveSpeedFor(activeShow) else lib.defaultSpeed
+        SpeedControls(rate, top) { next ->
+            if (activeShow != null && hasOverride) lib.setShowRate(activeShow, next)
+            else lib.setRate(next)
         }
         Group("") {
+            if (activeShow != null) {
+                SwitchRow(tr(R.string.only_for_show), hasOverride) {
+                    if (hasOverride) lib.setShowRate(activeShow, null)
+                    else lib.setShowRate(activeShow, lib.defaultSpeed)
+                }
+            }
             SwitchRow("Voice Boost", lib.voiceBoost, lib::toggleVoiceBoost)
             SwitchRow(tr(R.string.skip_silence), lib.silence, lib::toggleSilence)
         }
@@ -390,34 +413,67 @@ internal fun SpeedPanel(lib: Library) {
 }
 
 @Composable
-internal fun TimerPanel(dismiss: () -> Unit) {
+internal fun ShowSpeedPanel(lib: Library, showName: String) {
+    PanelColumn {
+        val top = if (lib.casting) CAST_MAX_SPEED else MAX_SPEED
+        val custom = lib.showSpeed(showName)
+        val hasOverride = custom != null
+        val rate = custom ?: lib.defaultSpeed
+        Text(showName, Modifier.gutter().padding(bottom = 8.dp), style = type.bodyMedium,
+            color = ink.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Options(
+            listOf(tr(R.string.speed_default, rateLabel(lib.defaultSpeed)), tr(R.string.speed_custom)),
+            if (hasOverride) 1 else 0,
+        ) { choice ->
+            if (choice == 0) lib.setShowRate(showName, null)
+            else if (!hasOverride) lib.setShowRate(showName, lib.defaultSpeed)
+        }
+        Spacer(Modifier.height(10.dp))
+        SpeedControls(rate, top) { lib.setShowRate(showName, it) }
+    }
+}
+
+@Composable
+internal fun TimerPanel(lib: Library, dismiss: () -> Unit) {
     val deadline by SleepTimer.deadline.collectAsState()
-    TimerChoices(deadline, deadline < 0, PlaybackService::extendTimer) { PlaybackService.timer(it); dismiss() }
+    TimerChoices(deadline, deadline < 0, lib.lastSleepTimer, PlaybackService::extendTimer) { minutes ->
+        lib.rememberSleepTimer(minutes)
+        PlaybackService.timer(minutes)
+        dismiss()
+    }
+}
+
+/** Isolated ticker so second-by-second countdown updates never recompose the preset grid below. */
+@Composable
+private fun TimerCountdown(deadline: Long) {
+    val left = rememberSleepRemaining(deadline)
+    // Keeps the last reading visible while Reveal collapses the header.
+    val shown = remember { longArrayOf(0L) }
+    if (deadline > 0) shown[0] = sleepDisplayMs(left)
+    val windingDown = deadline > 0 && left in 1L..SLEEP_FADE_MS
+    val color = fading(if (windingDown) ink.primary else ink.onSurface, windingDown)
+    Rolling(clock(shown[0]), shown[0].toFloat(), type.displaySmall, color = color)
 }
 
 /** [atEnd] is null where an episode stops by itself. */
 @Composable
-internal fun TimerChoices(deadline: Long, atEnd: Boolean?, extend: (Int) -> Unit, set: (Int) -> Unit) {
-    var now by remember { mutableLongStateOf(android.os.SystemClock.elapsedRealtime()) }
-    LaunchedEffect(deadline) {
-        while (deadline > 0) { now = android.os.SystemClock.elapsedRealtime(); kotlinx.coroutines.delay(500) }
-    }
+internal fun TimerChoices(deadline: Long, atEnd: Boolean?, lastChoice: Int = 0, extend: (Int) -> Unit, set: (Int) -> Unit) {
+    val idle = deadline == 0L
     PanelColumn {
-        // What it last stood at is still read while the row closes.
-        val left = remember { longArrayOf(0L) }
-        if (deadline > 0) left[0] = deadline - now
         Reveal(deadline > 0) {
             Row(Modifier.fillMaxWidth().gutter().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) { Rolling(clock(left[0]), left[0].toFloat(), type.displaySmall) }
+                Box(Modifier.weight(1f)) { TimerCountdown(deadline) }
                 SoftButton(onClick = { extend(5) }, style = SoftButtonStyle.Tonal) { Text(tr(R.string.timer_plus_5)) }
             }
         }
         listOf(listOf(5, 10, 15), listOf(30, 45, 60)).forEach { row ->
             Row(Modifier.fillMaxWidth().gutter().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { minutes -> Choice(tr(R.string.minutes, minutes), false, Modifier.weight(1f), tall = true) { set(minutes) } }
+                row.forEach { minutes ->
+                    Choice(tr(R.string.minutes, minutes), on = false, Modifier.weight(1f), tall = true, hinted = idle && lastChoice == minutes) { set(minutes) }
+                }
             }
         }
-        if (atEnd != null) Choice(tr(R.string.timer_end), atEnd, Modifier.fillMaxWidth().gutter(), tall = true) { set(-1) }
+        if (atEnd != null) Choice(tr(R.string.timer_end), atEnd, Modifier.fillMaxWidth().gutter(), tall = true, hinted = idle && lastChoice < 0) { set(-1) }
         Reveal(deadline != 0L) {
             Choice(tr(R.string.timer_off), false, Modifier.fillMaxWidth().gutter().padding(top = if (atEnd != null) 6.dp else 0.dp), tall = true) { set(0) }
         }
@@ -439,14 +495,27 @@ internal fun PublisherSpeed(session: PublisherSession) {
 }
 
 @Composable
-private fun Choice(text: String, on: Boolean, modifier: Modifier, tall: Boolean = false, click: () -> Unit) {
-    val ground = fading(if (on) ink.primary else fillOf(ink.surfaceContainerHigh), on)
-    val words = fading(if (on) ink.onPrimary else ink.onSurface, on)
+private fun Choice(text: String, on: Boolean, modifier: Modifier, tall: Boolean = false, hinted: Boolean = false, click: () -> Unit) {
+    val tone = when {
+        on -> 2
+        hinted -> 1
+        else -> 0
+    }
+    val ground = fading(when (tone) {
+        2 -> ink.primary
+        1 -> fillOf(ink.primaryContainer)
+        else -> fillOf(ink.surfaceContainerHigh)
+    }, tone)
+    val words = fading(when (tone) {
+        2 -> ink.onPrimary
+        1 -> ink.onPrimaryContainer
+        else -> ink.onSurface
+    }, tone)
     val source = remember { MutableInteractionSource() }
     Box(modifier.gives(source, .94f).clip(RoundedCornerShape(12.dp)).background(ground).glassEdge(RoundedCornerShape(12.dp))
         .selectable(on, source, null, role = Role.Button, onClick = Haptics.with(action = click))
         .heightIn(min = if (tall) 56.dp else 48.dp).padding(horizontal = 4.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = type.labelLarge, color = words, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, style = type.labelLarge.copy(fontFeatureSettings = "tnum"), color = words, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

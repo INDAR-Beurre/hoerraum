@@ -5,6 +5,9 @@ import de.hoerraum.tr
 import de.hoerraum.R
 import de.hoerraum.ui.fading
 import de.hoerraum.ui.SwapIcon
+import de.hoerraum.motion.LocalReducedMotion
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.fadeOut
@@ -30,6 +33,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Search
@@ -37,14 +45,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -167,33 +180,57 @@ fun LiquidSearchField(
     placeholder: String = tr(R.string.search)
 ) {
     val scheme = MaterialTheme.colorScheme
+    val keyboard = LocalSoftwareKeyboardController.current
+    val reduced = LocalReducedMotion.current
+    val state = rememberTextFieldState(query)
+    val latestQuery by rememberUpdatedState(query)
+    val latestChange by rememberUpdatedState(onQueryChange)
+    LaunchedEffect(query) {
+        if (state.text.toString() != query) state.setTextAndPlaceCursorAtEnd(query)
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect { text ->
+            if (text != latestQuery) latestChange(text)
+        }
+    }
+    val hasText = state.text.isNotEmpty()
     Row(
-        modifier.height(52.dp).liquidGlass(26.dp, glassTint()).padding(horizontal = 16.dp),
+        modifier.height(52.dp).liquidGlass(26.dp, glassTint()).padding(start = 16.dp, end = 6.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Rounded.Search, null, tint = scheme.onSurfaceVariant)
         BasicTextField(
-            query,
-            onQueryChange,
-            Modifier.weight(1f),
+            state = state,
+            modifier = Modifier.weight(1f).padding(end = if (!hasText) 10.dp else 0.dp),
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = scheme.onSurface),
             cursorBrush = SolidColor(scheme.primary),
-            singleLine = true,
-            decorationBox = { field ->
-                if (query.isEmpty()) {
+            lineLimits = TextFieldLineLimits.SingleLine,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            onKeyboardAction = { keyboard?.hide() },
+            decorator = { field ->
+                if (!hasText) {
                     Text(placeholder, style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant)
                 }
                 field()
             }
         )
-        AnimatedVisibility(query.isNotEmpty(), enter = scaleIn(spring(.55f, 520f), .4f) + fadeIn(tween(110)),
-            exit = scaleOut(tween(120), .5f) + fadeOut(tween(110))) {
-            Icon(
-                Icons.Rounded.Cancel, tr(R.string.search_clear),
-                Modifier.clip(CircleShape).clickable(onClick = Haptics.with { onQueryChange("") }),
-                tint = scheme.onSurfaceVariant
-            )
+        AnimatedVisibility(
+            hasText,
+            enter = if (reduced) EnterTransition.None else scaleIn(spring(.55f, 520f), .4f) + fadeIn(tween(110)),
+            exit = if (reduced) ExitTransition.None else scaleOut(tween(120), .5f) + fadeOut(tween(110))
+        ) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = Haptics.with { state.clearText(); latestChange("") }),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Rounded.Cancel, tr(R.string.search_clear),
+                    Modifier.size(20.dp),
+                    tint = scheme.onSurfaceVariant
+                )
+            }
         }
     }
 }

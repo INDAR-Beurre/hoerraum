@@ -42,7 +42,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 object SleepTimer {
     const val END_OF_EPISODE = -1L
     val deadline = MutableStateFlow(0L)
+    /** True after the timer itself paused playback, until listening resumes or the timer is cleared. */
+    val pausedByTimer = MutableStateFlow(false)
     fun set(minutes: Int) {
+        pausedByTimer.value = false
         deadline.value = when {
             minutes < 0 -> END_OF_EPISODE
             minutes == 0 -> 0L
@@ -51,10 +54,36 @@ object SleepTimer {
     }
 }
 
+internal const val SLEEP_FADE_MS = 10_000L
+internal const val SLEEP_FADE_STEP_MS = 100L
+
+/** Smooth quadratic volume taper during the final seconds of a timed sleep timer. */
+internal fun sleepFadeVolume(remainingMs: Long, fadeWindowMs: Long = SLEEP_FADE_MS): Float {
+    if (fadeWindowMs <= 0L || remainingMs >= fadeWindowMs) return 1f
+    if (remainingMs <= 0L) return 0f
+    val fraction = remainingMs.toFloat() / fadeWindowMs.toFloat()
+    return fraction * fraction
+}
+
+/** Rounds a positive countdown up to whole seconds so 00:00 is not shown while audio still plays. */
+internal fun sleepDisplayMs(remainingMs: Long): Long =
+    if (remainingMs <= 0L) 0L else ((remainingMs + 999L) / 1000L) * 1000L
+
+/** Delay until the displayed whole-second countdown changes, with a small margin past the boundary. */
+internal fun nextSecondDelay(remainingMs: Long): Long =
+    if (remainingMs <= 0L) 0L else ((remainingMs - 1L) % 1000L) + 17L
+
 // End-of-episode timers are driven by player events, not wall-clock polling.
-internal fun nextWakeup(now: Long, lastSave: Long, playing: Boolean, deadline: Long): Long? {
+internal fun nextWakeup(now: Long, lastSave: Long, playing: Boolean, deadline: Long, fading: Boolean = false): Long? {
     val checkpoint = if (playing) (4000 - (now - lastSave)).coerceAtLeast(1L) else Long.MAX_VALUE
-    val timer = if (deadline > 0) (deadline - now).coerceAtLeast(1L) else Long.MAX_VALUE
+    val timer = when {
+        deadline <= 0 -> Long.MAX_VALUE
+        fading && playing -> {
+            val left = (deadline - now).coerceAtLeast(1L)
+            if (left <= SLEEP_FADE_MS) minOf(SLEEP_FADE_STEP_MS, left) else left - SLEEP_FADE_MS
+        }
+        else -> (deadline - now).coerceAtLeast(1L)
+    }
     return minOf(checkpoint, timer).takeUnless { it == Long.MAX_VALUE }
 }
 
@@ -72,21 +101,51 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
     private lateinit var voiceBoost: VoiceBoostProcessor
     private val handler = Handler(Looper.getMainLooper())
     private var lastSave = 0L
+    private var fadedOut = false
+    private val restoreAfterFade = Runnable {
+        fadedOut = false
+        if (!player.isPlaying) phone.volume = 1f
+    }
+
+    private fun restoreVolume() {
+        handler.removeCallbacks(restoreAfterFade)
+        fadedOut = false
+        if (abs(phone.volume - 1f) > 0.001f) phone.volume = 1f
+    }
+
+    private fun updateFade(now: Long, until: Long) {
+        if (fadedOut && !player.isPlaying) return
+        val target = if (!casting && player.isPlaying && until > 0L) sleepFadeVolume(until - now) else 1f
+        if (abs(phone.volume - target) > 0.001f) phone.volume = target
+    }
 
     private val tick = object : Runnable {
         override fun run() {
             val now = SystemClock.elapsedRealtime()
             val until = SleepTimer.deadline.value
             if (until > 0 && now >= until) {
-                SleepTimer.set(0)
-                player.pause()
+                val wasPlaying = player.playWhenReady || player.isPlaying
+                SleepTimer.deadline.value = 0L
+                SleepTimer.pausedByTimer.value = wasPlaying
+                if (wasPlaying && !casting) {
+                    fadedOut = true
+                    phone.volume = 0f
+                    player.pause()
+                    handler.removeCallbacks(restoreAfterFade)
+                    handler.postDelayed(restoreAfterFade, 300L)
+                } else {
+                    restoreVolume()
+                    player.pause()
+                }
+            } else {
+                updateFade(now, until)
             }
             if (now - lastSave >= 4000 && player.isPlaying) {
                 checkpoint()
                 lastSave = now
             }
             if (casting) handover?.keep(player)
-            val next = nextWakeup(now, lastSave, player.isPlaying, SleepTimer.deadline.value)
+            val next = nextWakeup(now, lastSave, player.isPlaying, SleepTimer.deadline.value, fading = !casting)
             if (next != null) handler.postDelayed(this, next)
             stayAwake()
         }
@@ -112,12 +171,22 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
     }
     /** A speaker starts every new list at normal speed. */
     private var rateDue = false
+    private var showSpeeds: Map<String, Float> = emptyMap()
+
+    private fun targetSpeed(item: MediaItem? = player.currentMediaItem): Float =
+        effectiveSpeed(mediaItemShow(item), archive.prefs.getFloat("speed", 1f), showSpeeds, casting)
+
+    private fun applyTargetSpeed(item: MediaItem? = player.currentMediaItem) {
+        val speed = targetSpeed(item)
+        if (abs(player.playbackParameters.speed - speed) > .01f) player.setPlaybackSpeed(speed)
+    }
 
     private fun say(message: String) = Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
 
     override fun onCreate() {
         super.onCreate()
         archive = Archive(this)
+        showSpeeds = decodeShowSpeeds(archive.prefs.getString("showSpeeds", null))
         val http = OkHttpDataSource.Factory(podcastClient).setUserAgent("Hoerraum/${BuildConfig.VERSION_NAME} Android")
         voiceBoost = VoiceBoostProcessor(archive.prefs.getBoolean("voiceBoost", false))
         val renderers = object : DefaultRenderersFactory(this) {
@@ -160,7 +229,7 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
     /** The phone's player with a way to the speakers. */
     private fun reaching(): Player {
         Speakers.start(this)
-        val moves = Handover(::atHome, { archive.prefs.getFloat("speed", 1f) }, {
+        val moves = Handover(::atHome, { targetSpeed() }, {
             say(tr(R.string.own_phone_only))
             handler.post { Cast.getSingletonInstance(this).endCurrentSession(true) }
         }) { remote ->
@@ -188,6 +257,10 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
             key == null -> Unit
             key == "saved" -> { tell(Places.SAVED, Places.LIBRARY); dress() }
             key == "speed" -> dress()
+            key == "showSpeeds" -> {
+                showSpeeds = decodeShowSpeeds(archive.prefs.getString("showSpeeds", null))
+                dress()
+            }
             key == "upnext" -> tell(Places.QUEUE, Places.LIBRARY)
             key == "history" -> tell(Places.HISTORY, Places.LIBRARY)
             key == "following" -> tell(Places.TODAY, Places.SHOWS)
@@ -236,13 +309,15 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
         archive.prefs.edit().putLong("time.$id", if (ended) 0L else oldPosition.positionMs)
             .putBoolean("done.$id", ended).apply()
         if (ended && SleepTimer.deadline.value == SleepTimer.END_OF_EPISODE) {
-            SleepTimer.set(0)
+            SleepTimer.deadline.value = 0L
+            SleepTimer.pausedByTimer.value = player.playWhenReady || player.isPlaying
             player.pause()
         }
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val id = mediaItem?.mediaId ?: return
+        applyTargetSpeed(mediaItem)
         dress()
         if (player.playWhenReady) remember(id)
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
@@ -254,6 +329,8 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
         val now = SystemClock.elapsedRealtime()
         if (playWhenReady) {
+            SleepTimer.pausedByTimer.value = false
+            if (fadedOut) restoreVolume()
             player.currentMediaItem?.mediaId?.let(::remember)
             if (!again) wantedAt = now
             again = false
@@ -281,8 +358,7 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
                 handover?.keep(player)
                 if (rateDue && player.playbackState == Player.STATE_READY) {
                     rateDue = false
-                    val speed = archive.prefs.getFloat("speed", 1f)
-                    if (abs(player.playbackParameters.speed - speed) > .01f) player.setPlaybackSpeed(speed)
+                    applyTargetSpeed()
                 }
             }
             if (events.contains(Player.EVENT_TIMELINE_CHANGED)) rateDue = true
@@ -336,11 +412,17 @@ class PlaybackService : MediaLibraryService(), Player.Listener {
         fun extendTimer(minutes: Int) {
             val until = SleepTimer.deadline.value
             if (until <= 0) return
+            SleepTimer.pausedByTimer.value = false
             SleepTimer.deadline.value = until + minutes * 60_000L
             wake()
         }
         fun timer(minutes: Int) {
+            val resume = minutes != 0 && SleepTimer.pausedByTimer.value
             SleepTimer.set(minutes)
+            live?.run {
+                restoreVolume()
+                if (resume && !player.playWhenReady && player.mediaItemCount > 0) player.play()
+            }
             wake()
         }
         private fun wake() {

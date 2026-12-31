@@ -5,6 +5,7 @@ import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
@@ -37,18 +38,31 @@ internal data class DownloadState(
     val finished: Set<java.util.UUID>,
 )
 
+internal fun downloadNetworkType(wifiOnly: Boolean): NetworkType =
+    if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
+
+internal fun downloadConstraints(wifiOnly: Boolean): Constraints =
+    Constraints.Builder().setRequiredNetworkType(downloadNetworkType(wifiOnly)).build()
+
+internal fun downloadRequest(episodeId: String, wifiOnly: Boolean): OneTimeWorkRequest =
+    OneTimeWorkRequestBuilder<EpisodeDownloadWorker>()
+        .setConstraints(downloadConstraints(wifiOnly))
+        .setInputData(workDataOf(ID to episodeId))
+        .addTag(TAG).addTag(PREFIX + episodeId).build()
+
 /** WorkManager only gets episode IDs. Personal feed and enclosure links stay in Archive. */
 internal class Downloads(context: Context) {
     private val manager = WorkManager.getInstance(context)
-    private val constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
-    fun enqueue(episode: Episode) {
-        val name = PREFIX + episode.id
-        val work = OneTimeWorkRequestBuilder<EpisodeDownloadWorker>()
-            .setConstraints(constraints)
-            .setInputData(workDataOf(ID to episode.id))
-            .addTag(TAG).addTag(name).build()
-        manager.enqueueUniqueWork(name, ExistingWorkPolicy.KEEP, work)
+    fun enqueue(episode: Episode, wifiOnly: Boolean = false) {
+        manager.enqueueUniqueWork(PREFIX + episode.id, ExistingWorkPolicy.KEEP, downloadRequest(episode.id, wifiOnly))
+    }
+
+    /** Reapplies network constraints to already queued or running transfers after a settings change. */
+    fun reapply(ids: Collection<String>, wifiOnly: Boolean) {
+        for (id in ids) {
+            manager.enqueueUniqueWork(PREFIX + id, ExistingWorkPolicy.REPLACE, downloadRequest(id, wifiOnly))
+        }
     }
 
     fun cancel(id: String) {

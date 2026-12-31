@@ -171,6 +171,7 @@
     <string name="is_playing">再生中</string>
     <string name="now_queued">リストに入っています</string>
     <string name="now_unqueued">リストから外しました</string>
+    <string name="play_next">すぐ次に再生</string>
     <string name="queue_add">次に再生に追加</string>
     <string name="queue_remove">リストから外す</string>
     <string name="queue_empty">次のエピソードはありません</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">録音を削除しますか？</string>
     <string name="recording_remove_text">文字起こしは削除されます。元のファイルは残ります。</string>
     <string name="show_notes">番組ノート</string>
+    <string name="chapters">チャプター</string>
 
     <!-- Downloads -->
     <string name="download_waiting">ダウンロード待ち</string>
+    <string name="download_waiting_wifi">Wi-Fi待機中</string>
     <string name="download_running">ダウンロード中</string>
     <string name="download_checking">確認中</string>
     <string name="download_failed">ダウンロードに失敗</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">すべてオフライン</string>
     <string name="download_today_text">「今日」に表示されているエピソードをダウンロードします。必要に応じてモバイルデータを使い、多くの容量を使うことがあります。</string>
     <string name="download_show_text">この一覧のRSSエピソードをダウンロードします。必要に応じてモバイルデータを使い、多くの容量を使うことがあります。</string>
+    <string name="download_today_wifi_text">「今日」に表示されているエピソードをWi-Fi接続時のみダウンロードします。多くの容量を使うことがあります。</string>
+    <string name="download_show_wifi_text">この一覧のRSSエピソードをWi-Fi接続時のみダウンロードします。多くの容量を使うことがあります。</string>
 
     <!-- Player -->
     <string name="speed">速度</string>
     <string name="speed_is">速度 %1$s</string>
     <string name="slower">遅く</string>
     <string name="faster">速く</string>
+    <string name="only_for_show">この番組のみ</string>
+    <string name="speed_default">標準 (%1$s)</string>
+    <string name="speed_custom">カスタム</string>
     <string name="sleep_timer">スリープタイマー</string>
     <string name="timer_end_short">最後まで</string>
     <string name="timer_plus_5">+ 5分</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">「今日」で再生済みを隠す</string>
     <string name="auto_heard">古いものを再生済みにする</string>
     <string name="today_downloads">「今日」のダウンロードボタン</string>
+    <string name="wifi_only_downloads">Wi-Fiのみでダウンロード</string>
     <string name="swipes">スワイプ操作</string>
     <string name="swipe_right">右へ</string>
     <string name="swipe_left">左へ</string>

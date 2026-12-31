@@ -171,6 +171,7 @@
     <string name="is_playing">Παίζει τώρα</string>
     <string name="now_queued">Στην ουρά</string>
     <string name="now_unqueued">Αφαιρέθηκε από την ουρά</string>
+    <string name="play_next">Αναπαραγωγή στη συνέχεια</string>
     <string name="queue_add">Προσθήκη στην ουρά</string>
     <string name="queue_remove">Αφαίρεση από την ουρά</string>
     <string name="queue_empty">Δεν υπάρχουν άλλα επεισόδια</string>
@@ -187,9 +188,11 @@
     <string name="recording_remove_title">Αφαίρεση ηχογράφησης;</string>
     <string name="recording_remove_text">Η απομαγνητοφώνηση θα διαγραφεί. Το αρχικό αρχείο μένει.</string>
     <string name="show_notes">Σημειώσεις</string>
+    <string name="chapters">Κεφάλαια</string>
 
     <!-- Downloads -->
     <string name="download_waiting">Σε αναμονή λήψης</string>
+    <string name="download_waiting_wifi">Αναμονή για Wi-Fi</string>
     <string name="download_running">Γίνεται λήψη</string>
     <string name="download_checking">Γίνεται έλεγχος</string>
     <string name="download_failed">Η λήψη απέτυχε</string>
@@ -210,12 +213,17 @@
     <string name="offline_all">Όλα εκτός σύνδεσης</string>
     <string name="download_today_text">Το Hörraum κατεβάζει τα επεισόδια του «Σήμερα», αν χρειαστεί με δεδομένα κινητής. Μπορεί να πιάσουν πολύ χώρο.</string>
     <string name="download_show_text">Το Hörraum κατεβάζει τα επεισόδια RSS της λίστας, αν χρειαστεί με δεδομένα κινητής. Μπορεί να πιάσουν πολύ χώρο.</string>
+    <string name="download_today_wifi_text">Το Hörraum κατεβάζει τα επεισόδια του «Σήμερα» μόνο μέσω Wi-Fi. Μπορεί να πιάσουν πολύ χώρο.</string>
+    <string name="download_show_wifi_text">Το Hörraum κατεβάζει τα επεισόδια RSS της λίστας μόνο μέσω Wi-Fi. Μπορεί να πιάσουν πολύ χώρο.</string>
 
     <!-- Player -->
     <string name="speed">Ταχύτητα</string>
     <string name="speed_is">Ταχύτητα %1$s</string>
     <string name="slower">Πιο αργά</string>
     <string name="faster">Πιο γρήγορα</string>
+    <string name="only_for_show">Μόνο για αυτή την εκπομπή</string>
+    <string name="speed_default">Προεπιλογή (%1$s)</string>
+    <string name="speed_custom">Προσαρμοσμένη</string>
     <string name="sleep_timer">Χρονοδιακόπτης ύπνου</string>
     <string name="timer_end_short">Τέλος</string>
     <string name="timer_plus_5">+ 5 λ.</string>
@@ -266,6 +274,7 @@
     <string name="hide_heard">Απόκρυψη ακουσμένων στο Σήμερα</string>
     <string name="auto_heard">Σήμανση παλαιότερων ως ακουσμένα</string>
     <string name="today_downloads">Κουμπί λήψης στο Σήμερα</string>
+    <string name="wifi_only_downloads">Λήψη μόνο μέσω Wi-Fi</string>
     <string name="swipes">Κινήσεις σάρωσης</string>
     <string name="swipe_right">Προς τα δεξιά</string>
     <string name="swipe_left">Προς τα αριστερά</string>

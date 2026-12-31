@@ -2,6 +2,7 @@ package de.hoerraum
 
 import androidx.compose.ui.platform.LocalConfiguration
 import android.provider.MediaStore
+import android.provider.Settings
 import android.app.SearchManager
 import de.hoerraum.glass.Phone
 import android.content.res.Configuration
@@ -27,15 +28,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.*
 import de.hoerraum.glass.LocalGlassLook
+import de.hoerraum.motion.LocalReducedMotion
+import de.hoerraum.motion.isReducedMotion
 import de.hoerraum.theme.HoerraumTheme
 import de.hoerraum.ui.Haptics
 import androidx.compose.ui.platform.LocalHapticFeedback
 
 class MainActivity : ComponentActivity() {
     private val library by viewModels<Library>()
+    private var reducedMotion by mutableStateOf(false)
+
+    private fun readReducedMotion() {
+        val scale = runCatching {
+            Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(1f)
+        reducedMotion = isReducedMotion(scale)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        readReducedMotion()
         CatalogRefresh.schedule(applicationContext)
         Phone.settle(applicationContext)
         val night = when (library.night) { 1 -> false; 2 -> true
@@ -77,7 +89,11 @@ class MainActivity : ComponentActivity() {
                 val look = remember(library.glass, settled, Phone.power) {
                     library.glass.copy(liquid = library.glass.liquid && settled, power = Phone.power)
                 }
-                CompositionLocalProvider(LocalHapticFeedback provides Haptics.feedback, LocalGlassLook provides look) {
+                CompositionLocalProvider(
+                    LocalHapticFeedback provides Haptics.feedback,
+                    LocalGlassLook provides look,
+                    LocalReducedMotion provides reducedMotion,
+                ) {
                     Surface(color = MaterialTheme.colorScheme.background) { Hoerraum(library) }
                 }
             }
@@ -86,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        readReducedMotion()
         library.visible = true
         Phone.settle(applicationContext)
         Phone.watch(this)

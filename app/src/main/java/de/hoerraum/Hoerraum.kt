@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import de.hoerraum.glass.*
+import de.hoerraum.motion.LocalReducedMotion
 import de.hoerraum.ui.*
 import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
@@ -55,7 +56,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import kotlin.math.roundToInt
 
-enum class Panel { None, Details, Notes, Transcript, Timer, Speed, Settings, Swipe, Queue, Licenses, Glass, Speakers }
+enum class Panel { None, Details, Notes, Chapters, Transcript, Timer, Speed, ShowSpeed, Settings, Swipe, Queue, Licenses, Glass, Speakers }
 
 @Stable
 class Pages {
@@ -117,11 +118,17 @@ class Pages {
     fun deeper(to: Panel) { val from = shown; shown = to; parent = from }
     fun up() { shown = parent; parent = Panel.None }
     var detail by mutableStateOf("")
+    var speedShow by mutableStateOf("")
     var goTo by mutableIntStateOf(-1)
 
     fun info(ep: Episode) {
         detail = ep.id
         panel = Panel.Details
+    }
+
+    fun openShowSpeed(showName: String) {
+        speedShow = showName
+        panel = Panel.ShowSpeed
     }
 
     fun listen(library: Library, ep: Episode, offset: Long? = null) {
@@ -134,7 +141,7 @@ class Pages {
 
     companion object {
         val saver = listSaver<Pages, Any>(
-            save = { listOf(it.show, it.player, it.panel.name, it.detail, it.parent.name, it.allShows, it.shelf) },
+            save = { listOf(it.show, it.player, it.panel.name, it.detail, it.parent.name, it.allShows, it.shelf, it.speedShow) },
             restore = { Pages().apply {
                 if (it[5] as Boolean) show = "*"
                 show = it[0] as String
@@ -144,6 +151,7 @@ class Pages {
                 panel = named(it[2])
                 parent = named(it[4])
                 detail = it[3] as String
+                speedShow = it.getOrNull(7) as? String ?: ""
             } }
         )
     }
@@ -552,8 +560,10 @@ private fun MiniPlayer(lib: Library, nav: Pages, episode: Episode, stage: Player
         }
         .handedOver(stage).padding(start = 11.dp, end = 6.dp).heightIn(min = MiniHeight),
         verticalAlignment = Alignment.CenterVertically) {
+        val reduced = LocalReducedMotion.current
         AnimatedContent(episode, Modifier.weight(1f), transitionSpec = {
-            (slideInVertically { height -> height / 2 } + fadeIn(tween(180))) togetherWith
+            if (reduced) EnterTransition.None togetherWith ExitTransition.None
+            else (slideInVertically { height -> height / 2 } + fadeIn(tween(180))) togetherWith
                 (slideOutVertically { height -> -height / 2 } + fadeOut(tween(120)))
         }, contentKey = { ep -> ep.id }, label = "Mini-Player") { ep ->
             Row(verticalAlignment = Alignment.CenterVertically) {
